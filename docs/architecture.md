@@ -30,7 +30,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 
 | Paket | Aufgabe | Darf importieren | Darf **nicht** |
 |---|---|---|---|
-| `domain` | Reine Logik: Bildschirmauswahl, später Karte, Raster, Fog, Token, Szene, Kalibrierung | nur Standardbibliothek | Qt, Dateien, andere Schichten |
+| `domain` | Reine Logik: Bildschirmauswahl, Karte, Raster, Fog, Ansicht (Maßstab), Kalibrierung; später Token, Szene | nur Standardbibliothek | Qt, Dateien, andere Schichten |
 | `application` | Anwendungsfälle und Einstellungen; verbindet Domäne mit dem Rest | `domain` | Qt, Dateizugriff |
 | `persistence` | Dateien lesen/schreiben (JSON), Speicherorte | `application`, `domain`, `platformdirs` | Qt |
 | `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater | `application`, `domain`, Standardbibliothek | Qt, UI |
@@ -56,6 +56,14 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 2. `FogEditor` (Anwendung) hält Nebel, Werkzeug und Pinselgröße und meldet jede Änderung an die Zuhörer.
 3. Die Maus im DM-Fenster (`MapView`, interaktiv) rechnet Fensterpunkte mit `view_to_map()` (Domäne) in Kartenpixel um und sendet `brush_point` bzw. `rect_finished`.
 4. `app.py` macht aus dem Nebel einmal ein Alpha-Bild (`fog_to_image`) und gibt es beiden Ansichten: Beamer zeichnet es deckend schwarz, DM mit 60 % Deckkraft.
+
+### Raster und echter Maßstab (ADR 0009)
+
+1. `GridSpec` (Domäne): Feldgröße und Versatz in Kartenpixeln, liefert die Linienpositionen.
+2. Kalibrierung: Der Beamer zeigt eine Linie bekannter Pixellänge (`CalibrationPattern`), der DM misst sie in cm. `pixels_per_inch()` rechnet das in Beamerpixel pro Zoll um, gespeichert in `settings.json` (`beamer_pixels_per_inch`).
+3. `TableView` (Anwendung) hält Raster, Maßstab an/aus und die Mitte des Beamer-Ausschnitts. Maßstab = Beamerpixel pro Zoll ÷ Kartenpixel pro Feld.
+4. `ViewTransform` (Domäne) beschreibt, wie die Karte im Fenster liegt: `fit` (ganze Karte, DM und Beamer ohne Maßstab) oder `centered` (fester Maßstab um einen Kartenpunkt). `MapView` gibt sie dem `QPainter` als Transformation; Karte, Raster und Nebel werden deshalb alle in Kartenpixeln gezeichnet.
+5. Der DM sieht den Beamer-Ausschnitt als Rahmen und verschiebt ihn mit der rechten Maustaste (`pan_dragged`).
 
 ### Updates (ADR 0008)
 

@@ -3,7 +3,7 @@
 
 [project]
 name = "mapcaster"
-version = "0.3.0"
+version = "0.4.0"
 description = "Beamer-Battlemap für D&D: Fog of War, Token und Kalibrierung – standalone für Windows & Linux."
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0"

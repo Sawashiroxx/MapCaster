@@ -13,3 +13,4 @@ Entscheidungen werden nicht gelöscht. Ändert sich etwas, kommt ein neues ADR, 
 | [0006](0006-themes-per-stylesheet.md) | Themes per Qt-Stylesheet auf Fusion | angenommen |
 | [0007](0007-lizenz-nicht-kommerziell.md) | Lizenz: PolyForm Noncommercial statt MIT | angenommen |
 | [0008](0008-automatische-updates.md) | Automatische Updates über GitHub Releases | angenommen |
+| [0009](0009-kalibrierung-per-messlinie.md) | 1-Zoll-Kalibrierung über eine gemessene Linie | angenommen |

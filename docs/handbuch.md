@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.3.0. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.4.0. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 
@@ -54,6 +54,36 @@ Oben im MapCaster-Fenster ist die Leiste **Nebel**:
 - **Alles auf / Alles zu**: Fragt vorher nach, damit du die Karte nicht aus Versehen verrätst.
 - Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
+## Raster und echte 1-Zoll-Felder
+
+Damit eine Miniatur genau auf ein Feld passt, muss ein Feld auf dem Tisch 2,54 cm (1 Zoll) groß sein. Dafür gibt es die zweite Leiste **Raster**.
+
+### 1. Beamer kalibrieren (einmal pro Aufbau)
+
+1. Beamer so hinstellen, wie er beim Spielen steht, und scharf stellen.
+2. **Beamer kalibrieren** anklicken. Der Beamer zeigt eine weiße Linie mit zwei Endstrichen.
+3. Die Linie mit einem Lineal oder Maßband **von Endstrich zu Endstrich** messen.
+4. Die Länge in **Zentimetern** eintragen, z. B. `62,5`, und mit OK bestätigen.
+
+MapCaster merkt sich das. Neu kalibrieren musst du nur, wenn sich etwas am Aufbau ändert: Beamer verschoben, gezoomt, höher oder tiefer gestellt, anderer Tisch, oder die Windows-Anzeigeskalierung geändert.
+
+### 2. Raster der Karte einstellen
+
+1. **Raster** anklicken (Taste `G`). Über der Karte erscheinen Linien.
+2. Bei **Feld** eintragen, wie viele Pixel ein Feld auf dem Kartenbild hat. Das steht oft beim Download der Karte dabei (z. B. 70 px oder 140 px). Sonst so lange ändern, bis die Linien auf den Feldern der Karte liegen.
+3. Bei **Versatz x** und **y** das Raster verschieben, bis es genau auf den Linien der Karte sitzt.
+
+In die Felder tippen und mit Enter bestätigen. Danach wirken die Tasten `1` bis `4` wieder für den Nebel.
+
+### 3. Echter Maßstab
+
+1. **Echter Maßstab** anklicken (Taste `M`). Das geht erst nach der Kalibrierung.
+2. Jetzt ist ein Feld auf dem Tisch 1 Zoll groß. Die Karte ist dafür meist zu groß, der Beamer zeigt nur einen **Ausschnitt**.
+3. Im MapCaster-Fenster zeigt ein **blauer Rahmen**, was gerade auf dem Tisch zu sehen ist.
+4. Mit **gedrückter rechter Maustaste** ziehst du den Ausschnitt dorthin, wo die Gruppe gerade ist.
+
+Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. Wenn nicht, nachmessen und neu kalibrieren.
+
 ## Aussehen ändern (Theme)
 
 Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:
@@ -98,4 +128,4 @@ Ist der eingetragene Beamer gerade nicht angeschlossen, nimmt MapCaster wieder a
 
 ## Kommt später
 
-Karte laden, Fog of War, Raster in echten 1-Zoll-Feldern, Beamer-Kalibrierung über die vier Ecken, Figuren und das Speichern ganzer Begegnungen.
+Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Figuren und das Speichern ganzer Begegnungen samt Nebel und Raster.
