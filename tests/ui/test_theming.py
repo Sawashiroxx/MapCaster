@@ -108,4 +108,5 @@ def test_set_current_theme_does_not_emit(qtbot: QtBot) -> None:
 
 
 def _theme_actions(window: DmWindow) -> list[QAction]:
-    return [a for a in window.findChildren(QAction) if a.isCheckable()]
+    # Nur die Theme-Einträge: sie gehören zur exklusiven Gruppe im Menü.
+    return [a for a in window.findChildren(QAction) if a.actionGroup() is not None]

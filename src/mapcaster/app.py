@@ -8,6 +8,7 @@ import logging
 import sys
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
 from mapcaster import __version__
@@ -16,7 +17,9 @@ from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import THEMES
+from mapcaster.application.updates import ReleaseFeed
 from mapcaster.domain.battle_map import BattleMap
+from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
@@ -26,6 +29,7 @@ from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.theming import apply_theme, init_style
+from mapcaster.ui.update_controller import UpdateController
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +53,15 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return AppSettings()
 
 
+# Kurz warten, damit die Fenster schon stehen, bevor im Hintergrund geprüft wird.
+AUTO_UPDATE_DELAY_MS = 1500
+
+
 def start_ui(
-    app: QApplication, service: SettingsService, session: MapSession
+    app: QApplication,
+    service: SettingsService,
+    session: MapSession,
+    feed: ReleaseFeed,
 ) -> tuple[DmWindow, BeamerWindow]:
     """Wendet das Theme an, erzeugt beide Fenster, verbindet sie und zeigt sie an.
 
@@ -58,6 +69,7 @@ def start_ui(
         app: Die laufende Qt-Anwendung.
         service: Hält die aktuellen Einstellungen und speichert Änderungen.
         session: Hält die aktuelle Karte.
+        feed: Quelle für Update-Infos.
 
     Returns:
         DM-Fenster und Beamer-Fenster. Der Aufrufer muss die Referenzen
@@ -66,7 +78,7 @@ def start_ui(
     settings = service.current
     apply_theme(app, service.current_theme)
 
-    dm_window = DmWindow(THEMES, settings.theme)
+    dm_window = DmWindow(THEMES, settings.theme, check_for_updates=settings.check_for_updates)
     beamer_window = BeamerWindow()
 
     def on_theme_selected(theme_id: str) -> None:
@@ -103,6 +115,14 @@ def start_ui(
     else:
         beamer_window.show_on(screen, fullscreen=placement.fullscreen)
 
+    # Updates: Menü "Hilfe" und (falls eingeschaltet) automatisch nach dem Start.
+    # Der Controller hängt am DM-Fenster und lebt so lange wie dieses.
+    updates = UpdateController(dm_window, feed, __version__, quit_app=app.quit)
+    dm_window.update_check_requested.connect(lambda: updates.check(manual=True))
+    dm_window.auto_update_toggled.connect(service.set_check_for_updates)
+    if settings.check_for_updates:
+        QTimer.singleShot(AUTO_UPDATE_DELAY_MS, lambda: updates.check(manual=False))
+
     dm_window.show()
     return dm_window, beamer_window
 
@@ -131,7 +151,12 @@ def main() -> int:
     init_style(app)
 
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
-    _windows = start_ui(app, SettingsService(settings, repository), MapSession(QtImageSizeReader()))
+    _windows = start_ui(
+        app,
+        SettingsService(settings, repository),
+        MapSession(QtImageSizeReader()),
+        GitHubReleaseFeed(),
+    )
     exit_code = app.exec()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)
     return exit_code
