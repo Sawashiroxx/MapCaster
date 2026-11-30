@@ -14,6 +14,24 @@ def test_defaults() -> None:
     assert settings.beamer_display_name is None
 
 
+@pytest.mark.parametrize("level", ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
+def test_all_standard_log_levels_are_accepted(level: str) -> None:
+    assert AppSettings(log_level=level).log_level == level
+
+
+def test_log_level_is_case_sensitive() -> None:
+    # logging erwartet Großbuchstaben; "info" soll nicht stillschweigend durchgehen.
+    with pytest.raises(ValueError, match="Ungültige Log-Stufe"):
+        AppSettings(log_level="info")
+
+
+def test_settings_are_immutable() -> None:
+    settings = AppSettings()
+
+    with pytest.raises(AttributeError):
+        settings.log_level = "DEBUG"  # type: ignore[misc]
+
+
 def test_valid_values_are_accepted() -> None:
     settings = AppSettings(log_level="DEBUG", beamer_display_name="HDMI-1")
 

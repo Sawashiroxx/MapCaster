@@ -1,17 +1,27 @@
-"""UI-Smoke-Tests: Fenster lassen sich erzeugen, anzeigen und schließen.
+"""UI-Smoke-Tests: Fenster lassen sich erzeugen, anzeigen, bedienen und schließen.
 
 ``qtbot`` kommt aus dem Plugin pytest-qt und stellt eine laufende
 ``QApplication`` bereit.
 """
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication, QPalette
-from PySide6.QtWidgets import QLabel
+from PySide6.QtGui import QAction, QGuiApplication, QKeySequence, QPalette
+from PySide6.QtWidgets import QLabel, QMenu
 from pytestqt.qtbot import QtBot
 
+from mapcaster.domain.display import Display
 from mapcaster.ui.beamer_window import BACKGROUND_COLOR, BeamerWindow
 from mapcaster.ui.dm_window import PLACEHOLDER_TEXT, DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
+
+
+def _quit_action(window: DmWindow) -> QAction:
+    menus = window.menuBar().findChildren(QMenu)
+    file_menus = [m for m in menus if m.title() == "&Datei"]
+    assert len(file_menus) == 1, "Menü 'Datei' fehlt"
+    actions = [a for a in file_menus[0].actions() if a.text() == "&Beenden"]
+    assert len(actions) == 1, "Eintrag 'Beenden' fehlt"
+    return actions[0]
 
 
 def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
@@ -25,47 +35,68 @@ def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
     assert window.windowTitle().startswith("MapCaster")
 
 
-def test_dm_window_emits_closed(qtbot: QtBot) -> None:
+def test_quit_action_has_standard_shortcut_and_closes_window(qtbot: QtBot) -> None:
     window = DmWindow()
     qtbot.addWidget(window)
     window.show()
+    action = _quit_action(window)
 
+    assert action.shortcut() == QKeySequence(QKeySequence.StandardKey.Quit)
     with qtbot.waitSignal(window.closed, timeout=1000):
-        window.close()
+        action.trigger()
+    assert not window.isVisible()
 
 
-def test_beamer_window_is_black_and_frameless(qtbot: QtBot) -> None:
+def test_beamer_window_is_black_frameless_and_hides_cursor(qtbot: QtBot) -> None:
     window = BeamerWindow()
     qtbot.addWidget(window)
 
     assert window.palette().color(QPalette.ColorRole.Window) == BACKGROUND_COLOR
+    assert window.autoFillBackground()
     assert window.windowFlags() & Qt.WindowType.FramelessWindowHint
+    assert window.cursor().shape() == Qt.CursorShape.BlankCursor
 
 
-def test_beamer_window_window_mode_on_screen(qtbot: QtBot) -> None:
+def test_beamer_window_window_mode_uses_half_screen(qtbot: QtBot) -> None:
     window = BeamerWindow()
     qtbot.addWidget(window)
     screen = QGuiApplication.primaryScreen()
+    window.move(300, 200)  # absichtlich woanders, show_on muss es zurückholen
 
     window.show_on(screen, fullscreen=False)
 
     assert window.isVisible()
     assert not window.isFullScreen()
+    assert window.screen() is screen
+    assert window.size() == screen.availableGeometry().size() / 2
+    assert window.pos() == screen.geometry().topLeft()
 
 
-def test_beamer_window_fullscreen_on_screen(qtbot: QtBot) -> None:
+def test_beamer_window_fullscreen_on_given_screen(qtbot: QtBot) -> None:
     window = BeamerWindow()
     qtbot.addWidget(window)
+    screen = QGuiApplication.primaryScreen()
 
-    window.show_on(QGuiApplication.primaryScreen(), fullscreen=True)
+    window.show_on(screen, fullscreen=True)
 
     assert window.isVisible()
     assert window.windowState() & Qt.WindowState.WindowFullScreen
+    assert window.screen() is screen
 
 
-def test_displays_are_translated_and_found_again(qtbot: QtBot) -> None:
+def test_displays_match_qt_screens(qtbot: QtBot) -> None:
     displays = current_displays()
+    screens = QGuiApplication.screens()
 
-    assert displays, "Qt sollte mindestens einen Bildschirm melden"
+    assert [d.name for d in displays] == [s.name() for s in screens]
     assert sum(d.is_primary for d in displays) == 1
-    assert find_screen(displays[0]) is not None
+    primary = next(d for d in displays if d.is_primary)
+    assert find_screen(primary) is QGuiApplication.primaryScreen()
+    geometry = QGuiApplication.primaryScreen().geometry()
+    assert (primary.width, primary.height) == (geometry.width(), geometry.height())
+
+
+def test_find_screen_returns_none_for_unknown_display(qtbot: QtBot) -> None:
+    missing = Display(name="abgesteckt", x=0, y=0, width=10, height=10, is_primary=False)
+
+    assert find_screen(missing) is None

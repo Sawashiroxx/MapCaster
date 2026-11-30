@@ -30,6 +30,38 @@ def test_save_then_load_returns_same_settings(settings_file: Path) -> None:
     assert repository.file_path == settings_file
 
 
+def test_save_creates_missing_parent_directories(tmp_path: Path) -> None:
+    deep_file = tmp_path / "a" / "b" / "c" / "settings.json"
+
+    JsonSettingsRepository(deep_file).save(AppSettings())
+
+    assert deep_file.is_file()
+
+
+def test_save_overwrites_existing_file(settings_file: Path) -> None:
+    repository = JsonSettingsRepository(settings_file)
+    repository.save(AppSettings(beamer_display_name="HDMI-1"))
+
+    repository.save(AppSettings(log_level="ERROR"))
+
+    assert repository.load() == AppSettings(log_level="ERROR")
+
+
+def test_explicit_null_means_automatic_display(settings_file: Path) -> None:
+    settings_file.parent.mkdir(parents=True)
+    settings_file.write_text('{"beamer_display_name": null}', encoding="utf-8")
+
+    assert JsonSettingsRepository(settings_file).load().beamer_display_name is None
+
+
+def test_unreadable_path_raises_settings_file_error(settings_file: Path) -> None:
+    # Ein Ordner an Stelle der Datei: Lesen schlägt mit OSError fehl.
+    settings_file.mkdir(parents=True)
+
+    with pytest.raises(SettingsFileError, match="nicht lesbar"):
+        JsonSettingsRepository(settings_file).load()
+
+
 def test_saved_file_is_readable_json(settings_file: Path) -> None:
     JsonSettingsRepository(settings_file).save(AppSettings(beamer_display_name="Büro-Beamer"))
 

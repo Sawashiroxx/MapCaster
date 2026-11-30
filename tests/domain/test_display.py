@@ -34,6 +34,21 @@ def test_order_of_displays_does_not_matter() -> None:
     assert placement.display == BEAMER
 
 
+def test_first_non_primary_display_wins_with_several_candidates() -> None:
+    placement = select_beamer_display([LAPTOP, BEAMER, MONITOR])
+
+    assert placement.display == BEAMER
+    assert placement.fullscreen is True
+
+
+def test_preferred_primary_display_is_respected_with_several_displays() -> None:
+    # Bewusste Wahl des Nutzers: auch der Hauptbildschirm geht, dann im Vollbild.
+    placement = select_beamer_display([LAPTOP, BEAMER], preferred_name="eDP-1")
+
+    assert placement.display == LAPTOP
+    assert placement.fullscreen is True
+
+
 def test_preferred_display_wins_over_automatic_choice() -> None:
     placement = select_beamer_display([LAPTOP, BEAMER, MONITOR], preferred_name="DP-2")
 
