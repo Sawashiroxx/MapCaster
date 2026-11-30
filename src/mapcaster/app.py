@@ -190,7 +190,7 @@ def _connect_table(
     dm_window: DmWindow, beamer_window: BeamerWindow, table: TableView, service: SettingsService
 ) -> None:
     """Raster, echter Maßstab, Ausschnitt verschieben und Beamer-Kalibrierung."""
-    toolbar = dm_window.grid_toolbar
+    panel = dm_window.grid_panel
 
     def refresh_outline() -> None:
         # Der Rahmen im DM-Fenster zeigt, was der Beamer gerade zeigt.
@@ -225,18 +225,18 @@ def _connect_table(
             dm_window.show_error(str(error))
             return
         service.set_beamer_pixels_per_inch(value)
-        toolbar.set_true_scale_available(available=True)
+        panel.set_calibration(value)
         dm_window.show_info(
             f"Kalibriert: 1 Zoll = {value:.1f} Beamerpixel.\n"
             'Mit "Echter Maßstab" ist jetzt ein Rasterfeld 1 Zoll groß.'
         )
 
     table.add_listener(on_table_changed)
-    toolbar.grid_visibility_toggled.connect(table.set_show_grid)
-    toolbar.grid_changed.connect(table.set_grid)
-    toolbar.true_scale_toggled.connect(table.set_true_scale)
-    toolbar.calibrate_requested.connect(on_calibrate)
-    toolbar.set_true_scale_available(available=table.state.pixels_per_inch is not None)
+    panel.grid_visibility_toggled.connect(table.set_show_grid)
+    panel.grid_changed.connect(table.set_grid)
+    panel.true_scale_toggled.connect(table.set_true_scale)
+    panel.calibrate_requested.connect(on_calibrate)
+    panel.set_calibration(table.state.pixels_per_inch)
     dm_window.map_view.pan_dragged.connect(on_pan)
     beamer_window.map_view.resized.connect(refresh_outline)
 

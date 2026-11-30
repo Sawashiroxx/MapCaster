@@ -1,25 +1,27 @@
-"""Werkzeugleiste "Raster" im DM-Fenster.
+"""Fläche "Raster" in der Seitenleiste des DM-Fensters.
 
 Raster ein/aus, Feldgröße und Versatz der Karte, echter Maßstab und der
-Start der Beamer-Kalibrierung. Die Leiste entscheidet nichts selbst, sie
+Start der Beamer-Kalibrierung. Die Fläche entscheidet nichts selbst, sie
 meldet alles per Signal.
 """
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QLocale, Qt, Signal
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QDoubleSpinBox, QLabel, QToolBar, QWidget
+from PySide6.QtWidgets import QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QWidget
 
 from mapcaster.application.table_view import DEFAULT_CELL_PX
 from mapcaster.domain.grid import MAX_CELL_PX, MIN_CELL_PX
+from mapcaster.ui.card import Card
 
 GRID_SHORTCUT = "G"
 TRUE_SCALE_SHORTCUT = "M"
 TRUE_SCALE_TOOLTIP = "1 Rasterfeld = 1 Zoll auf dem Tisch (Taste M)"
 NOT_CALIBRATED_TOOLTIP = "Erst den Beamer kalibrieren"
+NOT_CALIBRATED_TEXT = "Beamer noch nicht kalibriert"
 
 
-class GridToolbar(QToolBar):
-    """Werkzeugleiste für Raster, Maßstab und Kalibrierung.
+class GridPanel(Card):
+    """Raster, Maßstab und Kalibrierung.
 
     Signals:
         grid_visibility_toggled: Raster ein- (``True``) oder ausgeblendet.
@@ -34,59 +36,63 @@ class GridToolbar(QToolBar):
     calibrate_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Baut die Leiste auf; echter Maßstab ist aus, bis kalibriert wurde."""
+        """Baut die Fläche auf; echter Maßstab ist gesperrt, bis kalibriert wurde."""
         super().__init__("Raster", parent)
-        self.setObjectName("grid_toolbar")
-        self.setMovable(False)
 
-        self.grid_action = QAction("Raster", self)
+        self.grid_action = QAction("Raster anzeigen", self)
         self.grid_action.setCheckable(True)
         self.grid_action.setShortcut(QKeySequence(GRID_SHORTCUT))
         self.grid_action.setToolTip(f"Raster ein-/ausblenden (Taste {GRID_SHORTCUT})")
         self.grid_action.toggled.connect(self.grid_visibility_toggled.emit)
-        self.addAction(self.grid_action)
+        self.body.addWidget(self.button_for(self.grid_action))
 
-        self.addWidget(QLabel(" Feld "))
-        self.cell_size = self._spin_box(
-            "cell_size", MIN_CELL_PX, MAX_CELL_PX, DEFAULT_CELL_PX, " px"
-        )
+        form = QFormLayout()
+        form.setSpacing(6)
+        self.cell_size = self._spin_box("cell_size", MIN_CELL_PX, MAX_CELL_PX, DEFAULT_CELL_PX)
         self.cell_size.setToolTip("Kartenpixel pro Rasterfeld (steht oft beim Kartenbild)")
-        self.addWidget(QLabel(" Versatz "))
-        self.offset_x = self._spin_box("offset_x", 0, MAX_CELL_PX, 0, " px")
+        form.addRow("Feldgröße", self.cell_size)
+        self.offset_x = self._spin_box("offset_x", 0, MAX_CELL_PX, 0)
         self.offset_x.setPrefix("x ")
         self.offset_x.setToolTip("Raster nach rechts schieben")
-        self.offset_y = self._spin_box("offset_y", 0, MAX_CELL_PX, 0, " px")
+        self.offset_y = self._spin_box("offset_y", 0, MAX_CELL_PX, 0)
         self.offset_y.setPrefix("y ")
         self.offset_y.setToolTip("Raster nach unten schieben")
+        offsets = QHBoxLayout()
+        offsets.setSpacing(6)
+        offsets.addWidget(self.offset_x)
+        offsets.addWidget(self.offset_y)
+        form.addRow("Versatz", offsets)
+        self.body.addLayout(form)
 
-        self.addSeparator()
         self.true_scale_action = QAction("Echter Maßstab", self)
         self.true_scale_action.setCheckable(True)
         self.true_scale_action.setShortcut(QKeySequence(TRUE_SCALE_SHORTCUT))
         self.true_scale_action.toggled.connect(self.true_scale_toggled.emit)
-        self.addAction(self.true_scale_action)
+        self.body.addWidget(self.button_for(self.true_scale_action))
 
-        calibrate = QAction("Beamer kalibrieren …", self)
-        calibrate.setToolTip("Linie auf dem Tisch ausmessen, damit 1 Zoll stimmt")
-        calibrate.triggered.connect(self.calibrate_requested.emit)
-        self.addAction(calibrate)
-        self.calibrate_action = calibrate
+        self.calibrate_action = QAction("Beamer kalibrieren …", self)
+        self.calibrate_action.setToolTip("Linie auf dem Tisch ausmessen, damit 1 Zoll stimmt")
+        self.calibrate_action.triggered.connect(self.calibrate_requested.emit)
+        self.body.addWidget(self.button_for(self.calibrate_action))
 
-        self.set_true_scale_available(available=False)
+        self.calibration_label = QLabel()
+        self.calibration_label.setObjectName("cardHint")
+        self.calibration_label.setWordWrap(True)
+        self.body.addWidget(self.calibration_label)
 
-    def _spin_box(
-        self, name: str, minimum: float, maximum: float, value: float, suffix: str
-    ) -> QDoubleSpinBox:
+        self.set_calibration(None)
+
+    def _spin_box(self, name: str, minimum: float, maximum: float, value: float) -> QDoubleSpinBox:
         box = QDoubleSpinBox(self)
         box.setObjectName(name)
         box.setDecimals(1)
         box.setRange(minimum, maximum)
         box.setValue(value)
-        box.setSuffix(suffix)
-        # Ohne Pfeile: tippen, Mausrad oder Pfeiltasten. Spart Platz in der Leiste
-        # und das Theme muss keine Pfeil-Grafiken liefern.
+        box.setSuffix(" px")
+        # Ohne Pfeile: tippen, Mausrad oder Pfeiltasten. Spart Platz und das
+        # Theme muss keine Pfeil-Grafiken liefern.
         box.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
-        box.setFixedWidth(80)
+        box.setMinimumWidth(80)
         # Erst melden, wenn der Wert fertig eingetippt ist, nicht bei jeder Ziffer.
         box.setKeyboardTracking(False)
         box.valueChanged.connect(self._emit_grid)
@@ -94,17 +100,27 @@ class GridToolbar(QToolBar):
         # landen die Nebel-Tasten 1-4 als Ziffern im Feld statt beim Werkzeug.
         box.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         box.editingFinished.connect(box.clearFocus)
-        self.addWidget(box)
         return box
 
     def _emit_grid(self) -> None:
         self.grid_changed.emit(self.cell_size.value(), self.offset_x.value(), self.offset_y.value())
 
-    def set_true_scale_available(self, *, available: bool) -> None:
-        """Schaltet "Echter Maßstab" frei (nach der Kalibrierung) oder sperrt ihn."""
+    def set_calibration(self, pixels_per_inch: float | None) -> None:
+        """Zeigt den Stand der Kalibrierung und sperrt oder öffnet "Echter Maßstab".
+
+        Args:
+            pixels_per_inch: Beamerpixel pro Zoll oder ``None`` (nicht kalibriert).
+        """
+        available = pixels_per_inch is not None
         if not available:
             self.true_scale_action.setChecked(False)
         self.true_scale_action.setEnabled(available)
         self.true_scale_action.setToolTip(
             TRUE_SCALE_TOOLTIP if available else NOT_CALIBRATED_TOOLTIP
         )
+        if pixels_per_inch is None:
+            self.calibration_label.setText(NOT_CALIBRATED_TEXT)
+        else:
+            # float(): aus settings.json kann auch eine ganze Zahl kommen.
+            value = QLocale().toString(float(pixels_per_inch), "f", 1)
+            self.calibration_label.setText(f"Kalibriert: 1 Zoll = {value} Beamerpixel")

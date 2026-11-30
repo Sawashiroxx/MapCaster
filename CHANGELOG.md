@@ -5,6 +5,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Geändert
+
+- DM-Fenster mit Seitenleiste: Nebel und Raster liegen links auf abgerundeten Flächen statt in zwei Leisten oben. Die Karte bekommt mehr Platz.
+- Fläche Raster zeigt, ob der Beamer kalibriert ist und mit welchem Wert.
+
+### Behoben
+
+- Steht in `settings.json` eine ganze Zahl als Kalibrierung (z. B. `100`), stürzte die neue Anzeige ab. Vor dem Release gefunden.
+
 ## [0.4.1] - 2026-11-30
 
 ### Behoben
