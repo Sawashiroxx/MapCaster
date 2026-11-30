@@ -52,7 +52,7 @@ jobs:
         shell: pwsh
         run: |
           Compress-Archive -Path dist/MapCaster -DestinationPath "MapCaster-$env:VERSION-windows.zip"
-          uv run --no-sync python packaging/changelog_section.py $env:VERSION | Out-File -FilePath notes.md -Encoding utf8
+          uv run --no-sync python packaging/changelog_section.py $env:VERSION notes.md
           if ($LASTEXITCODE -ne 0) { throw "Kein CHANGELOG-Abschnitt für $env:VERSION." }
       - name: GitHub Release veröffentlichen oder ergänzen
         shell: pwsh

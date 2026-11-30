@@ -1,7 +1,11 @@
 """Gibt den CHANGELOG-Abschnitt einer Version aus (für die Release-Notizen).
 
-Aufruf:  python packaging/changelog_section.py 0.1.0
-Ausgabe: der Text zwischen "## [0.1.0] ..." und der nächsten "## ["-Überschrift.
+Aufruf:  python packaging/changelog_section.py 0.1.0 notes.md
+Ergebnis: notes.md (UTF-8) mit dem Text zwischen "## [0.1.0] ..." und der
+nächsten "## ["-Überschrift.
+
+Geschrieben wird direkt in eine Datei, weil die Windows-Konsole nicht jedes
+Zeichen (z. B. "→") ausgeben kann.
 Beendet sich mit Fehler, wenn es den Abschnitt nicht gibt, damit kein
 Release ohne Änderungsbeschreibung entsteht.
 """
@@ -48,15 +52,17 @@ def extract_section(changelog: str, version: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    """Kommandozeilen-Einstieg."""
-    if len(argv) != 1:
-        sys.stderr.write("Aufruf: changelog_section.py <version>\n")
+    """Kommandozeilen-Einstieg: ``<version> <ausgabedatei>``."""
+    if len(argv) != 2:  # noqa: PLR2004 - genau zwei Argumente
+        sys.stderr.write("Aufruf: changelog_section.py <version> <ausgabedatei>\n")
         return 2
+    version, output = argv
     try:
-        sys.stdout.write(extract_section(CHANGELOG.read_text(encoding="utf-8"), argv[0]) + "\n")
+        section = extract_section(CHANGELOG.read_text(encoding="utf-8"), version)
     except LookupError as error:
         sys.stderr.write(f"{error}\n")
         return 1
+    Path(output).write_text(section + "\n", encoding="utf-8")
     return 0
 
 
