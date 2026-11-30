@@ -5,6 +5,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Hinzugefügt
+
+- Fog of War: Jede neue Karte ist zuerst komplett verdeckt. Der DM deckt mit Pinsel oder Rechteck auf und zu (Werkzeugleiste "Nebel", Tasten `1` bis `4`). Pinselgröße per Regler oder `[` / `]`, mit Vorschau unter der Maus.
+- Auf dem Beamer ist Verdecktes schwarz, im DM-Fenster nur abgedunkelt, damit der DM die ganze Karte sieht.
+- "Alles auf" und "Alles zu", jeweils mit Sicherheitsabfrage.
+- Werkzeugleisten, Schalter und Regler passen sich dem gewählten Theme an.
+
+### Behoben
+
+- Update-Suche: Kein Absturz des Hintergrund-Threads mehr, wenn MapCaster während der Suche geschlossen wird.
+
 ## [0.2.0] - 2026-11-30
 
 ### Hinzugefügt
@@ -43,6 +56,7 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.1.0

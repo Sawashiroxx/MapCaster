@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.2.0`. Karten öffnen und auf den Beamer bringen, Themes, Windows-Programm mit automatischen Updates. Fog of War, Raster, Kalibrierung und Token kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.3.0`. Karten öffnen, Fog of War, Themes, Windows-Programm mit automatischen Updates. Fog of War, Raster, Kalibrierung und Token kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -54,6 +54,7 @@ Alternativ: `uv run python -m mapcaster`.
 - **Ein Bildschirm**: Das Beamer-Fenster öffnet sich als normales Fenster, damit du das DM-Fenster weiter bedienen kannst.
 - **Karte öffnen**: *Datei → Karte öffnen …* oder `Strg+O` (PNG, JPG, WEBP). Die Karte erscheint im DM-Fenster und auf dem Beamer, eingepasst ohne Verzerrung.
 - **Beenden**: DM-Fenster schließen oder `Strg+Q`. Das Beamer-Fenster geht dann mit zu.
+- **Fog of War**: Neue Karten sind komplett verdeckt. Werkzeugleiste *Nebel*: `1` Pinsel auf, `2` Pinsel zu, `3` Rechteck auf, `4` Rechteck zu, `[` / `]` Pinselgröße. Auf dem Beamer ist Verdecktes schwarz, im DM-Fenster nur abgedunkelt.
 - **Theme wechseln**: *Ansicht → Theme*. Die Wahl wird sofort gespeichert. Das Beamer-Bild bleibt immer schwarz.
 
 ## Einstellungen
@@ -123,7 +124,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 |---|---|
 | 0.1.0 | Grundgerüst, Windows-Programm, Themes, Karte öffnen ✅ |
 | 0.2.0 | Automatische Updates ✅ |
-| … | Fog of War |
+| 0.3.0 | Fog of War ✅ |
 | … | Raster + 1-Zoll-Kalibrierung |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | … | Token / Figuren |

@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.2.0. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.3.0. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 
@@ -36,6 +36,23 @@ Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwar
 3. Die Karte erscheint auf dem Laptop und auf dem Tisch. Sie wird so groß wie möglich angezeigt, ohne verzogen zu werden. Der Rest des Tisches bleibt dunkel.
 
 Lässt sich eine Datei nicht öffnen, zeigt MapCaster eine Meldung. Die bisherige Karte bleibt dann stehen.
+
+## Fog of War (Nebel)
+
+Eine neu geöffnete Karte ist für die Spieler **komplett verdeckt**, der Tisch bleibt dunkel. Du siehst die Karte am Laptop leicht abgedunkelt und weißt so immer, was die Spieler noch nicht sehen.
+
+Oben im MapCaster-Fenster ist die Leiste **Nebel**:
+
+| Werkzeug | Taste | So geht's |
+|---|---|---|
+| Pinsel auf | `1` | Mit gedrückter linker Maustaste über die Karte fahren |
+| Pinsel zu | `2` | Genauso, legt den Nebel wieder drüber |
+| Rechteck auf | `3` | Ein Rechteck aufziehen, beim Loslassen wird es aufgedeckt |
+| Rechteck zu | `4` | Genauso, verdeckt das Rechteck |
+
+- **Pinselgröße**: mit dem Regler oder den Tasten `[` (kleiner) und `]` (größer). Der gestrichelte Kreis unter der Maus zeigt, wie groß der Pinsel gerade ist.
+- **Alles auf / Alles zu**: Fragt vorher nach, damit du die Karte nicht aus Versehen verrätst.
+- Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
 ## Aussehen ändern (Theme)
 
