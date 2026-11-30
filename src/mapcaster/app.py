@@ -41,6 +41,35 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return AppSettings()
 
 
+def start_ui(app: QApplication, settings: AppSettings) -> tuple[DmWindow, BeamerWindow]:
+    """Erzeugt beide Fenster, verbindet sie und zeigt sie an.
+
+    Args:
+        app: Die laufende Qt-Anwendung.
+        settings: Aktuelle Benutzereinstellungen.
+
+    Returns:
+        DM-Fenster und Beamer-Fenster. Der Aufrufer muss die Referenzen
+        halten, solange die Fenster offen sein sollen.
+    """
+    dm_window = DmWindow()
+    beamer_window = BeamerWindow()
+    # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
+    dm_window.closed.connect(beamer_window.close)
+    dm_window.closed.connect(app.quit)
+
+    placement = plan_beamer_placement(settings, current_displays())
+    screen = find_screen(placement.display)
+    if screen is None:
+        # Kann nur passieren, wenn der Bildschirm genau beim Start abgesteckt wird.
+        logger.error("Bildschirm '%s' ist verschwunden.", placement.display.name)
+    else:
+        beamer_window.show_on(screen, fullscreen=placement.fullscreen)
+
+    dm_window.show()
+    return dm_window, beamer_window
+
+
 def main() -> int:
     """Startet MapCaster.
 
@@ -60,20 +89,8 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
 
-    dm_window = DmWindow()
-    beamer_window = BeamerWindow()
-    # Schließt der DM sein Fenster, ist das Spiel vorbei: ganze Anwendung beenden.
-    dm_window.closed.connect(app.quit)
-
-    placement = plan_beamer_placement(settings, current_displays())
-    screen = find_screen(placement.display)
-    if screen is None:
-        # Kann nur passieren, wenn der Bildschirm genau beim Start abgesteckt wird.
-        logger.error("Bildschirm '%s' ist verschwunden.", placement.display.name)
-    else:
-        beamer_window.show_on(screen, fullscreen=placement.fullscreen)
-
-    dm_window.show()
+    # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
+    _windows = start_ui(app, settings)
     exit_code = app.exec()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)
     return exit_code
