@@ -37,8 +37,8 @@ Die Version steht **nur** in `pyproject.toml`. Jede Version bekommt einen Eintra
 Release machen:
 
 1. Pull Request: Version in `pyproject.toml` erhöhen, `uv lock`, in `CHANGELOG.md` den Inhalt von `[Unreleased]` in einen neuen Abschnitt `## [x.y.z] - JJJJ-MM-TT` verschieben.
-2. Nach dem Merge auf `main` entweder `git tag vx.y.z` und `git push origin vx.y.z`, oder auf GitHub *Releases → Draft a new release*, Tag `vx.y.z` neu auf `main` anlegen und veröffentlichen.
-3. Die Pipeline `.github/workflows/release.yml` prüft, dass Tag und Version zusammenpassen, testet, baut die .exe und veröffentlicht das GitHub Release mit dem CHANGELOG-Abschnitt als Text.
+2. Merge nach `main`. Fertig.
+3. Die Pipeline `.github/workflows/release.yml` merkt, dass es `vx.y.z` noch nicht gibt, testet, baut die .exe, legt den Tag an und veröffentlicht das GitHub Release mit dem CHANGELOG-Abschnitt als Text. Gibt es die Version schon, tut sie nichts.
 
 ## Lizenz von Beiträgen
 
