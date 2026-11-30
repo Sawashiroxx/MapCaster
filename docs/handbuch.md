@@ -1,0 +1,46 @@
+# MapCaster – Benutzerhandbuch
+
+> Stand: Grundgerüst (0.1.0.dev0). Dieses Handbuch wächst mit jeder neuen Funktion.
+
+## Wofür ist MapCaster?
+
+Du stellst einen Beamer so auf, dass er von oben auf euren Spieltisch leuchtet. MapCaster zeigt dort die Battlemap. Du als Spielleiter steuerst alles am Laptop, die Spieler sehen auf dem Tisch nur das, was du freigibst.
+
+## Aufbau am Tisch
+
+1. Beamer an den Laptop anschließen (z. B. per HDMI).
+2. In den Bildschirmeinstellungen deines Computers **"Erweitern"** wählen, nicht "Duplizieren". Der Beamer muss ein eigener, zweiter Bildschirm sein.
+3. MapCaster starten.
+
+## Was du nach dem Start siehst
+
+- **Auf dem Laptop:** das Fenster "MapCaster" mit dem Hinweis "Noch keine Karte geladen."
+- **Auf dem Tisch:** eine schwarze Fläche. Schwarz bedeutet beim Beamer "kein Licht", der Tisch bleibt also dunkel.
+
+Ist kein Beamer angeschlossen, öffnet sich die schwarze Fläche als kleineres Fenster auf dem Laptop. So kannst du zu Hause vorbereiten.
+
+## Beenden
+
+Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwarze Fläche auf dem Tisch geht dann auch zu.
+
+## Wenn das Bild auf dem falschen Bildschirm landet
+
+MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. Hast du mehrere Monitore, kannst du den Beamer fest einstellen:
+
+1. MapCaster einmal starten und wieder beenden.
+2. Die Logdatei öffnen. Darin steht eine Zeile wie `Gefundene Bildschirme: 'eDP-1', 'HDMI-1'` mit den Namen aller Bildschirme. Wo die Logdatei liegt, steht im README unter "Einstellungen".
+3. Im selben Ordner wie die Einstellungen die Datei `settings.json` anlegen oder öffnen und eintragen:
+
+   ```json
+   {
+     "beamer_display_name": "HDMI-1"
+   }
+   ```
+
+4. MapCaster neu starten.
+
+Ist der eingetragene Beamer gerade nicht angeschlossen, nimmt MapCaster wieder automatisch einen Bildschirm.
+
+## Kommt später
+
+Karte laden, Fog of War, Raster in echten 1-Zoll-Feldern, Beamer-Kalibrierung über die vier Ecken, Figuren und das Speichern ganzer Begegnungen.

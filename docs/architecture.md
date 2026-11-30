@@ -1,0 +1,77 @@
+# Architektur
+
+## Überblick
+
+MapCaster ist eine Desktop-Anwendung mit **zwei Fenstern auf einem Rechner**:
+
+- **DM-Fenster** (Laptop): Steuerung durch den Spielleiter.
+- **Beamer-Fenster** (zweiter Bildschirm, Vollbild): Ausgabe auf den Spieltisch.
+
+Beide Fenster zeigen später denselben Zustand (Karte, Fog of War, Token). Das DM-Fenster sieht alles, das Beamer-Fenster nur das Freigegebene.
+
+## Schichten
+
+```
+        ┌──────────────────────────────┐
+        │  app.py  (Composition Root)  │  steckt alles zusammen
+        └──────────────┬───────────────┘
+       ┌───────────────┼────────────────┐
+       ▼               ▼                ▼
+    ┌──────┐   ┌──────────────┐   ┌─────────────┐
+    │  ui  │──▶│ application  │◀──│ persistence │
+    └──┬───┘   └──────┬───────┘   └─────────────┘
+       │              ▼
+       └──────▶  ┌────────┐
+                 │ domain │   kennt niemanden
+                 └────────┘
+```
+
+Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domain`.
+
+| Paket | Aufgabe | Darf importieren | Darf **nicht** |
+|---|---|---|---|
+| `domain` | Reine Logik: Bildschirmauswahl, später Karte, Raster, Fog, Token, Szene, Kalibrierung | nur Standardbibliothek | Qt, Dateien, andere Schichten |
+| `application` | Anwendungsfälle und Einstellungen; verbindet Domäne mit dem Rest | `domain` | Qt, Dateizugriff |
+| `persistence` | Dateien lesen/schreiben (JSON), Speicherorte | `application`, `domain`, `platformdirs` | Qt |
+| `ui` | Qt-Fenster, Übersetzung Qt ↔ Domäne | `application`, `domain`, `PySide6` | Spiellogik |
+| `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
+
+**Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
+
+## Wichtige Abläufe
+
+### Start
+
+1. `AppPaths.for_current_user()` ermittelt Einstellungs- und Log-Ordner (über `platformdirs`).
+2. Logging wird eingerichtet (Konsole + rotierende Datei).
+3. `JsonSettingsRepository` lädt `settings.json`. Fehlt die Datei: Standardwerte. Ist sie kaputt: Fehler ins Log, dann Standardwerte.
+4. Qt meldet die Bildschirme. `ui/qt_displays.py` übersetzt sie in Domänen-`Display`-Objekte.
+5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht.
+6. Beamer-Fenster und DM-Fenster werden angezeigt. Schließen des DM-Fensters beendet die Anwendung.
+
+### Auswahl des Beamer-Bildschirms (`domain/display.py`)
+
+1. Bildschirm aus `beamer_display_name` in den Einstellungen, falls vorhanden.
+2. Sonst der erste Bildschirm, der nicht der Hauptbildschirm ist → Vollbild.
+3. Nur ein Bildschirm → Fenstermodus, damit das DM-Fenster nicht verdeckt wird.
+
+### Vollbild auf einem bestimmten Bildschirm (`ui/beamer_window.py`)
+
+Laut Qt-Dokumentation zu `QWidget.setScreen` wandert ein Fenster in einem virtuellen Desktop mit mehreren Bildschirmen **nicht** von selbst auf den neuen Bildschirm. Deshalb: `setScreen(screen)`, dann `move(screen.geometry().topLeft())`, dann `showFullScreen()`.
+
+Die Qt-Doku weist außerdem darauf hin, dass Vollbild unter X11 vom Fenstermanager abhängt. **Noch nicht an echter Hardware geprüft:** Verhalten mit zwei echten Bildschirmen unter Windows, X11 und Wayland.
+
+## Werkzeuge
+
+| Zweck | Werkzeug |
+|---|---|
+| GUI | PySide6 (Qt for Python), Paket `PySide6-Essentials` |
+| Pakete + Python-Versionen | uv, Build-Backend `uv_build` |
+| Speicherorte | platformdirs |
+| Logging | Standardmodul `logging` |
+| Tests | pytest, pytest-qt, pytest-cov |
+| Formatierung + Linting | Ruff |
+| Typprüfung | mypy (strict) |
+| CI | GitHub Actions |
+
+Die Begründungen stehen in den Entscheidungsprotokollen unter [docs/adr/](adr/).
