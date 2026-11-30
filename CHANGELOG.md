@@ -14,5 +14,6 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Einstellungsdatei `settings.json` (Log-Stufe, Beamer-Bildschirm) im Benutzerverzeichnis.
 - Logging in Konsole und rotierende Logdatei.
 - Tests (pytest, pytest-qt) mit Mindestabdeckung 80 % der Logikschicht.
+- Architektur-Test, der die Schichtenregeln und das `print()`-Verbot erzwingt.
 - CI mit GitHub Actions: Ruff, mypy und Tests auf Linux und Windows mit Python 3.14 und 3.15.
 - Dokumentation: README, CONTRIBUTING, Architektur, Entscheidungsprotokolle (ADR), Benutzerhandbuch.

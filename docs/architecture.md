@@ -74,4 +74,6 @@ Die Qt-Doku weist außerdem darauf hin, dass Vollbild unter X11 vom Fenstermanag
 | Typprüfung | mypy (strict) |
 | CI | GitHub Actions |
 
+Die Schichtenregeln und das `print()`-Verbot prüft `tests/test_architecture.py` automatisch.
+
 Die Begründungen stehen in den Entscheidungsprotokollen unter [docs/adr/](adr/).

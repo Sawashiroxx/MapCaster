@@ -101,7 +101,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 | Version | Inhalt |
 |---|---|
-| 0.1.0 | Grundgerüst: zwei Fenster, Einstellungen, Logging, Tests, CI ✅ (in Arbeit) |
+| 0.1.0 | Grundgerüst: zwei Fenster, Einstellungen, Logging, Tests, CI (in Arbeit) |
 | … | Karte laden + Fog of War |
 | … | Raster + 1-Zoll-Kalibrierung |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
