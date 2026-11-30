@@ -50,6 +50,13 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht.
 6. Beamer-Fenster und DM-Fenster werden angezeigt. Schließen des DM-Fensters beendet die Anwendung.
 
+### Fog of War
+
+1. `FogLayer` (Domäne) ist ein Raster aus Zellen über der Karte (0 = aufgedeckt, 255 = verdeckt), gespeichert als `bytearray`. Bei großen Karten fasst eine Zelle mehrere Pixel zusammen, die längere Seite hat höchstens 2048 Zellen. Pinsel deckt jede Zelle, deren Mitte im Kreis liegt.
+2. `FogEditor` (Anwendung) hält Nebel, Werkzeug und Pinselgröße und meldet jede Änderung an die Zuhörer.
+3. Die Maus im DM-Fenster (`MapView`, interaktiv) rechnet Fensterpunkte mit `view_to_map()` (Domäne) in Kartenpixel um und sendet `brush_point` bzw. `rect_finished`.
+4. `app.py` macht aus dem Nebel einmal ein Alpha-Bild (`fog_to_image`) und gibt es beiden Ansichten: Beamer zeichnet es deckend schwarz, DM mit 60 % Deckkraft.
+
 ### Updates (ADR 0008)
 
 1. Nach dem Start (abschaltbar) oder über *Hilfe → Nach Updates suchen* startet `UpdateController.check()` einen Hintergrund-Thread.

@@ -89,3 +89,29 @@ def fit_into(content_width: float, content_height: float, area: Rect) -> Rect:
         width=width,
         height=height,
     )
+
+
+def view_to_map(
+    view_x: float, view_y: float, target: Rect, map_width: int, map_height: int
+) -> tuple[float, float]:
+    """Rechnet einen Punkt im Fenster in Kartenpixel um.
+
+    Gegenstück zu :func:`fit_into`: ``target`` ist das Rechteck, in dem die
+    Karte gerade angezeigt wird. Punkte außerhalb liefern Koordinaten
+    außerhalb der Karte (negativ oder zu groß), damit Pinselstriche am Rand
+    trotzdem sauber enden.
+
+    Args:
+        view_x: x im Fenster.
+        view_y: y im Fenster.
+        target: Wo die Karte im Fenster liegt.
+        map_width: Kartenbreite in Pixeln.
+        map_height: Kartenhöhe in Pixeln.
+
+    Returns:
+        (x, y) in Kartenpixeln.
+    """
+    return (
+        (view_x - target.x) * map_width / target.width,
+        (view_y - target.y) * map_height / target.height,
+    )
