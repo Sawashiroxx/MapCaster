@@ -13,12 +13,14 @@ from PySide6.QtWidgets import QApplication
 
 from mapcaster import __version__
 from mapcaster.application.beamer_setup import plan_beamer_placement
+from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import THEMES
 from mapcaster.application.updates import ReleaseFeed
 from mapcaster.domain.battle_map import BattleMap
+from mapcaster.domain.fog import FogLayer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
@@ -26,6 +28,7 @@ from mapcaster.persistence.settings_repository import JsonSettingsRepository, Se
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.qt_displays import current_displays, find_screen
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.theming import apply_theme, init_style
@@ -62,6 +65,7 @@ def start_ui(
     service: SettingsService,
     session: MapSession,
     feed: ReleaseFeed,
+    fog_editor: FogEditor | None = None,
 ) -> tuple[DmWindow, BeamerWindow]:
     """Wendet das Theme an, erzeugt beide Fenster, verbindet sie und zeigt sie an.
 
@@ -70,6 +74,7 @@ def start_ui(
         service: Hält die aktuellen Einstellungen und speichert Änderungen.
         session: Hält die aktuelle Karte.
         feed: Quelle für Update-Infos.
+        fog_editor: Bearbeitet den Nebel (Standard: neuer, leerer Editor).
 
     Returns:
         DM-Fenster und Beamer-Fenster. Der Aufrufer muss die Referenzen
@@ -80,12 +85,30 @@ def start_ui(
 
     dm_window = DmWindow(THEMES, settings.theme, check_for_updates=settings.check_for_updates)
     beamer_window = BeamerWindow()
+    fog = fog_editor or FogEditor()
 
     def on_theme_selected(theme_id: str) -> None:
         # Erst speichern (Service), dann anzeigen (UI).
         apply_theme(app, service.change_theme(theme_id))
 
     dm_window.theme_selected.connect(on_theme_selected)
+    _connect_maps(dm_window, beamer_window, session, fog)
+    _connect_fog(dm_window, beamer_window, fog)
+
+    # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
+    dm_window.closed.connect(beamer_window.close)
+    dm_window.closed.connect(app.quit)
+
+    _place_beamer(settings, beamer_window)
+    _connect_updates(app, dm_window, service, feed)
+    dm_window.show()
+    return dm_window, beamer_window
+
+
+def _connect_maps(
+    dm_window: DmWindow, beamer_window: BeamerWindow, session: MapSession, fog: FogEditor
+) -> None:
+    """Karte öffnen: Datei laden, in beiden Fenstern zeigen, neuen Nebel anlegen."""
 
     def on_map_file_chosen(path_text: str) -> None:
         try:
@@ -100,13 +123,41 @@ def start_ui(
         pixmap = load_pixmap(battle_map.source)
         dm_window.show_map(pixmap)
         beamer_window.show_map(pixmap)
+        # Neue Karte = neuer, komplett verdeckter Nebel.
+        fog.start_new_map(battle_map)
 
     dm_window.map_file_chosen.connect(on_map_file_chosen)
     session.add_listener(on_map_loaded)
-    # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
-    dm_window.closed.connect(beamer_window.close)
-    dm_window.closed.connect(app.quit)
 
+
+def _connect_fog(dm_window: DmWindow, beamer_window: BeamerWindow, fog: FogEditor) -> None:
+    """Nebel-Werkzeuge im DM-Fenster mit dem Editor und beiden Ansichten verbinden."""
+
+    def on_fog_changed(layer: FogLayer) -> None:
+        # Ein Bild für beide Ansichten; der DM sieht es halbdurchsichtig.
+        image = fog_to_image(layer)
+        dm_window.map_view.set_fog(image, layer.cell_size)
+        beamer_window.map_view.set_fog(image, layer.cell_size)
+
+    def on_tool_selected(tool_value: str) -> None:
+        fog.tool = FogTool(tool_value)
+
+    def on_brush_radius(radius: int) -> None:
+        fog.brush_radius = radius
+        dm_window.map_view.set_brush_radius(fog.brush_radius)
+
+    fog.add_listener(on_fog_changed)
+    dm_window.map_view.brush_point.connect(fog.brush_at)
+    dm_window.map_view.rect_finished.connect(fog.apply_rect)
+    dm_window.fog_tool_selected.connect(on_tool_selected)
+    dm_window.brush_radius_changed.connect(on_brush_radius)
+    dm_window.reveal_all_requested.connect(fog.reveal_all)
+    dm_window.hide_all_requested.connect(fog.hide_all)
+    dm_window.map_view.set_brush_radius(fog.brush_radius)
+
+
+def _place_beamer(settings: AppSettings, beamer_window: BeamerWindow) -> None:
+    """Beamer-Fenster auf den passenden Bildschirm bringen."""
     placement = plan_beamer_placement(settings, current_displays())
     screen = find_screen(placement.display)
     if screen is None:
@@ -115,16 +166,17 @@ def start_ui(
     else:
         beamer_window.show_on(screen, fullscreen=placement.fullscreen)
 
-    # Updates: Menü "Hilfe" und (falls eingeschaltet) automatisch nach dem Start.
+
+def _connect_updates(
+    app: QApplication, dm_window: DmWindow, service: SettingsService, feed: ReleaseFeed
+) -> None:
+    """Updates: Menü "Hilfe" und (falls eingeschaltet) automatisch nach dem Start."""
     # Der Controller hängt am DM-Fenster und lebt so lange wie dieses.
     updates = UpdateController(dm_window, feed, __version__, quit_app=app.quit)
     dm_window.update_check_requested.connect(lambda: updates.check(manual=True))
     dm_window.auto_update_toggled.connect(service.set_check_for_updates)
-    if settings.check_for_updates:
+    if service.current.check_for_updates:
         QTimer.singleShot(AUTO_UPDATE_DELAY_MS, lambda: updates.check(manual=False))
-
-    dm_window.show()
-    return dm_window, beamer_window
 
 
 def main() -> int:

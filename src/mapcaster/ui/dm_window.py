@@ -10,15 +10,39 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
-from PySide6.QtWidgets import QFileDialog, QLabel, QMainWindow, QMessageBox, QStackedWidget
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QSlider,
+    QStackedWidget,
+    QToolBar,
+)
 
 from mapcaster import __version__
+from mapcaster.application.fog_tools import (
+    DEFAULT_BRUSH_RADIUS,
+    MAX_BRUSH_RADIUS,
+    MIN_BRUSH_RADIUS,
+    FogTool,
+)
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.ui.map_view import MapView
 
 PLACEHOLDER_TEXT = "Noch keine Karte geladen."
 QUIT_SHORTCUT = "Ctrl+Q"
+
+# Werkzeug, kurze Beschriftung, Erklärung (Tooltip), Tastenkürzel
+FOG_TOOLS: tuple[tuple[FogTool, str, str, str], ...] = (
+    (FogTool.REVEAL_BRUSH, "Pinsel auf", "Mit dem Pinsel aufdecken", "1"),
+    (FogTool.HIDE_BRUSH, "Pinsel zu", "Mit dem Pinsel verdecken", "2"),
+    (FogTool.REVEAL_RECT, "Rechteck auf", "Rechteck aufziehen und aufdecken", "3"),
+    (FogTool.HIDE_RECT, "Rechteck zu", "Rechteck aufziehen und verdecken", "4"),
+)
+# [ und ] ändern den Pinsel um diesen Faktor.
+BRUSH_STEP = 1.25
 OPEN_MAP_SHORTCUT = "Ctrl+O"
 MAP_FILE_FILTER = "Kartenbilder ({})".format(
     " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
@@ -38,6 +62,10 @@ class DmWindow(QMainWindow):
         map_file_chosen: Der Nutzer hat eine Kartendatei gewählt (Pfad als Text).
         update_check_requested: Der Nutzer will jetzt nach Updates suchen.
         auto_update_toggled: "Beim Start nach Updates suchen" wurde umgeschaltet.
+        fog_tool_selected: Ein Nebel-Werkzeug wurde gewählt (``FogTool.value``).
+        brush_radius_changed: Neuer Pinselradius in Kartenpixeln.
+        reveal_all_requested: "Alles aufdecken" wurde bestätigt.
+        hide_all_requested: "Alles verdecken" wurde bestätigt.
     """
 
     closed = Signal()
@@ -45,6 +73,10 @@ class DmWindow(QMainWindow):
     map_file_chosen = Signal(str)
     update_check_requested = Signal()
     auto_update_toggled = Signal(bool)
+    fog_tool_selected = Signal(str)
+    brush_radius_changed = Signal(int)
+    reveal_all_requested = Signal()
+    hide_all_requested = Signal()
 
     def __init__(
         self,
@@ -67,7 +99,7 @@ class DmWindow(QMainWindow):
         placeholder = QLabel(PLACEHOLDER_TEXT)
         placeholder.setObjectName("placeholder")
         placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.map_view = MapView()
+        self.map_view = MapView(interactive=True)
 
         # Seite 0: Hinweis ohne Karte, Seite 1: Karte.
         self._pages = QStackedWidget()
@@ -79,16 +111,89 @@ class DmWindow(QMainWindow):
         self._create_file_menu()
         self._create_view_menu(themes)
         self._create_help_menu(check_for_updates=check_for_updates)
+        self._create_fog_toolbar()
         self.set_current_theme(current_theme_id)
 
     def show_map(self, pixmap: QPixmap) -> None:
-        """Zeigt eine Karte an Stelle des Hinweistexts.
+        """Zeigt eine Karte an Stelle des Hinweistexts und schaltet die Nebel-Werkzeuge frei.
 
         Args:
             pixmap: Das Kartenbild.
         """
         self.map_view.set_pixmap(pixmap)
         self._pages.setCurrentWidget(self.map_view)
+        self.fog_toolbar.setEnabled(True)
+
+    def _create_fog_toolbar(self) -> None:
+        """Werkzeugleiste "Nebel": Werkzeuge, Pinselgröße, alles auf/zu."""
+        toolbar = QToolBar("Nebel", self)
+        toolbar.setObjectName("fog_toolbar")
+        toolbar.setMovable(False)
+        self.addToolBar(toolbar)
+        self.fog_toolbar = toolbar
+
+        group = QActionGroup(self)
+        group.setExclusive(True)
+        for tool, text, tooltip, shortcut in FOG_TOOLS:
+            action = QAction(text, self)
+            action.setCheckable(True)
+            action.setData(tool.value)
+            action.setShortcut(QKeySequence(shortcut))
+            action.setToolTip(f"{tooltip} (Taste {shortcut})")
+            group.addAction(action)
+            toolbar.addAction(action)
+        group.actions()[0].setChecked(True)
+        group.triggered.connect(self._on_fog_tool)
+        self._fog_tool_group = group
+
+        toolbar.addSeparator()
+        toolbar.addWidget(QLabel(" Pinsel "))
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setObjectName("brush_size")
+        slider.setRange(MIN_BRUSH_RADIUS, MAX_BRUSH_RADIUS)
+        slider.setValue(DEFAULT_BRUSH_RADIUS)
+        slider.setFixedWidth(120)
+        slider.setToolTip("Pinselgröße ( [ kleiner, ] größer )")
+        slider.valueChanged.connect(self.brush_radius_changed.emit)
+        toolbar.addWidget(slider)
+        self.brush_slider = slider
+
+        smaller = QAction("Pinsel kleiner", self)
+        smaller.setShortcut(QKeySequence("["))
+        smaller.triggered.connect(lambda: slider.setValue(round(slider.value() / BRUSH_STEP)))
+        bigger = QAction("Pinsel größer", self)
+        bigger.setShortcut(QKeySequence("]"))
+        bigger.triggered.connect(lambda: slider.setValue(round(slider.value() * BRUSH_STEP)))
+        # Nur als Tastenkürzel, ohne eigene Schaltfläche.
+        self.addAction(smaller)
+        self.addAction(bigger)
+
+        toolbar.addSeparator()
+        reveal_all = QAction("Alles auf", self)
+        reveal_all.setToolTip("Ganze Karte für die Spieler aufdecken")
+        reveal_all.triggered.connect(self._confirm_reveal_all)
+        hide_all = QAction("Alles zu", self)
+        hide_all.setToolTip("Ganze Karte wieder verdecken")
+        hide_all.triggered.connect(self._confirm_hide_all)
+        toolbar.addAction(reveal_all)
+        toolbar.addAction(hide_all)
+
+        # Ohne Karte gibt es nichts zu bearbeiten.
+        toolbar.setEnabled(False)
+
+    def _on_fog_tool(self, action: QAction) -> None:
+        tool = FogTool(str(action.data()))
+        self.map_view.set_brush_mode(brush=tool.is_brush)
+        self.fog_tool_selected.emit(tool.value)
+
+    def _confirm_reveal_all(self) -> None:
+        # Bestätigen: Die Spieler sehen sonst sofort die ganze Karte.
+        if self.ask_yes_no("Alles aufdecken", "Die ganze Karte für die Spieler aufdecken?"):
+            self.reveal_all_requested.emit()
+
+    def _confirm_hide_all(self) -> None:
+        if self.ask_yes_no("Alles verdecken", "Die ganze Karte wieder verdecken?"):
+            self.hide_all_requested.emit()
 
     def show_error(self, message: str) -> None:
         """Zeigt dem Nutzer eine Fehlermeldung.

@@ -65,6 +65,52 @@ QMenu::item:selected {{
     background-color: {theme.selection};
     color: {theme.selection_text};
 }}
+QToolBar {{
+    background-color: {theme.surface};
+    border: none;
+    border-bottom: 1px solid {theme.accent};
+    padding: 3px;
+    spacing: 4px;
+}}
+QToolBar::separator {{
+    background: {theme.accent};
+    width: 1px;
+    margin: 4px 6px;
+}}
+QToolButton {{
+    color: {theme.text};
+    background: transparent;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+}}
+QToolButton:hover {{
+    border-color: {theme.accent};
+}}
+QToolButton:checked {{
+    background-color: {theme.selection};
+    color: {theme.selection_text};
+}}
+QToolButton:disabled, QLabel:disabled {{
+    color: {theme.muted_text};
+}}
+QSlider::groove:horizontal {{
+    height: 4px;
+    background: {theme.background};
+    border: 1px solid {theme.muted_text};
+    border-radius: 2px;
+}}
+QSlider::handle:horizontal {{
+    width: 14px;
+    margin: -6px 0;
+    background: {theme.accent};
+    border-radius: 7px;
+}}
+QToolTip {{
+    color: {theme.text};
+    background-color: {theme.surface};
+    border: 1px solid {theme.accent};
+}}
 QMenu::separator {{
     height: 1px;
     background: {theme.accent};
