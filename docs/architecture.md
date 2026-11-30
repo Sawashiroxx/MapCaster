@@ -33,7 +33,8 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `domain` | Reine Logik: Bildschirmauswahl, später Karte, Raster, Fog, Token, Szene, Kalibrierung | nur Standardbibliothek | Qt, Dateien, andere Schichten |
 | `application` | Anwendungsfälle und Einstellungen; verbindet Domäne mit dem Rest | `domain` | Qt, Dateizugriff |
 | `persistence` | Dateien lesen/schreiben (JSON), Speicherorte | `application`, `domain`, `platformdirs` | Qt |
-| `ui` | Qt-Fenster, Übersetzung Qt ↔ Domäne | `application`, `domain`, `PySide6` | Spiellogik |
+| `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater | `application`, `domain`, Standardbibliothek | Qt, UI |
+| `ui` | Qt-Fenster, Übersetzung Qt ↔ Domäne, Update-Dialoge | `application`, `domain`, `infrastructure`, `PySide6` | Spiellogik |
 | `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
@@ -48,6 +49,14 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 4. Qt meldet die Bildschirme. `ui/qt_displays.py` übersetzt sie in Domänen-`Display`-Objekte.
 5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht.
 6. Beamer-Fenster und DM-Fenster werden angezeigt. Schließen des DM-Fensters beendet die Anwendung.
+
+### Updates (ADR 0008)
+
+1. Nach dem Start (abschaltbar) oder über *Hilfe → Nach Updates suchen* startet `UpdateController.check()` einen Hintergrund-Thread.
+2. `find_update()` (Anwendung) holt über `GitHubReleaseFeed` (Infrastruktur) das neueste Release und vergleicht mit `Version` (Domäne).
+3. Ist es neuer, fragt das DM-Fenster nach. Bei Ja: `download_verified()` prüft Größe und SHA-256, `prepare_update()` entpackt mit Schutz gegen unsichere Pfade, `launch_detached()` startet das PowerShell-Skript, MapCaster beendet sich.
+4. Das Skript wartet auf das Ende, tauscht die Dateien mit Rücksicherung und startet MapCaster neu.
+5. Ergebnisse aus Threads kommen per Qt-Signal (QueuedConnection) sicher im UI-Thread an.
 
 ### Karte laden
 

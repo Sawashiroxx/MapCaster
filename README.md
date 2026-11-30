@@ -2,13 +2,14 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.1.0`. Karten öffnen und auf den Beamer bringen, Themes, Windows-Programm. Fog of War, Raster, Kalibrierung und Token kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.2.0`. Karten öffnen und auf den Beamer bringen, Themes, Windows-Programm mit automatischen Updates. Fog of War, Raster, Kalibrierung und Token kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
 - **DM-Fenster** auf dem Laptop: Hier steuert der Spielleiter alles.
 - **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
-- Alles läuft auf **einem Rechner**, ohne Server, ohne Cloud, ohne Internet.
+- Alles läuft auf **einem Rechner**, ohne Server und ohne Cloud. Internet braucht es nur für die Update-Suche.
+- **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*).
 
 ## Windows-Programm (ohne Python)
 
@@ -80,6 +81,7 @@ Beispiel:
 |---|---|---|
 | `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
 | `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Die Namen stehen im Log. |
+| `check_for_updates` | `true` | Beim Start nach einer neuen Version suchen. Auch über *Hilfe → Beim Start nach Updates suchen*. |
 | `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
 Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten und schreibt den Fehler ins Log.
@@ -103,6 +105,7 @@ src/mapcaster/
 ├── domain/        reine Logik, kein Qt, keine Dateien
 ├── application/   Anwendungsfälle + Einstellungen
 ├── persistence/   Dateizugriff (JSON, Speicherorte)
+├── infrastructure/ Netzwerk und Windows: Update-Abruf und -Installation
 ├── ui/            Qt-Fenster, Karte, Themes, Icon (PySide6)
 ├── app.py         Startpunkt: steckt die Schichten zusammen
 └── logging_setup.py
@@ -119,7 +122,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Version | Inhalt |
 |---|---|
 | 0.1.0 | Grundgerüst, Windows-Programm, Themes, Karte öffnen ✅ |
-| … | Fog of War, automatische Updates |
+| 0.2.0 | Automatische Updates ✅ |
+| … | Fog of War |
 | … | Raster + 1-Zoll-Kalibrierung |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | … | Token / Figuren |
