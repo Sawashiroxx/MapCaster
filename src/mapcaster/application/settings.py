@@ -7,6 +7,8 @@ geladen wird über :mod:`mapcaster.persistence.settings_repository`.
 
 from dataclasses import dataclass
 
+from mapcaster.application.themes import DEFAULT_THEME_ID, theme_ids
+
 # Erlaubte Log-Stufen, wie sie das Standardmodul ``logging`` kennt.
 LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 
@@ -19,10 +21,12 @@ class AppSettings:
         log_level: Wie ausführlich geloggt wird, z. B. ``"INFO"``.
         beamer_display_name: Name des Bildschirms, auf dem das Beamer-Bild
             erscheinen soll. ``None`` heißt: automatisch wählen.
+        theme: Kennung des Farbthemas, siehe :mod:`mapcaster.application.themes`.
     """
 
     log_level: str = "INFO"
     beamer_display_name: str | None = None
+    theme: str = DEFAULT_THEME_ID
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -38,6 +42,9 @@ class AppSettings:
         if self.beamer_display_name is not None and not isinstance(self.beamer_display_name, str):
             msg = "beamer_display_name muss ein Text oder null sein."
             raise TypeError(msg)
+        if not isinstance(self.theme, str):
+            msg = "theme muss ein Text sein."
+            raise TypeError(msg)
 
         if self.log_level not in LOG_LEVELS:
             allowed = ", ".join(sorted(LOG_LEVELS))
@@ -45,4 +52,8 @@ class AppSettings:
             raise ValueError(msg)
         if self.beamer_display_name is not None and not self.beamer_display_name.strip():
             msg = "beamer_display_name darf nicht leer sein (für automatisch: weglassen)."
+            raise ValueError(msg)
+        if self.theme not in theme_ids():
+            allowed = ", ".join(sorted(theme_ids()))
+            msg = f"Unbekanntes Theme '{self.theme}'. Erlaubt: {allowed}"
             raise ValueError(msg)
