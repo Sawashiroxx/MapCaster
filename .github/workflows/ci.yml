@@ -1,5 +1,7 @@
 # CI-Pipeline: läuft bei jedem Push und jedem Pull Request.
 # Ist ein Job rot, darf nicht nach main gemergt werden.
+# Actions sind auf Commit-SHAs gepinnt (setup-uv hat keine Major-Tags wie v10);
+# der Kommentar dahinter nennt die Version.
 name: CI
 
 on:
@@ -24,8 +26,8 @@ jobs:
     name: Format, Lint, Typen
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: ${{ env.UV_VERSION }}
           python-version: "3.14"
@@ -47,8 +49,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: ${{ env.UV_VERSION }}
           python-version: ${{ matrix.python-version }}
