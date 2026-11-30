@@ -42,6 +42,37 @@ def test_broken_settings_fall_back_to_defaults_and_log(
     assert caplog.records[0].exc_info is not None
 
 
+def test_broken_settings_are_backed_up_and_not_overwritten(tmp_path: Path) -> None:
+    settings_file = tmp_path / "settings.json"
+    original = '{"theme": "pergament", "beamer_pixels_per_inch": 1}'  # 1 ist unplausibel
+    settings_file.write_text(original, encoding="utf-8")
+    repository = JsonSettingsRepository(settings_file)
+
+    assert load_settings(repository) == AppSettings()
+    repository.save(AppSettings())  # z. B. weil der DM das Theme wechselt
+
+    backup = tmp_path / "settings.json.kaputt"
+    assert backup.read_text(encoding="utf-8") == original
+
+
+def test_failed_backup_is_logged_and_start_continues(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings_file = tmp_path / "settings.json"
+    settings_file.write_text("{kaputt", encoding="utf-8")
+    repository = JsonSettingsRepository(settings_file)
+
+    def refuse() -> None:
+        raise PermissionError("gesperrt")
+
+    monkeypatch.setattr(repository, "back_up_broken_file", refuse)
+
+    with caplog.at_level(logging.ERROR):
+        assert load_settings(repository) == AppSettings()
+
+    assert "nicht gesichert" in caplog.text
+
+
 class _UpToDateFeed:
     """Liefert immer die laufende Version: kein Update, kein Netzwerk."""
 

@@ -25,7 +25,7 @@ from mapcaster.ui.calibration_pattern import LINE_FRACTION
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.grid_toolbar import GridToolbar
-from mapcaster.ui.map_view import VIEWPORT_COLOR, MapView
+from mapcaster.ui.map_view import GRID_COLOR, VIEWPORT_COLOR, MapView
 
 LEFT_COLOR = QColor("#c0392b")
 RIGHT_COLOR = QColor("#27ae60")
@@ -549,3 +549,8 @@ def test_beamer_resize_updates_outline(
     qtbot.waitUntil(lambda: beamer.map_view.width() == 600)
 
     assert dm.map_view.viewport_outline == beamer.map_view.visible_map_area()
+
+
+def test_grid_color_is_opaque_for_speed() -> None:
+    # Halbdurchsichtige Linien machen das Zeichnen großer Karten ~7-mal langsamer.
+    assert GRID_COLOR.alpha() == 255

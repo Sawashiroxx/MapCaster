@@ -1,5 +1,7 @@
 """UI-Tests: echte Bilddateien lesen, Karte in beiden Fenstern anzeigen, Dateidialog."""
 
+import struct
+import zlib
 from pathlib import Path
 
 import pytest
@@ -60,6 +62,56 @@ def test_rotated_photo_reports_size_as_displayed(qtbot: QtBot, tmp_path: Path) -
 
     assert QtImageSizeReader().read_size(path) == (180, 320)
     assert load_pixmap(path).size().toTuple() == (180, 320)
+
+
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+
+def test_exif_rotated_file_from_other_programs(qtbot: QtBot) -> None:
+    # Gespeichert mit Pillow wie von einer Handykamera: 400 x 200 Pixel,
+    # EXIF-Orientierung 6 (= 90° drehen). Angezeigt wird es 200 x 400.
+    # Qt meldet hier mit size() die ungedrehte Größe, deshalb dieser Test.
+    path = FIXTURES / "exif-rotate90.jpg"
+
+    assert QtImageSizeReader().read_size(path) == (200, 400)
+    assert load_pixmap(path).size().toTuple() == (200, 400)
+
+
+def test_reader_rejects_too_large_image_with_clear_message(qtbot: QtBot, tmp_path: Path) -> None:
+    # PNG von Hand: 20000 x 20000 Pixel (1,6 GB). Bilddaten braucht der Größenleser nicht.
+    path = tmp_path / "riesig.png"
+    path.write_bytes(_png_header(20000, 20000))
+
+    with pytest.raises(MapLoadError, match="zu groß"):
+        QtImageSizeReader().read_size(path)
+
+
+def test_large_map_below_limit_loads(qtbot: QtBot, tmp_path: Path) -> None:
+    # 9000 x 9000 = 309 MB: lag über Qts Standardgrenze von 256 MB.
+    path = tmp_path / "gross.png"
+    image = QImage(9000, 9000, QImage.Format.Format_RGB32)
+    image.fill(MAP_COLOR)
+    assert image.save(str(path))
+
+    assert QtImageSizeReader().read_size(path) == (9000, 9000)
+    assert load_pixmap(path).size().toTuple() == (9000, 9000)
+
+
+def _png_header(width: int, height: int) -> bytes:
+    """PNG mit gültigem Kopf und leeren Bilddaten: reicht, um die Größe zu lesen."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(b""))
+        + chunk(b"IEND", b"")
+    )
 
 
 def test_reader_rejects_file_that_is_no_image(qtbot: QtBot, tmp_path: Path) -> None:
