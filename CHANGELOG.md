@@ -5,6 +5,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-30
+
+### Behoben
+
+- Handyfotos mit EXIF-Drehung: Nebel und Raster lagen verzerrt über dem Bild, weil die Größe ungedreht gelesen wurde.
+- Große Karten (über ca. 8000 × 8000 Pixel) ließen sich nicht öffnen ("Unable to read image data"). Jetzt bis etwa 16000 × 16000 Pixel, darüber eine verständliche Meldung.
+- Raster bremste das Zeichnen großer Karten stark aus (halbdurchsichtige Linien). Ein Pinselstrich auf einer 9000-px-Karte dauert jetzt rund 18 ms statt rund 60 ms.
+- Eine kaputte `settings.json` wurde beim nächsten Speichern mit Standardwerten überschrieben. Jetzt wird sie vorher als `settings.json.kaputt` gesichert.
+
 ## [0.4.0] - 2026-11-30
 
 ### Hinzugefügt
@@ -69,7 +78,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.4.1
 [0.4.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.2.0

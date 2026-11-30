@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.4.0. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.4.1. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 
@@ -32,7 +32,7 @@ Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwar
 ## Karte öffnen
 
 1. Im MapCaster-Fenster **Datei → Karte öffnen …** (oder `Strg+O`).
-2. Ein Kartenbild auswählen: PNG, JPG oder WEBP.
+2. Ein Kartenbild auswählen: PNG, JPG oder WEBP, bis etwa 16000 × 16000 Pixel. Fotos vom Handy werden richtig herum angezeigt.
 3. Die Karte erscheint auf dem Laptop und auf dem Tisch. Sie wird so groß wie möglich angezeigt, ohne verzogen zu werden. Der Rest des Tisches bleibt dunkel.
 
 Lässt sich eine Datei nicht öffnen, zeigt MapCaster eine Meldung. Die bisherige Karte bleibt dann stehen.
@@ -123,6 +123,8 @@ MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. 
    ```
 
 4. MapCaster neu starten.
+
+Ist die Datei `settings.json` kaputt (z. B. Tippfehler beim Bearbeiten), startet MapCaster mit den Standardwerten und hebt die kaputte Datei als `settings.json.kaputt` im selben Ordner auf. Dort kannst du deine Einträge nachschauen und den Fehler korrigieren.
 
 Ist der eingetragene Beamer gerade nicht angeschlossen, nimmt MapCaster wieder automatisch einen Bildschirm.
 

@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.4.0`. Karten öffnen, Fog of War, Raster mit echten 1-Zoll-Feldern, Themes, Windows-Programm mit automatischen Updates. 4-Ecken-Kalibrierung, Token und Szenen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.4.1`. Karten öffnen, Fog of War, Raster mit echten 1-Zoll-Feldern, Themes, Windows-Programm mit automatischen Updates. 4-Ecken-Kalibrierung, Token und Szenen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -87,7 +87,7 @@ Beispiel:
 | `beamer_pixels_per_inch` | `null` | Ergebnis der Kalibrierung (Beamerpixel pro Zoll auf dem Tisch). `null` = noch nicht kalibriert. Einfacher über *Beamer kalibrieren*. |
 | `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
-Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten und schreibt den Fehler ins Log.
+Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten, schreibt den Fehler ins Log und sichert die Datei als `settings.json.kaputt`, damit das nächste Speichern nichts überschreibt.
 
 ## Entwicklung
 
