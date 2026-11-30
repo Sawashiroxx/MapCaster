@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QLabel, QMainWindow
 from mapcaster import __version__
 
 PLACEHOLDER_TEXT = "Noch keine Karte geladen."
+QUIT_SHORTCUT = "Ctrl+Q"
 
 
 class DmWindow(QMainWindow):
@@ -39,7 +40,8 @@ class DmWindow(QMainWindow):
     def _create_menu(self) -> None:
         """Legt das Menü "Datei" mit dem Eintrag "Beenden" an."""
         quit_action = QAction("&Beenden", self)
-        quit_action.setShortcut(QKeySequence.StandardKey.Quit)
+        # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
+        quit_action.setShortcut(QKeySequence(QUIT_SHORTCUT))
         quit_action.triggered.connect(self.close)
 
         file_menu = self.menuBar().addMenu("&Datei")

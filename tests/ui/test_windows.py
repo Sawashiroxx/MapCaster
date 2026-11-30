@@ -35,13 +35,13 @@ def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
     assert window.windowTitle().startswith("MapCaster")
 
 
-def test_quit_action_has_standard_shortcut_and_closes_window(qtbot: QtBot) -> None:
+def test_quit_action_has_ctrl_q_and_closes_window(qtbot: QtBot) -> None:
     window = DmWindow()
     qtbot.addWidget(window)
     window.show()
     action = _quit_action(window)
 
-    assert action.shortcut() == QKeySequence(QKeySequence.StandardKey.Quit)
+    assert action.shortcut() == QKeySequence("Ctrl+Q")
     with qtbot.waitSignal(window.closed, timeout=1000):
         action.trigger()
     assert not window.isVisible()
