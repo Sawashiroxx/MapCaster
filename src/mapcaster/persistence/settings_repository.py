@@ -22,6 +22,10 @@ from mapcaster.application.settings import AppSettings
 logger = logging.getLogger(__name__)
 
 
+# Endung für die Sicherung einer kaputten Einstellungsdatei.
+BROKEN_SUFFIX = ".kaputt"
+
+
 class SettingsFileError(Exception):
     """Die Einstellungsdatei existiert, ist aber nicht lesbar oder ungültig."""
 
@@ -81,6 +85,24 @@ class JsonSettingsRepository:
         text = json.dumps(asdict(settings), indent=2, ensure_ascii=False)
         self._file_path.write_text(text + "\n", encoding="utf-8")
         logger.info("Einstellungen gespeichert: %s", self._file_path)
+
+    def back_up_broken_file(self) -> Path | None:
+        """Benennt eine unlesbare Einstellungsdatei in ``<name>.kaputt`` um.
+
+        So überschreibt das nächste Speichern nicht die Einträge des Nutzers.
+        Eine ältere Sicherung wird dabei ersetzt.
+
+        Returns:
+            Pfad der Sicherung oder ``None``, wenn es keine Datei gab.
+
+        Raises:
+            OSError: Wenn das Umbenennen scheitert.
+        """
+        if not self._file_path.exists():
+            return None
+        backup = self._file_path.with_name(self._file_path.name + BROKEN_SUFFIX)
+        self._file_path.replace(backup)
+        return backup
 
     def _to_settings(self, raw: dict[str, Any]) -> AppSettings:
         """Wandelt das gelesene JSON-Objekt in :class:`AppSettings` um."""

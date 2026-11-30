@@ -43,7 +43,9 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
     """Lädt die Einstellungen; bei einer kaputten Datei gelten die Standardwerte.
 
     Der Fehler wird geloggt (nicht verschluckt), das Programm startet aber
-    trotzdem, damit der DM am Spieltisch nicht ohne Werkzeug dasteht.
+    trotzdem, damit der DM am Spieltisch nicht ohne Werkzeug dasteht. Die
+    kaputte Datei wird gesichert, sonst würde das nächste Speichern sie mit
+    Standardwerten überschreiben.
 
     Args:
         repository: Quelle der Einstellungen.
@@ -55,7 +57,13 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return repository.load()
     except SettingsFileError:
         logger.exception("Einstellungen konnten nicht geladen werden, nutze Standardwerte.")
-        return AppSettings()
+    try:
+        backup = repository.back_up_broken_file()
+    except OSError:
+        logger.exception("Kaputte Einstellungsdatei konnte nicht gesichert werden.")
+    else:
+        logger.warning("Kaputte Einstellungsdatei gesichert als %s", backup)
+    return AppSettings()
 
 
 @dataclass

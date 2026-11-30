@@ -114,3 +114,20 @@ def test_invalid_file_raises_settings_file_error(settings_file: Path, content: s
 
     with pytest.raises(SettingsFileError):
         JsonSettingsRepository(settings_file).load()
+
+
+def test_back_up_broken_file_renames_and_replaces_old_backup(settings_file: Path) -> None:
+    settings_file.parent.mkdir(parents=True)
+    old_backup = settings_file.with_name("settings.json.kaputt")
+    old_backup.write_text("alt", encoding="utf-8")
+    settings_file.write_text("neu kaputt", encoding="utf-8")
+
+    backup = JsonSettingsRepository(settings_file).back_up_broken_file()
+
+    assert backup == old_backup
+    assert backup.read_text(encoding="utf-8") == "neu kaputt"
+    assert not settings_file.exists()
+
+
+def test_back_up_without_file_does_nothing(settings_file: Path) -> None:
+    assert JsonSettingsRepository(settings_file).back_up_broken_file() is None
