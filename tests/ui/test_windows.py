@@ -6,7 +6,7 @@
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QGuiApplication, QKeySequence
-from PySide6.QtWidgets import QLabel, QMenu
+from PySide6.QtWidgets import QLabel, QMenu, QStackedWidget
 from pytestqt.qtbot import QtBot
 
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
@@ -35,7 +35,9 @@ def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
     qtbot.addWidget(window)
     window.show()
 
-    label = window.centralWidget()
+    pages = window.centralWidget()
+    assert isinstance(pages, QStackedWidget)
+    label = pages.currentWidget()
     assert isinstance(label, QLabel)
     assert label.text() == PLACEHOLDER_TEXT
     assert window.windowTitle().startswith("MapCaster")

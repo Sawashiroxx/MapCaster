@@ -6,14 +6,17 @@ Logging einrichten, Einstellungen laden, Fenster erzeugen und anzeigen.
 
 import logging
 import sys
+from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
 from mapcaster import __version__
 from mapcaster.application.beamer_setup import plan_beamer_placement
+from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import THEMES
+from mapcaster.domain.battle_map import BattleMap
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
@@ -21,6 +24,7 @@ from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
+from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.theming import apply_theme, init_style
 
 logger = logging.getLogger(__name__)
@@ -45,12 +49,15 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return AppSettings()
 
 
-def start_ui(app: QApplication, service: SettingsService) -> tuple[DmWindow, BeamerWindow]:
+def start_ui(
+    app: QApplication, service: SettingsService, session: MapSession
+) -> tuple[DmWindow, BeamerWindow]:
     """Wendet das Theme an, erzeugt beide Fenster, verbindet sie und zeigt sie an.
 
     Args:
         app: Die laufende Qt-Anwendung.
         service: Hält die aktuellen Einstellungen und speichert Änderungen.
+        session: Hält die aktuelle Karte.
 
     Returns:
         DM-Fenster und Beamer-Fenster. Der Aufrufer muss die Referenzen
@@ -67,6 +74,23 @@ def start_ui(app: QApplication, service: SettingsService) -> tuple[DmWindow, Bea
         apply_theme(app, service.change_theme(theme_id))
 
     dm_window.theme_selected.connect(on_theme_selected)
+
+    def on_map_file_chosen(path_text: str) -> None:
+        try:
+            session.load_map(Path(path_text))
+        except MapLoadError as error:
+            # Kein Absturz: Meldung an den DM, alte Karte bleibt.
+            logger.warning("Karte nicht geladen: %s", error)
+            dm_window.show_error(str(error))
+
+    def on_map_loaded(battle_map: BattleMap) -> None:
+        # Einmal laden, beide Fenster teilen sich das Bild.
+        pixmap = load_pixmap(battle_map.source)
+        dm_window.show_map(pixmap)
+        beamer_window.show_map(pixmap)
+
+    dm_window.map_file_chosen.connect(on_map_file_chosen)
+    session.add_listener(on_map_loaded)
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)
     dm_window.closed.connect(app.quit)
@@ -107,7 +131,7 @@ def main() -> int:
     init_style(app)
 
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
-    _windows = start_ui(app, SettingsService(settings, repository))
+    _windows = start_ui(app, SettingsService(settings, repository), MapSession(QtImageSizeReader()))
     exit_code = app.exec()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)
     return exit_code
