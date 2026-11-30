@@ -76,8 +76,19 @@ def test_real_changelog_has_section_for_current_version() -> None:
     assert script.extract_section((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
 
 
-def test_main_exit_codes(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_writes_utf8_file(tmp_path: Path) -> None:
+    notes = tmp_path / "notes.md"
+
+    assert script.main(["0.1.0", str(notes)]) == 0
+
+    text = notes.read_text(encoding="utf-8")
+    # Sonderzeichen, an denen die Windows-Konsole gescheitert ist, kommen heil an.
+    assert "→" in text
+    assert "Karte öffnen" in text
+
+
+def test_main_error_codes(tmp_path: Path) -> None:
     assert script.main([]) == 2
-    assert script.main(["9.9.9"]) == 1
-    assert script.main(["0.1.0"]) == 0
-    assert "Karte öffnen" in capsys.readouterr().out
+    assert script.main(["0.1.0"]) == 2
+    assert script.main(["9.9.9", str(tmp_path / "x.md")]) == 1
+    assert not (tmp_path / "x.md").exists()
