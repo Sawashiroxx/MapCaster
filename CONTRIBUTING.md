@@ -9,8 +9,9 @@
   [`.github/rulesets/main-schuetzen.json`](.github/rulesets/main-schuetzen.json):
   Löschen und Force-Push verboten, Pull Request Pflicht, alle 5 CI-Checks müssen grün
   und der Branch aktuell sein, offene Review-Kommentare müssen erledigt sein.
-  Einrichten: *Settings → Rules → Rulesets → New ruleset → Import a ruleset*.
-  Hinweis laut GitHub-Doku: Rulesets für **private** Repos gibt es erst ab GitHub Pro.
+  Das Ruleset "main schützen" ist seit 30.11.2026 angelegt (*Settings → Rules → Rulesets*).
+  **Achtung:** GitHub setzt es bei einem privaten Repo mit kostenlosem Konto nicht durch.
+  Es greift erst, wenn das Repo öffentlich wird oder das Konto auf GitHub Pro geht.
 
 ## Commit-Messages: Conventional Commits
 
