@@ -65,3 +65,14 @@ def test_save_error_is_logged_and_theme_still_applies(caplog: pytest.LogCaptureF
     assert service.current.theme == "pergament"
     assert "nicht gespeichert" in caplog.text
     assert caplog.records[0].exc_info is not None
+
+
+def test_set_check_for_updates_saves_and_keeps_rest() -> None:
+    store = FakeStore()
+    service = SettingsService(AppSettings(theme="pergament"), store)
+
+    service.set_check_for_updates(False)
+
+    assert service.current.check_for_updates is False
+    assert service.current.theme == "pergament"
+    assert store.saved == [service.current]

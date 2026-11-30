@@ -71,6 +71,7 @@ def test_saved_file_is_readable_json(settings_file: Path) -> None:
         "log_level": "INFO",
         "beamer_display_name": "Büro-Beamer",
         "theme": "drachenhort",
+        "check_for_updates": True,
     }
 
 

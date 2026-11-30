@@ -14,6 +14,8 @@ from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import get_theme
+from mapcaster.application.updates import ReleaseInfo
+from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.qt_images import QtImageSizeReader
 
@@ -40,6 +42,24 @@ def test_broken_settings_fall_back_to_defaults_and_log(
     assert caplog.records[0].exc_info is not None
 
 
+class _UpToDateFeed:
+    """Liefert immer die laufende Version: kein Update, kein Netzwerk."""
+
+    def latest(self) -> ReleaseInfo:
+        return ReleaseInfo(
+            version=Version.parse("0.0.1"),
+            page_url="https://example.invalid",
+            notes="",
+            download_url="https://example.invalid/x.zip",
+            download_size=1,
+            sha256="0" * 64,
+        )
+
+
+def _feed() -> _UpToDateFeed:
+    return _UpToDateFeed()
+
+
 def _session() -> MapSession:
     return MapSession(QtImageSizeReader())
 
@@ -49,7 +69,7 @@ def _service(tmp_path: Path) -> SettingsService:
 
 
 def test_start_ui_shows_both_windows(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
-    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session())
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session(), _feed())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -63,7 +83,7 @@ def test_closing_dm_window_closes_beamer_and_quits(
     quit_calls: list[bool] = []
     # quit() würde die Test-Anwendung beenden, deshalb nur mitschreiben.
     monkeypatch.setattr(qapp, "quit", lambda: quit_calls.append(True))
-    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session())
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session(), _feed())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -84,7 +104,7 @@ def test_missing_screen_is_logged_and_beamer_stays_hidden(
     monkeypatch.setattr(mapcaster.app, "find_screen", lambda _display: None)
 
     with caplog.at_level(logging.ERROR):
-        dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session())
+        dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session(), _feed())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -98,7 +118,7 @@ def test_start_ui_applies_saved_theme(qtbot: QtBot, qapp: QApplication, tmp_path
         AppSettings(theme="pergament"), JsonSettingsRepository(tmp_path / "settings.json")
     )
 
-    dm_window, beamer_window = start_ui(qapp, service, _session())
+    dm_window, beamer_window = start_ui(qapp, service, _session(), _feed())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -110,7 +130,7 @@ def test_choosing_theme_in_menu_applies_and_saves_it(
 ) -> None:
     repository = JsonSettingsRepository(tmp_path / "settings.json")
     dm_window, beamer_window = start_ui(
-        qapp, SettingsService(AppSettings(), repository), _session()
+        qapp, SettingsService(AppSettings(), repository), _session(), _feed()
     )
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
@@ -133,7 +153,7 @@ def test_chosen_map_appears_on_both_windows(
     qtbot: QtBot, qapp: QApplication, tmp_path: Path
 ) -> None:
     session = _session()
-    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), session)
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), session, _feed())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
     map_file = _png(tmp_path / "gruft.png", 300, 200)
@@ -150,7 +170,7 @@ def test_broken_map_shows_error_and_keeps_windows_unchanged(
     qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     session = _session()
-    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), session)
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), session, _feed())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
     errors: list[str] = []
@@ -165,3 +185,22 @@ def test_broken_map_shows_error_and_keeps_windows_unchanged(
     assert session.current_map is None
     assert not dm_window.map_view.has_map
     assert not beamer_window.map_view.has_map
+
+
+def test_auto_update_switch_in_menu_is_saved(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    repository = JsonSettingsRepository(tmp_path / "settings.json")
+    dm_window, beamer_window = start_ui(
+        qapp, SettingsService(AppSettings(), repository), _session(), _feed()
+    )
+    qtbot.addWidget(dm_window)
+    qtbot.addWidget(beamer_window)
+    switch = next(
+        a for a in dm_window.findChildren(QAction) if a.text() == "Beim &Start nach Updates suchen"
+    )
+    assert switch.isChecked()
+
+    switch.trigger()
+
+    assert repository.load().check_for_updates is False

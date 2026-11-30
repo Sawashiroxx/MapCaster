@@ -9,9 +9,13 @@
   [`.github/rulesets/main-schuetzen.json`](.github/rulesets/main-schuetzen.json):
   Löschen und Force-Push verboten, Pull Request Pflicht, alle 5 CI-Checks müssen grün
   und der Branch aktuell sein, offene Review-Kommentare müssen erledigt sein.
-  Das Ruleset "main schützen" ist seit 30.11.2026 angelegt (*Settings → Rules → Rulesets*).
-  **Achtung:** GitHub setzt es bei einem privaten Repo mit kostenlosem Konto nicht durch.
-  Es greift erst, wenn das Repo öffentlich wird oder das Konto auf GitHub Pro geht.
+  Das Ruleset "main schützen" ist aktiv und wird durchgesetzt, weil das Repo öffentlich ist (*Settings → Rules → Rulesets*).
+
+## Sicherheit
+
+- Niemals Zugangsdaten, Schlüssel oder persönliche Daten committen. GitHub prüft das zusätzlich (Secret Protection mit Push-Schutz ist an).
+- Git-E-Mail: die GitHub-noreply-Adresse verwenden, nie die private. GitHub blockiert Pushes, die die private E-Mail enthalten würden.
+- Dependabot meldet bekannte Sicherheitslücken in Abhängigkeiten.
 
 ## Commit-Messages: Conventional Commits
 

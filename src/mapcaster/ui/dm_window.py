@@ -36,18 +36,29 @@ class DmWindow(QMainWindow):
             auch wenn das Beamer-Fenster noch offen ist.
         theme_selected: Der Nutzer hat ein Theme gewählt (Kennung als Text).
         map_file_chosen: Der Nutzer hat eine Kartendatei gewählt (Pfad als Text).
+        update_check_requested: Der Nutzer will jetzt nach Updates suchen.
+        auto_update_toggled: "Beim Start nach Updates suchen" wurde umgeschaltet.
     """
 
     closed = Signal()
     theme_selected = Signal(str)
     map_file_chosen = Signal(str)
+    update_check_requested = Signal()
+    auto_update_toggled = Signal(bool)
 
-    def __init__(self, themes: Sequence[Theme], current_theme_id: str) -> None:
+    def __init__(
+        self,
+        themes: Sequence[Theme],
+        current_theme_id: str,
+        *,
+        check_for_updates: bool = True,
+    ) -> None:
         """Baut Menü und Inhalt des Fensters auf.
 
         Args:
             themes: Alle wählbaren Themes, in Menü-Reihenfolge.
             current_theme_id: Kennung des aktiven Themes (wird im Menü abgehakt).
+            check_for_updates: Ob "Beim Start nach Updates suchen" abgehakt ist.
         """
         super().__init__()
         self.setWindowTitle(f"MapCaster {__version__}")
@@ -67,6 +78,7 @@ class DmWindow(QMainWindow):
         self._theme_actions: dict[str, QAction] = {}
         self._create_file_menu()
         self._create_view_menu(themes)
+        self._create_help_menu(check_for_updates=check_for_updates)
         self.set_current_theme(current_theme_id)
 
     def show_map(self, pixmap: QPixmap) -> None:
@@ -136,6 +148,65 @@ class DmWindow(QMainWindow):
             self._theme_actions[theme.theme_id] = action
         # triggered kommt nur bei Klicks des Nutzers, nicht bei setChecked().
         group.triggered.connect(self._on_theme_action)
+
+    def _create_help_menu(self, *, check_for_updates: bool) -> None:
+        """Legt "Hilfe" mit Update-Suche und "Über MapCaster" an."""
+        check_action = QAction("Nach &Updates suchen …", self)
+        check_action.triggered.connect(self.update_check_requested.emit)
+
+        auto_action = QAction("Beim &Start nach Updates suchen", self)
+        auto_action.setCheckable(True)
+        auto_action.setChecked(check_for_updates)
+        auto_action.toggled.connect(self.auto_update_toggled.emit)
+
+        about_action = QAction("Ü&ber MapCaster", self)
+        about_action.triggered.connect(self._show_about)
+
+        help_menu = self.menuBar().addMenu("&Hilfe")
+        help_menu.addAction(check_action)
+        help_menu.addAction(auto_action)
+        help_menu.addSeparator()
+        help_menu.addAction(about_action)
+
+    def _show_about(self) -> None:
+        """Zeigt Version und Lizenz."""
+        QMessageBox.about(
+            self,
+            "Über MapCaster",
+            f"<b>MapCaster {__version__}</b><br>"
+            "Battlemaps per Beamer auf den Spieltisch.<br><br>"
+            "© 2026 Joshua Blum<br>"
+            "Kostenlos für private, nicht-kommerzielle Nutzung "
+            "(PolyForm Noncommercial 1.0.0).<br>"
+            '<a href="https://github.com/Sawashiroxx/MapCaster">'
+            "github.com/Sawashiroxx/MapCaster</a>",
+        )
+
+    def ask_yes_no(self, title: str, text: str, details: str = "") -> bool:
+        """Stellt dem Nutzer eine Ja/Nein-Frage.
+
+        Args:
+            title: Fenstertitel.
+            text: Die Frage.
+            details: Optionaler Zusatztext (aufklappbar).
+
+        Returns:
+            ``True`` bei "Ja".
+        """
+        box = QMessageBox(QMessageBox.Icon.Question, title, text, parent=self)
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.Yes)
+        if details:
+            box.setDetailedText(details)
+        return box.exec() == QMessageBox.StandardButton.Yes
+
+    def show_info(self, message: str) -> None:
+        """Zeigt dem Nutzer einen Hinweis.
+
+        Args:
+            message: Der Text.
+        """
+        QMessageBox.information(self, "MapCaster", message)
 
     def _on_theme_action(self, action: QAction) -> None:
         """Leitet die Theme-Wahl als Signal weiter."""

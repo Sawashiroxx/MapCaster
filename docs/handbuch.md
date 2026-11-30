@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.1.0. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.2.0. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 
@@ -47,6 +47,19 @@ Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:
 - **Pergament**: hell, wie altes Papier
 
 Die Wahl gilt sofort und bleibt beim nächsten Start erhalten. Das Bild auf dem Tisch bleibt immer schwarz, egal welches Theme.
+
+## Updates
+
+MapCaster schaut beim Start nach, ob es eine neue Version gibt. Wenn ja, fragt es dich:
+
+- **Ja**: Das Update wird geladen und geprüft, MapCaster schließt sich kurz und startet in der neuen Version wieder. Eigene Dateien im MapCaster-Ordner bleiben liegen.
+- **Nein**: Du arbeitest normal weiter und wirst beim nächsten Start wieder gefragt.
+
+Selbst nachsehen: **Hilfe → Nach Updates suchen**. Abschalten: **Hilfe → Beim Start nach Updates suchen** (Haken weg).
+
+Ohne Internet passiert einfach nichts. MapCaster funktioniert trotzdem.
+
+Tipp: Lege den MapCaster-Ordner z. B. auf den Desktop oder in *Dokumente*. In *C:\Programme* darf MapCaster sich nicht selbst aktualisieren.
 
 ## Wenn das Bild auf dem falschen Bildschirm landet
 

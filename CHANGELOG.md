@@ -5,6 +5,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+### Hinzugefügt
+
+- Automatische Updates: Beim Start (abschaltbar) und über *Hilfe → Nach Updates suchen* fragt MapCaster bei GitHub nach einer neuen Version. Nach Zustimmung wird sie geladen, per SHA-256 geprüft, eingespielt und MapCaster neu gestartet. Eigene Dateien im Programmordner bleiben erhalten.
+- Menü *Hilfe* mit Update-Suche, Schalter für die Update-Suche beim Start und *Über MapCaster*.
+- Neue Einstellung `check_for_updates` in `settings.json`.
+
+### Geändert
+
+- Releases entstehen automatisch, sobald eine neue Version auf `main` landet.
+
 ## [0.1.0] - 2026-11-30
 
 Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of War, Raster, Kalibrierung und Token folgen.
@@ -31,5 +43,6 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.1.0

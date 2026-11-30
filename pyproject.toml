@@ -3,7 +3,7 @@
 
 [project]
 name = "mapcaster"
-version = "0.1.0"
+version = "0.2.0"
 description = "Beamer-Battlemap für D&D: Fog of War, Token und Kalibrierung – standalone für Windows & Linux."
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -87,11 +87,18 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 qt_api = "pyside6"
+# Abstürze in Hintergrund-Threads sind Fehler, keine bloßen Warnungen.
+filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
 
 [tool.coverage.run]
 branch = true
-# Gemessen wird die Logikschicht. Die UI wird über Smoke-Tests geprüft.
-source = ["mapcaster.domain", "mapcaster.application", "mapcaster.persistence"]
+# Gemessen werden Logik und Infrastruktur. Die UI wird über Smoke-Tests geprüft.
+source = [
+    "mapcaster.domain",
+    "mapcaster.application",
+    "mapcaster.persistence",
+    "mapcaster.infrastructure",
+]
 
 [tool.coverage.report]
 fail_under = 80
