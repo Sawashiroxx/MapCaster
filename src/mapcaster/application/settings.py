@@ -22,11 +22,13 @@ class AppSettings:
         beamer_display_name: Name des Bildschirms, auf dem das Beamer-Bild
             erscheinen soll. ``None`` heißt: automatisch wählen.
         theme: Kennung des Farbthemas, siehe :mod:`mapcaster.application.themes`.
+        check_for_updates: Beim Start im Internet nach einer neuen Version suchen.
     """
 
     log_level: str = "INFO"
     beamer_display_name: str | None = None
     theme: str = DEFAULT_THEME_ID
+    check_for_updates: bool = True
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -44,6 +46,9 @@ class AppSettings:
             raise TypeError(msg)
         if not isinstance(self.theme, str):
             msg = "theme muss ein Text sein."
+            raise TypeError(msg)
+        if not isinstance(self.check_for_updates, bool):
+            msg = "check_for_updates muss true oder false sein."
             raise TypeError(msg)
 
         if self.log_level not in LOG_LEVELS:

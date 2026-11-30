@@ -45,6 +45,15 @@ class SettingsService:
         """Das aktuell gewählte Theme."""
         return get_theme(self._settings.theme)
 
+    def set_check_for_updates(self, enabled: bool) -> None:
+        """Schaltet die Update-Suche beim Start ein oder aus und speichert das.
+
+        Args:
+            enabled: ``True`` für "beim Start suchen".
+        """
+        self._settings = dataclasses.replace(self._settings, check_for_updates=enabled)
+        self._save(f"Update-Suche beim Start: {'an' if enabled else 'aus'}")
+
     def change_theme(self, theme_id: str) -> Theme:
         """Wechselt das Theme und speichert die Wahl.
 
@@ -63,10 +72,14 @@ class SettingsService:
         """
         theme = get_theme(theme_id)
         self._settings = dataclasses.replace(self._settings, theme=theme.theme_id)
+        self._save(f"Theme gewechselt: {theme.theme_id}")
+        return theme
+
+    def _save(self, what: str) -> None:
+        """Speichert; ein Schreibfehler wird geloggt, die Änderung gilt trotzdem."""
         try:
             self._store.save(self._settings)
         except OSError:
-            logger.exception("Theme '%s' konnte nicht gespeichert werden.", theme.theme_id)
+            logger.exception("Einstellung nicht gespeichert (%s).", what)
         else:
-            logger.info("Theme gewechselt: %s", theme.theme_id)
-        return theme
+            logger.info(what)

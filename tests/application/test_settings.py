@@ -13,6 +13,7 @@ def test_defaults() -> None:
     assert settings.log_level == "INFO"
     assert settings.beamer_display_name is None
     assert settings.theme == "drachenhort"
+    assert settings.check_for_updates is True
 
 
 @pytest.mark.parametrize("level", ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
@@ -53,7 +54,7 @@ def test_blank_display_name_is_rejected(name: str) -> None:
 
 @pytest.mark.parametrize(
     "values",
-    [{"log_level": 10}, {"beamer_display_name": 1}, {"theme": None}],
+    [{"log_level": 10}, {"beamer_display_name": 1}, {"theme": None}, {"check_for_updates": "ja"}],
 )
 def test_wrong_types_are_rejected(values: dict[str, Any]) -> None:
     with pytest.raises(TypeError):
