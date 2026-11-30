@@ -90,8 +90,20 @@ PERGAMENT = Theme(
     selection_text="#fff8ea",
 )
 
+DRACHENBLUT = Theme(
+    theme_id="drachenblut",
+    display_name="Drachenblut (schwarz-rot)",
+    background="#0a0708",
+    surface="#170c0f",
+    text="#f1e4e4",
+    muted_text="#a8898c",
+    accent="#d11f35",
+    selection="#7d0f1e",
+    selection_text="#ffecec",
+)
+
 # Reihenfolge = Reihenfolge im Menü. Das erste Theme ist der Standard.
-THEMES: tuple[Theme, ...] = (DRACHENHORT, MITTERNACHT, PERGAMENT)
+THEMES: tuple[Theme, ...] = (DRACHENHORT, DRACHENBLUT, MITTERNACHT, PERGAMENT)
 DEFAULT_THEME_ID = THEMES[0].theme_id
 
 

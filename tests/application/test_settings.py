@@ -65,6 +65,6 @@ def test_unknown_theme_is_rejected() -> None:
         AppSettings(theme="neon")
 
 
-@pytest.mark.parametrize("theme_id", ["drachenhort", "mitternacht", "pergament"])
+@pytest.mark.parametrize("theme_id", ["drachenhort", "drachenblut", "mitternacht", "pergament"])
 def test_all_themes_are_accepted(theme_id: str) -> None:
     assert AppSettings(theme=theme_id).theme == theme_id

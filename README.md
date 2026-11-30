@@ -78,7 +78,7 @@ Beispiel:
 |---|---|---|
 | `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
 | `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Die Namen stehen im Log. |
-| `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
+| `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
 Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten und schreibt den Fehler ins Log.
 
