@@ -18,7 +18,7 @@ Erstes Auslieferungsziel ist Windows. Der Nutzer soll MapCaster starten können,
 ## Begründung
 
 - PyInstaller baut für das Betriebssystem, auf dem es läuft. Deshalb baut ein Windows-Runner der CI.
-- **Lizenz:** Laut PyInstaller-Doku dürfen damit gebaute Programme jede Lizenz tragen, solange die Lizenzen der Abhängigkeiten eingehalten werden. MIT bleibt also.
+- **Lizenz:** Laut PyInstaller-Doku dürfen damit gebaute Programme jede Lizenz tragen, solange die Lizenzen der Abhängigkeiten eingehalten werden. Die eigene Lizenz (ADR 0007) bleibt also möglich.
 - `--onedir`: Die Qt-Bibliotheken liegen als einzelne Dateien im Ordner `_internal/` statt in eine Datei verpackt. Das ist für die LGPL von Qt/PySide6 relevant, deren Bedingungen beim späteren Veröffentlichen genau zu prüfen sind.
 - `--windowed`: Ohne Konsole gibt es kein `stderr`. `logging_setup.py` lässt die Konsolenausgabe dann weg und loggt nur in die Datei (getestet).
 

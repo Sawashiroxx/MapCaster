@@ -3,10 +3,10 @@
 
 [project]
 name = "mapcaster"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Beamer-Battlemap für D&D: Fog of War, Token und Kalibrierung – standalone für Windows & Linux."
 readme = "README.md"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Joshua Blum" }]
 requires-python = ">=3.14"
@@ -73,7 +73,7 @@ convention = "google"
 [tool.mypy]
 python_version = "3.14"
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "packaging"]
 
 # pytest-qt liefert keine Typinformationen mit.
 [[tool.mypy.overrides]]

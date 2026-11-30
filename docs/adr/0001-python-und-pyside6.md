@@ -10,7 +10,7 @@ Der erste Plan sah Java 25 + JavaFX vor. Joshua will persönlich auf Python umst
 - Desktop-GUI für Windows und Linux aus einer Codebasis
 - mehrere Fenster auf mehreren Bildschirmen (DM-Fenster + Beamer im Vollbild)
 - später perspektivische Entzerrung für die 4-Ecken-Kalibrierung
-- eine Lizenz, die zur MIT-Lizenz des Projekts passt
+- eine GUI-Bibliothek, deren Lizenz dem Projekt die freie Wahl der eigenen Lizenz lässt
 
 ## Entscheidung
 
@@ -21,7 +21,7 @@ Genutzt wird das Paket `PySide6-Essentials` (enthält QtCore, QtGui, QtWidgets) 
 
 - Qt kennt mehrere Bildschirme (`QGuiApplication.screens()`, `QWidget.setScreen`).
 - Qt bringt perspektivische Transformationen mit (`QTransform.quadToQuad`), passend für die spätere Kalibrierung. Wird beim Kalibrier-Feature an der Doku geprüft.
-- **Lizenz:** PySide6 steht laut PyPI unter `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0`. Unter LGPL darf das Projekt MIT bleiben. **PyQt6** (Alternative) ist GPL oder kommerziell und hätte das Projekt an die GPL gebunden.
+- **Lizenz:** PySide6 steht laut PyPI unter `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0`. Unter LGPL darf das Projekt seine eigene Lizenz wählen (siehe ADR 0007). **PyQt6** (Alternative) ist GPL oder kommerziell und hätte das Projekt an die GPL gebunden.
 - Zum Stand 30.11.2026 aktuell: PySide6 6.12.0, Wheels für Windows x64 und Linux x86_64, `requires_python <3.16, >=3.10` (Quelle: PyPI).
 
 ## Folgen
