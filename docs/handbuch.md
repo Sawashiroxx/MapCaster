@@ -34,6 +34,7 @@ Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwar
 Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:
 
 - **Drachenhort**: dunkel mit Gold und Rot, der Standard
+- **Drachenblut**: tiefschwarz mit Blutrot, düster
 - **Mitternacht**: dunkel mit Türkis
 - **Pergament**: hell, wie altes Papier
 
