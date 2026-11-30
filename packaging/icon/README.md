@@ -6,7 +6,7 @@
 | `mapcaster.ico` | Icon der Windows-.exe, enthält 16, 24, 32, 48, 64, 128 und 256 px |
 | `../../src/mapcaster/ui/assets/mapcaster.png` | Fenster- und Taskleisten-Icon zur Laufzeit (256 px) |
 
-Motiv: Ein Beamer wirft von oben Licht auf eine Battlemap mit Raster. Rechts ist noch Fog of War, darauf steht ein Token.
+Motiv: Ein Beamer wirft von oben Licht auf den Tisch, im Lichtkegel steht ein W20 (20-seitiger Würfel) auf einer Battlemap mit Raster. Der W20 ist ein allgemeines Rollenspiel-Symbol und kein geschütztes Logo.
 
 ## Neu erzeugen nach einer Änderung an der SVG
 

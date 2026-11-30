@@ -1,51 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- MapCaster-Icon: Beamer wirft Licht von oben auf eine Battlemap mit Raster. -->
+  <!-- MapCaster-Icon: Beamer projiziert von oben, im Lichtkegel ein W20 auf der Battlemap. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#232a4d"/>
-      <stop offset="1" stop-color="#0c0f1d"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b2575"/>
+      <stop offset="1" stop-color="#0c0a1c"/>
     </linearGradient>
     <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffc15e" stop-opacity="0.95"/>
-      <stop offset="1" stop-color="#ffc15e" stop-opacity="0.18"/>
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0.04"/>
     </linearGradient>
-    <linearGradient id="map" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2fb3a3"/>
-      <stop offset="1" stop-color="#1a7f74"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.45" cy="0.2" r="0.7">
-      <stop offset="0" stop-color="#ffe3a8" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#ffe3a8" stop-opacity="0"/>
+    <radialGradient id="floor" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="tile">
-      <polygon points="58,160 198,160 230,218 26,218"/>
-    </clipPath>
+    <linearGradient id="faceTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a93"/><stop offset="1" stop-color="#f0505f"/>
+    </linearGradient>
+    <linearGradient id="faceFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6473"/><stop offset="1" stop-color="#d9334a"/>
+    </linearGradient>
+    <linearGradient id="faceMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c92a42"/><stop offset="1" stop-color="#9a1a32"/>
+    </linearGradient>
+    <linearGradient id="faceDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8e1730"/><stop offset="1" stop-color="#5c0e22"/>
+    </linearGradient>
+    <clipPath id="floorClip"><ellipse cx="128" cy="214" rx="96" ry="20"/></clipPath>
   </defs>
 
   <rect width="256" height="256" rx="56" fill="url(#bg)"/>
 
-  <!-- Lichtkegel -->
-  <polygon points="117,60 139,60 198,160 58,160" fill="url(#beam)"/>
-
-  <!-- Battlemap in Perspektive -->
-  <polygon points="58,160 198,160 230,218 26,218" fill="url(#map)"/>
-  <g clip-path="url(#tile)" stroke="#0c3f3a" stroke-width="3" stroke-opacity="0.55" fill="none">
-    <line x1="47" y1="180" x2="209" y2="180"/>
-    <line x1="37" y1="199" x2="219" y2="199"/>
-    <line x1="93" y1="160" x2="77" y2="218"/>
-    <line x1="128" y1="160" x2="128" y2="218"/>
-    <line x1="163" y1="160" x2="179" y2="218"/>
+  <!-- Lichtkegel vom Beamer -->
+  <polygon points="117,44 139,44 214,214 42,214" fill="url(#beam)"/>
+  <!-- Lichtfleck mit Raster: die Battlemap auf dem Tisch -->
+  <ellipse cx="128" cy="214" rx="96" ry="20" fill="url(#floor)"/>
+  <g clip-path="url(#floorClip)" stroke="#ffd27a" stroke-opacity="0.22" stroke-width="2">
+    <line x1="20" y1="214" x2="236" y2="214"/>
+    <line x1="80" y1="190" x2="64" y2="240"/>
+    <line x1="128" y1="190" x2="128" y2="240"/>
+    <line x1="176" y1="190" x2="192" y2="240"/>
   </g>
-  <!-- Lichtschein auf der Karte -->
-  <polygon points="58,160 198,160 230,218 26,218" fill="url(#glow)"/>
-  <!-- Fog of War: rechte Ecke noch verdeckt -->
-  <polygon points="163,160 198,160 230,218 179,218" fill="#0c0f1d" fill-opacity="0.72" clip-path="url(#tile)"/>
-  <!-- Token -->
-  <circle cx="110" cy="190" r="9" fill="#ffffff"/>
-  <circle cx="110" cy="190" r="4.5" fill="#e0525a"/>
+
+  <!-- W20 -->
+  <g stroke="#ffe7b3" stroke-width="3" stroke-linejoin="round">
+    <polygon points="72.6,118.0 128.0,86.0 128.0,124.0" fill="url(#faceTop)"/>
+    <polygon points="128.0,86.0 183.4,118.0 128.0,124.0" fill="url(#faceTop)"/>
+    <polygon points="72.6,118.0 128.0,124.0 98.6,175.0" fill="url(#faceMid)"/>
+    <polygon points="72.6,118.0 72.6,182.0 98.6,175.0" fill="url(#faceDark)"/>
+    <polygon points="183.4,118.0 128.0,124.0 157.4,175.0" fill="url(#faceMid)"/>
+    <polygon points="183.4,118.0 183.4,182.0 157.4,175.0" fill="url(#faceDark)"/>
+    <polygon points="72.6,182.0 98.6,175.0 128.0,214.0" fill="url(#faceDark)"/>
+    <polygon points="98.6,175.0 157.4,175.0 128.0,214.0" fill="url(#faceMid)"/>
+    <polygon points="183.4,182.0 157.4,175.0 128.0,214.0" fill="url(#faceDark)"/>
+    <polygon points="128.0,124.0 98.6,175.0 157.4,175.0" fill="url(#faceFront)"/>
+  </g>
 
   <!-- Beamer -->
-  <rect x="84" y="30" width="88" height="34" rx="12" fill="#e9edf6"/>
-  <circle cx="128" cy="47" r="11" fill="#1a1f3a"/>
-  <circle cx="128" cy="47" r="6" fill="#ffc15e"/>
+  <rect x="92" y="26" width="72" height="28" rx="10" fill="#f3efff"/>
+  <circle cx="128" cy="40" r="9" fill="#1a1236"/>
+  <circle cx="128" cy="40" r="5" fill="#ffd27a"/>
 </svg>
