@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Grundgerüst (0.1.0.dev0). Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.1.0. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 

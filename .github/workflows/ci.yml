@@ -99,6 +99,7 @@ jobs:
           if (-not (Test-Path $log)) { throw "Keine Logdatei unter $log." }
           Get-Content $log
           if (-not (Select-String -Path $log -Pattern "startet" -Quiet)) { throw "Start fehlt im Log." }
+          if (-not (Test-Path "dist\MapCaster\LICENSE.txt")) { throw "LICENSE.txt fehlt im Programmordner." }
       - name: Als Artefakt hochladen
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

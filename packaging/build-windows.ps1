@@ -47,4 +47,7 @@ Invoke-Step "MapCaster.exe bauen" {
         src/mapcaster/__main__.py
 }
 
+# Die Lizenz verlangt, dass jeder Empfänger den Lizenztext bekommt.
+Copy-Item LICENSE dist/MapCaster/LICENSE.txt
+
 Write-Host "Fertig: dist/MapCaster/MapCaster.exe"
