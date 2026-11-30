@@ -71,3 +71,38 @@ jobs:
       - name: Tests mit Abdeckung (Windows)
         if: runner.os == 'Windows'
         run: uv run pytest --cov --cov-report=term
+
+  windows-exe:
+    name: Windows-Programm (.exe)
+    # Gebaut wird nur, wenn Lint und alle Tests grün sind.
+    needs: [lint, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.14"
+      - name: MapCaster.exe bauen
+        shell: pwsh
+        run: ./packaging/build-windows.ps1
+      - name: Probestart der .exe
+        # Startet das Programm, wartet kurz und prüft, ob es noch läuft und
+        # seinen Start ins Log geschrieben hat. Danach wird es beendet.
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA "MapCaster\Logs\mapcaster.log"
+          $process = Start-Process -FilePath "dist\MapCaster\MapCaster.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($process.HasExited) { throw "MapCaster.exe ist sofort beendet (Exit-Code $($process.ExitCode))." }
+          Stop-Process -Id $process.Id
+          if (-not (Test-Path $log)) { throw "Keine Logdatei unter $log." }
+          Get-Content $log
+          if (-not (Select-String -Path $log -Pattern "startet" -Quiet)) { throw "Start fehlt im Log." }
+      - name: Als Artefakt hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MapCaster-windows
+          path: dist/MapCaster/
+          if-no-files-found: error
+          retention-days: 14
