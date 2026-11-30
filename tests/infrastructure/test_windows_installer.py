@@ -1,0 +1,156 @@
+"""Tests für das Einspielen von Updates.
+
+Der Austausch per PowerShell läuft echt nur unter Windows (in der CI auf
+windows-latest), auf anderen Systemen wird dieser Test übersprungen.
+"""
+
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from mapcaster.application.updates import UpdateError
+from mapcaster.infrastructure import windows_installer
+from mapcaster.infrastructure.windows_installer import (
+    build_command,
+    installation_dir,
+    launch_detached,
+    prepare_update,
+)
+
+
+def _make_zip(path: Path, files: dict[str, str]) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, content in files.items():
+            archive.writestr(name, content)
+    return path
+
+
+VALID = {
+    "MapCaster/MapCaster.exe": "neue exe",
+    "MapCaster/_internal/lib.dll": "neue lib",
+    "MapCaster/LICENSE.txt": "Lizenz",
+}
+
+
+def test_prepare_extracts_and_writes_script(tmp_path: Path) -> None:
+    zip_path = _make_zip(tmp_path / "u.zip", VALID)
+    work = tmp_path / "work"
+    work.mkdir()
+
+    prepared = prepare_update(zip_path, work)
+
+    assert (prepared.source / "MapCaster.exe").read_text() == "neue exe"
+    assert (prepared.source / "_internal" / "lib.dll").is_file()
+    assert "param(" in prepared.script.read_text(encoding="utf-8-sig")
+
+
+def test_prepare_rejects_zip_without_exe(tmp_path: Path) -> None:
+    zip_path = _make_zip(tmp_path / "u.zip", {"MapCaster/LICENSE.txt": "x"})
+
+    with pytest.raises(UpdateError, match=r"MapCaster\.exe"):
+        prepare_update(zip_path, tmp_path)
+
+
+def test_prepare_rejects_paths_outside_target(tmp_path: Path) -> None:
+    zip_path = _make_zip(tmp_path / "u.zip", {**VALID, "../../boese.txt": "x"})
+    work = tmp_path / "work"
+    work.mkdir()
+
+    with pytest.raises(UpdateError, match="Unsicherer Pfad"):
+        prepare_update(zip_path, work)
+
+    assert not (tmp_path.parent / "boese.txt").exists()
+
+
+def test_prepare_rejects_broken_zip(tmp_path: Path) -> None:
+    broken = tmp_path / "u.zip"
+    broken.write_bytes(b"kein zip")
+
+    with pytest.raises(UpdateError, match="entpackt"):
+        prepare_update(broken, tmp_path)
+
+
+def test_build_command_passes_paths_as_parameters(tmp_path: Path) -> None:
+    prepared = windows_installer.PreparedUpdate(
+        source=tmp_path / "neu", script=tmp_path / "s.ps1", log=tmp_path / "l.log"
+    )
+
+    without = build_command(prepared, target=tmp_path / "app", process_id=42, restart=None)
+    with_restart = build_command(
+        prepared, target=tmp_path / "app", process_id=42, restart=tmp_path / "app" / "x.exe"
+    )
+
+    assert without[:3] == ["powershell.exe", "-NoProfile", "-NonInteractive"]
+    assert without[without.index("-ProcessId") + 1] == "42"
+    assert without[without.index("-Target") + 1] == str(tmp_path / "app")
+    assert "-Restart" not in without
+    assert with_restart[-2:] == ["-Restart", str(tmp_path / "app" / "x.exe")]
+
+
+def test_installation_dir_is_none_when_not_frozen() -> None:
+    # Die Tests laufen aus dem Quellcode, nicht als .exe.
+    assert installation_dir() is None
+
+
+def test_launch_starts_process_without_shell(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[list[str]] = []
+
+    class FakePopen:
+        def __init__(self, command: list[str], **kwargs: object) -> None:
+            assert "shell" not in kwargs
+            started.append(command)
+
+    monkeypatch.setattr("subprocess.Popen", FakePopen)
+
+    launch_detached(["powershell.exe", "-File", "x.ps1"])
+
+    assert started == [["powershell.exe", "-File", "x.ps1"]]
+
+
+def test_launch_error_becomes_update_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise OSError("nicht gefunden")
+
+    monkeypatch.setattr("subprocess.Popen", broken)
+
+    with pytest.raises(UpdateError, match="nicht gestartet"):
+        launch_detached(["powershell.exe"])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell-Austausch nur unter Windows")
+def test_powershell_script_replaces_files_and_keeps_user_files(tmp_path: Path) -> None:
+    target = tmp_path / "MapCaster"
+    (target / "_internal").mkdir(parents=True)
+    (target / "MapCaster.exe").write_text("alte exe")
+    (target / "_internal" / "alt.dll").write_text("alt")
+    (target / "LICENSE.txt").write_text("alt")
+    (target / "meine-karte.png").write_text("gehört dem Nutzer")
+
+    work = tmp_path / "work"
+    work.mkdir()
+    prepared = prepare_update(_make_zip(tmp_path / "u.zip", VALID), work)
+    # Prozess-ID, die es nicht gibt: das Skript darf nicht warten oder scheitern.
+    command = build_command(prepared, target=target, process_id=999_999, restart=None)
+
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+
+    assert result.returncode == 0, prepared.log.read_text(encoding="utf-8", errors="replace")
+    assert (target / "MapCaster.exe").read_text() == "neue exe"
+    assert (target / "_internal" / "lib.dll").is_file()
+    assert not (target / "_internal" / "alt.dll").exists()
+    assert (target / "meine-karte.png").read_text() == "gehört dem Nutzer"
+    assert not list(target.glob("*.alt"))
+
+
+def test_installation_dir_is_exe_folder_when_frozen(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    exe = tmp_path / "MapCaster" / "MapCaster.exe"
+    monkeypatch.setattr("sys.platform", "win32")
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    monkeypatch.setattr("sys.executable", str(exe))
+
+    assert installation_dir() == exe.parent.resolve()
