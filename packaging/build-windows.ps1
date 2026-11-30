@@ -29,6 +29,12 @@ Invoke-Step "Abhängigkeiten exakt nach uv.lock installieren (inkl. PyInstaller)
 #   --windowed       kein Konsolenfenster; Logs gehen nur in die Logdatei
 #   --copy-metadata  nötig, damit die Versionsnummer im Programm ankommt
 #   --specpath build die erzeugte .spec-Datei landet im (ignorierten) build-Ordner
+#   --icon           Icon der .exe (Quelle: packaging/icon/mapcaster.svg)
+#   --collect-data   nimmt die Paketdaten mit (Fenster-Icon in mapcaster/ui/assets)
+# Absoluter Pfad: Die erzeugte .spec-Datei rechnet das Skript auf den
+# build-Ordner um, übernimmt den Icon-Pfad aber unverändert. Absolut ist eindeutig.
+$icon = (Resolve-Path "packaging/icon/mapcaster.ico").Path
+
 Invoke-Step "MapCaster.exe bauen" {
     uv run pyinstaller `
         --noconfirm --clean `
@@ -36,6 +42,8 @@ Invoke-Step "MapCaster.exe bauen" {
         --name MapCaster `
         --specpath build `
         --copy-metadata mapcaster `
+        --collect-data mapcaster `
+        --icon $icon `
         src/mapcaster/__main__.py
 }
 

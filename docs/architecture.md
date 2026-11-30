@@ -74,6 +74,7 @@ Die Qt-Doku weist außerdem darauf hin, dass Vollbild unter X11 vom Fenstermanag
 | Typprüfung | mypy (strict) |
 | CI | GitHub Actions |
 | Windows-Programm | PyInstaller (`packaging/build-windows.ps1`) |
+| Icon | Quelle `packaging/icon/mapcaster.svg`, daraus `.ico` (exe) und `src/mapcaster/ui/assets/mapcaster.png` (Fenster) |
 
 Die Schichtenregeln und das `print()`-Verbot prüft `tests/test_architecture.py` automatisch.
 

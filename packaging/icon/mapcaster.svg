@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- MapCaster-Icon: Beamer wirft Licht von oben auf eine Battlemap mit Raster. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232a4d"/>
+      <stop offset="1" stop-color="#0c0f1d"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc15e" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffc15e" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="map" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2fb3a3"/>
+      <stop offset="1" stop-color="#1a7f74"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.45" cy="0.2" r="0.7">
+      <stop offset="0" stop-color="#ffe3a8" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffe3a8" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile">
+      <polygon points="58,160 198,160 230,218 26,218"/>
+    </clipPath>
+  </defs>
+
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+
+  <!-- Lichtkegel -->
+  <polygon points="117,60 139,60 198,160 58,160" fill="url(#beam)"/>
+
+  <!-- Battlemap in Perspektive -->
+  <polygon points="58,160 198,160 230,218 26,218" fill="url(#map)"/>
+  <g clip-path="url(#tile)" stroke="#0c3f3a" stroke-width="3" stroke-opacity="0.55" fill="none">
+    <line x1="47" y1="180" x2="209" y2="180"/>
+    <line x1="37" y1="199" x2="219" y2="199"/>
+    <line x1="93" y1="160" x2="77" y2="218"/>
+    <line x1="128" y1="160" x2="128" y2="218"/>
+    <line x1="163" y1="160" x2="179" y2="218"/>
+  </g>
+  <!-- Lichtschein auf der Karte -->
+  <polygon points="58,160 198,160 230,218 26,218" fill="url(#glow)"/>
+  <!-- Fog of War: rechte Ecke noch verdeckt -->
+  <polygon points="163,160 198,160 230,218 179,218" fill="#0c0f1d" fill-opacity="0.72" clip-path="url(#tile)"/>
+  <!-- Token -->
+  <circle cx="110" cy="190" r="9" fill="#ffffff"/>
+  <circle cx="110" cy="190" r="4.5" fill="#e0525a"/>
+
+  <!-- Beamer -->
+  <rect x="84" y="30" width="88" height="34" rx="12" fill="#e9edf6"/>
+  <circle cx="128" cy="47" r="11" fill="#1a1f3a"/>
+  <circle cx="128" cy="47" r="6" fill="#ffc15e"/>
+</svg>
