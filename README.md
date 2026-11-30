@@ -50,6 +50,7 @@ Alternativ: `uv run python -m mapcaster`.
 
 - **Zwei Bildschirme** (Laptop + Beamer): Das Beamer-Fenster geht automatisch im Vollbild auf den Bildschirm, der *nicht* der Hauptbildschirm ist.
 - **Ein Bildschirm**: Das Beamer-Fenster öffnet sich als normales Fenster, damit du das DM-Fenster weiter bedienen kannst.
+- **Karte öffnen**: *Datei → Karte öffnen …* oder `Strg+O` (PNG, JPG, WEBP). Die Karte erscheint im DM-Fenster und auf dem Beamer, eingepasst ohne Verzerrung.
 - **Beenden**: DM-Fenster schließen oder `Strg+Q`. Das Beamer-Fenster geht dann mit zu.
 - **Theme wechseln**: *Ansicht → Theme*. Die Wahl wird sofort gespeichert. Das Beamer-Bild bleibt immer schwarz.
 
@@ -115,7 +116,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Version | Inhalt |
 |---|---|
 | 0.1.0 | Grundgerüst: zwei Fenster, Einstellungen, Logging, Tests, CI (in Arbeit) |
-| … | Karte laden + Fog of War |
+| … | Karte laden ✅, Fog of War |
 | … | Raster + 1-Zoll-Kalibrierung |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | … | Token / Figuren |

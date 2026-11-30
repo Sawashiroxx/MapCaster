@@ -49,6 +49,14 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht.
 6. Beamer-Fenster und DM-Fenster werden angezeigt. Schließen des DM-Fensters beendet die Anwendung.
 
+### Karte laden
+
+1. *Datei → Karte öffnen* im DM-Fenster öffnet `QFileDialog` und meldet den Pfad per Signal `map_file_chosen`.
+2. `app.py` ruft `MapSession.load_map()` (Anwendung). Die prüft Existenz und Dateityp und liest die Bildgröße über die Schnittstelle `ImageSizeReader`. Die Qt-Umsetzung `QtImageSizeReader` liegt in der UI-Schicht.
+3. Die Session meldet die neue `BattleMap` (Domäne) an alle Zuhörer. `app.py` lädt das Bild einmal als `QPixmap` und gibt es beiden Fenstern.
+4. Scheitert ein Schritt (`MapLoadError`), bleibt die alte Karte, und das DM-Fenster zeigt eine Meldung.
+5. `MapView` zeichnet das Bild mit `fit_into()` (Domäne) seitenverhältnistreu und mittig.
+
 ### Themes
 
 1. `application/themes.py`: Themes als reine Daten (Kennung, Name, Farben `#rrggbb`), kein Qt.
