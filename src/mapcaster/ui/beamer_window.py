@@ -1,13 +1,15 @@
 """Das Fenster, das der Beamer auf den Spieltisch wirft.
 
-Hier sehen die Spieler später nur, was der DM freigibt. Im Grundgerüst ist
-es eine schwarze Fläche: Schwarz projiziert der Beamer als "aus", der Tisch
-bleibt also dunkel. Das gilt unabhängig vom gewählten Theme.
+Hier sehen die Spieler die Karte (später nur das, was der DM freigibt).
+Alles außerhalb der Karte bleibt schwarz: Schwarz projiziert der Beamer als
+"aus", der Tisch bleibt dort dunkel. Das gilt unabhängig vom gewählten Theme.
 """
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QScreen
-from PySide6.QtWidgets import QStyle, QStyleOption, QWidget
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPixmap, QScreen
+from PySide6.QtWidgets import QStyle, QStyleOption, QVBoxLayout, QWidget
+
+from mapcaster.ui.map_view import MapView
 
 BACKGROUND_COLOR = QColor("black")
 OBJECT_NAME = "beamer"
@@ -31,6 +33,20 @@ class BeamerWindow(QWidget):
         self.setStyleSheet(
             f"QWidget#{OBJECT_NAME} {{ background-color: {BACKGROUND_COLOR.name()}; }}"
         )
+
+        # Die Karte füllt das ganze Fenster, ohne Rand.
+        self.map_view = MapView(self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.map_view)
+
+    def show_map(self, pixmap: QPixmap) -> None:
+        """Projiziert eine Karte.
+
+        Args:
+            pixmap: Das Kartenbild.
+        """
+        self.map_view.set_pixmap(pixmap)
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Name ist von Qt vorgegeben
         """Malt den Stylesheet-Hintergrund.

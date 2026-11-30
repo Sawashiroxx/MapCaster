@@ -29,6 +29,14 @@ Ist kein Beamer angeschlossen, öffnet sich die schwarze Fläche als kleineres F
 
 Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwarze Fläche auf dem Tisch geht dann auch zu.
 
+## Karte öffnen
+
+1. Im MapCaster-Fenster **Datei → Karte öffnen …** (oder `Strg+O`).
+2. Ein Kartenbild auswählen: PNG, JPG oder WEBP.
+3. Die Karte erscheint auf dem Laptop und auf dem Tisch. Sie wird so groß wie möglich angezeigt, ohne verzogen zu werden. Der Rest des Tisches bleibt dunkel.
+
+Lässt sich eine Datei nicht öffnen, zeigt MapCaster eine Meldung. Die bisherige Karte bleibt dann stehen.
+
 ## Aussehen ändern (Theme)
 
 Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:

@@ -4,16 +4,18 @@ import logging
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QColor, QImage
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 import mapcaster.app
 from mapcaster.app import load_settings, start_ui
+from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import get_theme
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
+from mapcaster.ui.qt_images import QtImageSizeReader
 
 
 def test_valid_settings_are_loaded(tmp_path: Path) -> None:
@@ -38,12 +40,16 @@ def test_broken_settings_fall_back_to_defaults_and_log(
     assert caplog.records[0].exc_info is not None
 
 
+def _session() -> MapSession:
+    return MapSession(QtImageSizeReader())
+
+
 def _service(tmp_path: Path) -> SettingsService:
     return SettingsService(AppSettings(), JsonSettingsRepository(tmp_path / "settings.json"))
 
 
 def test_start_ui_shows_both_windows(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
-    dm_window, beamer_window = start_ui(qapp, _service(tmp_path))
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -57,7 +63,7 @@ def test_closing_dm_window_closes_beamer_and_quits(
     quit_calls: list[bool] = []
     # quit() würde die Test-Anwendung beenden, deshalb nur mitschreiben.
     monkeypatch.setattr(qapp, "quit", lambda: quit_calls.append(True))
-    dm_window, beamer_window = start_ui(qapp, _service(tmp_path))
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -78,7 +84,7 @@ def test_missing_screen_is_logged_and_beamer_stays_hidden(
     monkeypatch.setattr(mapcaster.app, "find_screen", lambda _display: None)
 
     with caplog.at_level(logging.ERROR):
-        dm_window, beamer_window = start_ui(qapp, _service(tmp_path))
+        dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -92,7 +98,7 @@ def test_start_ui_applies_saved_theme(qtbot: QtBot, qapp: QApplication, tmp_path
         AppSettings(theme="pergament"), JsonSettingsRepository(tmp_path / "settings.json")
     )
 
-    dm_window, beamer_window = start_ui(qapp, service)
+    dm_window, beamer_window = start_ui(qapp, service, _session())
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
 
@@ -103,7 +109,9 @@ def test_choosing_theme_in_menu_applies_and_saves_it(
     qtbot: QtBot, qapp: QApplication, tmp_path: Path
 ) -> None:
     repository = JsonSettingsRepository(tmp_path / "settings.json")
-    dm_window, beamer_window = start_ui(qapp, SettingsService(AppSettings(), repository))
+    dm_window, beamer_window = start_ui(
+        qapp, SettingsService(AppSettings(), repository), _session()
+    )
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)
     action = next(a for a in dm_window.findChildren(QAction) if a.data() == "mitternacht")
@@ -112,3 +120,48 @@ def test_choosing_theme_in_menu_applies_and_saves_it(
 
     assert get_theme("mitternacht").background in qapp.styleSheet()
     assert repository.load().theme == "mitternacht"
+
+
+def _png(path: Path, width: int, height: int) -> Path:
+    image = QImage(width, height, QImage.Format.Format_RGB32)
+    image.fill(QColor("#3c8f4a"))
+    assert image.save(str(path))
+    return path
+
+
+def test_chosen_map_appears_on_both_windows(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    session = _session()
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), session)
+    qtbot.addWidget(dm_window)
+    qtbot.addWidget(beamer_window)
+    map_file = _png(tmp_path / "gruft.png", 300, 200)
+
+    dm_window.map_file_chosen.emit(str(map_file))
+
+    assert session.current_map is not None
+    assert (session.current_map.width, session.current_map.height) == (300, 200)
+    assert dm_window.map_view.has_map
+    assert beamer_window.map_view.has_map
+
+
+def test_broken_map_shows_error_and_keeps_windows_unchanged(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = _session()
+    dm_window, beamer_window = start_ui(qapp, _service(tmp_path), session)
+    qtbot.addWidget(dm_window)
+    qtbot.addWidget(beamer_window)
+    errors: list[str] = []
+    monkeypatch.setattr(dm_window, "show_error", errors.append)
+    broken = tmp_path / "kaputt.png"
+    broken.write_text("kein Bild", encoding="utf-8")
+
+    dm_window.map_file_chosen.emit(str(broken))
+
+    assert len(errors) == 1
+    assert "kaputt.png" in errors[0]
+    assert session.current_map is None
+    assert not dm_window.map_view.has_map
+    assert not beamer_window.map_view.has_map
