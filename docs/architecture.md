@@ -49,6 +49,14 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht.
 6. Beamer-Fenster und DM-Fenster werden angezeigt. Schließen des DM-Fensters beendet die Anwendung.
 
+### Themes
+
+1. `application/themes.py`: Themes als reine Daten (Kennung, Name, Farben `#rrggbb`), kein Qt.
+2. `application/settings_service.py`: hält die aktuellen Einstellungen. `change_theme()` prüft das Theme und speichert sofort. Gespeichert wird über die Schnittstelle `SettingsStore`, die Anwendungsschicht kennt die JSON-Datei nicht.
+3. `ui/theming.py`: einmalig Grundstil `Fusion`, dann pro Theme ein Stylesheet. Laut Qt-Doku soll `setPalette` nicht zusammen mit Stylesheets benutzt werden, deshalb nur Stylesheets.
+4. `ui/dm_window.py`: *Ansicht → Theme* meldet die Wahl per Signal `theme_selected`. `app.py` ruft Service und `apply_theme` auf.
+5. Das Beamer-Fenster hat ein eigenes Stylesheet und bleibt immer schwarz (getestet für jedes Theme anhand echter Pixel).
+
 ### Auswahl des Beamer-Bildschirms (`domain/display.py`)
 
 1. Bildschirm aus `beamer_display_name` in den Einstellungen, falls vorhanden.

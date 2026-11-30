@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Themes: Drachenhort (dunkel, D&D-Stil, Standard), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Programm-Icon (Beamer projiziert auf einen W20 und eine Battlemap) für die .exe, Fenster und Taskleiste.
 - Windows-Programm: `packaging/build-windows.ps1` baut `MapCaster.exe` mit PyInstaller. Die CI baut es nach grünen Tests, startet es zur Probe und stellt es als Artefakt `MapCaster-windows` bereit.
 - Ohne Konsole (die .exe) wird nur in die Logdatei geloggt.

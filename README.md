@@ -51,6 +51,7 @@ Alternativ: `uv run python -m mapcaster`.
 - **Zwei Bildschirme** (Laptop + Beamer): Das Beamer-Fenster geht automatisch im Vollbild auf den Bildschirm, der *nicht* der Hauptbildschirm ist.
 - **Ein Bildschirm**: Das Beamer-Fenster öffnet sich als normales Fenster, damit du das DM-Fenster weiter bedienen kannst.
 - **Beenden**: DM-Fenster schließen oder `Strg+Q`. Das Beamer-Fenster geht dann mit zu.
+- **Theme wechseln**: *Ansicht → Theme*. Die Wahl wird sofort gespeichert. Das Beamer-Bild bleibt immer schwarz.
 
 ## Einstellungen
 
@@ -68,7 +69,8 @@ Beispiel:
 ```json
 {
   "log_level": "INFO",
-  "beamer_display_name": "HDMI-1"
+  "beamer_display_name": "HDMI-1",
+  "theme": "drachenhort"
 }
 ```
 
@@ -76,6 +78,7 @@ Beispiel:
 |---|---|---|
 | `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
 | `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Die Namen stehen im Log. |
+| `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
 Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten und schreibt den Fehler ins Log.
 

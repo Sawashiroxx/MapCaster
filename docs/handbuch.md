@@ -29,6 +29,16 @@ Ist kein Beamer angeschlossen, öffnet sich die schwarze Fläche als kleineres F
 
 Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwarze Fläche auf dem Tisch geht dann auch zu.
 
+## Aussehen ändern (Theme)
+
+Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:
+
+- **Drachenhort**: dunkel mit Gold und Rot, der Standard
+- **Mitternacht**: dunkel mit Türkis
+- **Pergament**: hell, wie altes Papier
+
+Die Wahl gilt sofort und bleibt beim nächsten Start erhalten. Das Bild auf dem Tisch bleibt immer schwarz, egal welches Theme.
+
 ## Wenn das Bild auf dem falschen Bildschirm landet
 
 MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. Hast du mehrere Monitore, kannst du den Beamer fest einstellen:
