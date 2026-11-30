@@ -35,6 +35,8 @@ Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwar
 2. Ein Kartenbild auswählen: PNG, JPG oder WEBP, bis etwa 16000 × 16000 Pixel. Fotos vom Handy werden richtig herum angezeigt.
 3. Die Karte erscheint auf dem Laptop und auf dem Tisch. Sie wird so groß wie möglich angezeigt, ohne verzogen zu werden. Der Rest des Tisches bleibt dunkel.
 
+**Zum Ausprobieren** gibt es eine fertige Karte: **Datei → Beispielkarte öffnen**. "Die versunkene Gruft" hat 25 × 18 Felder zu je 100 Pixel: Eingangshalle, Gruft mit Sarkophag, unterirdischer See und Schatzkammer. Die Feldgröße 100 px ist im Raster schon voreingestellt, du musst also nur **Raster anzeigen** anklicken.
+
 Lässt sich eine Datei nicht öffnen, zeigt MapCaster eine Meldung. Die bisherige Karte bleibt dann stehen.
 
 ## Fog of War (Nebel)

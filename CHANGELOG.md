@@ -5,6 +5,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Beispielkarte "Die versunkene Gruft" zum Ausprobieren: *Datei → Beispielkarte öffnen*. Komplett per Code gemalt (`packaging/make_sample_map.py`), frei von fremden Rechten.
+
 ### Geändert
 
 - DM-Fenster mit Seitenleiste: Nebel und Raster liegen links auf abgerundeten Flächen statt in zwei Leisten oben. Die Karte bekommt mehr Platz.
