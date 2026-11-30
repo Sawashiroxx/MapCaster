@@ -1,12 +1,20 @@
-# Release-Pipeline: läuft, wenn ein Versions-Tag wie v0.1.0 gepusht wird.
-# Baut das Windows-Programm, packt es als ZIP und veröffentlicht ein
-# GitHub Release mit den Notizen aus CHANGELOG.md. Die Update-Funktion des
+# Release-Pipeline: läuft, wenn ein Versions-Tag wie v0.1.0 gepusht wird
+# oder ein Release auf GitHub veröffentlicht wird (z. B. im Browser mit neuem Tag).
+# Baut das Windows-Programm, packt es als ZIP und hängt es an das GitHub
+# Release, die Notizen kommen aus CHANGELOG.md. Die Update-Funktion des
 # Programms liest genau diese Releases.
 name: Release
 
 on:
   push:
     tags: ["v*.*.*"]
+  release:
+    types: [published]
+
+# Kommen beide Auslöser für denselben Tag, laufen sie nacheinander statt gleichzeitig.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 # Schreibrecht nur hier, damit das Release angelegt werden kann.
 permissions:
@@ -46,10 +54,19 @@ jobs:
           Compress-Archive -Path dist/MapCaster -DestinationPath "MapCaster-$env:VERSION-windows.zip"
           uv run --no-sync python packaging/changelog_section.py $env:VERSION | Out-File -FilePath notes.md -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw "Kein CHANGELOG-Abschnitt für $env:VERSION." }
-      - name: GitHub Release veröffentlichen
+      - name: GitHub Release veröffentlichen oder ergänzen
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" "MapCaster-$env:VERSION-windows.zip" `
-            --title "MapCaster $env:VERSION" --notes-file notes.md --verify-tag
+          $tag = "${{ github.ref_name }}"
+          $zip = "MapCaster-$env:VERSION-windows.zip"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # Release existiert schon (im Browser angelegt): ZIP anhängen, Text setzen.
+            gh release upload $tag $zip --clobber
+            gh release edit $tag --title "MapCaster $env:VERSION" --notes-file notes.md
+          } else {
+            gh release create $tag $zip --title "MapCaster $env:VERSION" --notes-file notes.md --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Release konnte nicht veröffentlicht werden." }
