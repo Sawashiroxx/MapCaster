@@ -1,0 +1,95 @@
+# Zentrale Projektdatei: Metadaten, Abhängigkeiten und Konfiguration aller Werkzeuge.
+# Abhängigkeiten werden ausschließlich hier gepflegt; die exakten Versionen stehen in uv.lock.
+
+[project]
+name = "mapcaster"
+version = "0.1.0.dev0"
+description = "Beamer-Battlemap für D&D: Fog of War, Token und Kalibrierung – standalone für Windows & Linux."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Joshua Blum" }]
+requires-python = ">=3.14"
+dependencies = [
+    "PySide6-Essentials==6.12.0",
+    "platformdirs==4.14.9",
+]
+
+[project.scripts]
+mapcaster = "mapcaster.app:main"
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pytest-qt==4.5.0",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------------------
+# Ruff: Formatierung + Linting (ersetzt Black, isort, flake8, pydocstyle)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # Pyflakes
+    "I",       # Import-Sortierung
+    "N",       # PEP 8 Benennung
+    "UP",      # moderne Python-Syntax
+    "B",       # typische Bugs
+    "SIM",     # Vereinfachungen
+    "D",       # Docstrings
+    "PL",      # Pylint-Regeln
+    "RUF",     # Ruff-eigene Regeln
+]
+ignore = [
+    "D105",  # Docstring für Magic-Methods ist überflüssig
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests brauchen keine Docstrings pro Funktion und dürfen "magische" Zahlen nutzen.
+"tests/**" = ["D", "PLR2004"]
+
+# ---------------------------------------------------------------------------
+# mypy: statische Typprüfung im strikten Modus
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src", "tests"]
+
+# pytest-qt liefert keine Typinformationen mit.
+[[tool.mypy.overrides]]
+module = ["pytestqt.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------------------
+# pytest + Coverage
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--import-mode=importlib"]
+qt_api = "pyside6"
+
+[tool.coverage.run]
+branch = true
+# Gemessen wird die Logikschicht. Die UI wird über Smoke-Tests geprüft.
+source = ["mapcaster.domain", "mapcaster.application", "mapcaster.persistence"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_empty = true
