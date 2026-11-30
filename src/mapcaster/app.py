@@ -15,6 +15,7 @@ from mapcaster.application.settings import AppSettings
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
+from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
@@ -88,6 +89,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
+    # Gilt für alle Fenster, die kein eigenes Icon setzen.
+    app.setWindowIcon(load_app_icon())
 
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
     _windows = start_ui(app, settings)

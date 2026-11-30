@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QLabel, QMenu
 from pytestqt.qtbot import QtBot
 
 from mapcaster.domain.display import Display
+from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BACKGROUND_COLOR, BeamerWindow
 from mapcaster.ui.dm_window import PLACEHOLDER_TEXT, DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
@@ -100,3 +101,10 @@ def test_find_screen_returns_none_for_unknown_display(qtbot: QtBot) -> None:
     missing = Display(name="abgesteckt", x=0, y=0, width=10, height=10, is_primary=False)
 
     assert find_screen(missing) is None
+
+
+def test_app_icon_is_loaded_with_expected_size(qtbot: QtBot) -> None:
+    icon = load_app_icon()
+
+    assert not icon.isNull()
+    assert 256 in [size.width() for size in icon.availableSizes()]
