@@ -7,8 +7,9 @@ Alles außerhalb der Karte bleibt schwarz: Schwarz projiziert der Beamer als
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPixmap, QScreen
-from PySide6.QtWidgets import QStyle, QStyleOption, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QStackedWidget, QStyle, QStyleOption, QVBoxLayout, QWidget
 
+from mapcaster.ui.calibration_pattern import CalibrationPattern
 from mapcaster.ui.map_view import MapView
 
 BACKGROUND_COLOR = QColor("black")
@@ -34,11 +35,15 @@ class BeamerWindow(QWidget):
             f"QWidget#{OBJECT_NAME} {{ background-color: {BACKGROUND_COLOR.name()}; }}"
         )
 
-        # Die Karte füllt das ganze Fenster, ohne Rand.
-        self.map_view = MapView(self)
+        # Karte bzw. Kalibrierbild füllen das ganze Fenster, ohne Rand.
+        self.map_view = MapView()
+        self.calibration = CalibrationPattern()
+        self._pages = QStackedWidget()
+        self._pages.addWidget(self.map_view)
+        self._pages.addWidget(self.calibration)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.map_view)
+        layout.addWidget(self._pages)
 
     def show_map(self, pixmap: QPixmap) -> None:
         """Projiziert eine Karte.
@@ -47,6 +52,24 @@ class BeamerWindow(QWidget):
             pixmap: Das Kartenbild.
         """
         self.map_view.set_pixmap(pixmap)
+
+    def show_calibration(self) -> int:
+        """Zeigt statt der Karte die Messlinie.
+
+        Returns:
+            Länge der Linie in Beamerpixeln.
+        """
+        self._pages.setCurrentWidget(self.calibration)
+        return self.calibration.start()
+
+    def hide_calibration(self) -> None:
+        """Zurück zur Karte."""
+        self._pages.setCurrentWidget(self.map_view)
+
+    @property
+    def is_calibrating(self) -> bool:
+        """Ob gerade die Messlinie gezeigt wird."""
+        return self._pages.currentWidget() is self.calibration
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Name ist von Qt vorgegeben
         """Malt den Stylesheet-Hintergrund.

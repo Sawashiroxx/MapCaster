@@ -9,7 +9,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSlider
 from pytestqt.qtbot import QtBot
 
-from mapcaster.app import start_ui
+from mapcaster.app import Workspace, start_ui
 from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
@@ -110,8 +110,8 @@ def test_brush_click_and_drag_emit_map_coordinates(qtbot: QtBot) -> None:
     qtbot.addWidget(view)
     view.resize(400, 400)
     view.set_pixmap(_pixmap(1000, 1000))  # Faktor 2,5 zwischen Fenster und Karte
-    view.show()
-    qtbot.waitExposed(view)
+    with qtbot.waitExposed(view):
+        view.show()
     points: list[tuple[float, float]] = []
     view.brush_point.connect(lambda x, y: points.append((x, y)))
 
@@ -133,8 +133,8 @@ def test_rect_drag_emits_corners(qtbot: QtBot) -> None:
     view.resize(200, 200)
     view.set_pixmap(_pixmap(400, 400))
     view.set_brush_mode(brush=False)
-    view.show()
-    qtbot.waitExposed(view)
+    with qtbot.waitExposed(view):
+        view.show()
 
     with qtbot.waitSignal(view.rect_finished, timeout=1000) as blocker:
         QTest.mousePress(
@@ -153,8 +153,8 @@ def test_beamer_view_ignores_mouse(qtbot: QtBot) -> None:
     qtbot.addWidget(view)
     view.resize(200, 200)
     view.set_pixmap(_pixmap())
-    view.show()
-    qtbot.waitExposed(view)
+    with qtbot.waitExposed(view):
+        view.show()
 
     with qtbot.assertNotEmitted(view.brush_point):
         QTest.mouseClick(
@@ -255,7 +255,7 @@ def test_whole_flow_from_map_to_beamer(qtbot: QtBot, qapp: QApplication, tmp_pat
         AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
     )
     dm_window, beamer_window = start_ui(
-        qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), fog_editor
+        qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), Workspace(fog=fog_editor)
     )
     qtbot.addWidget(dm_window)
     qtbot.addWidget(beamer_window)

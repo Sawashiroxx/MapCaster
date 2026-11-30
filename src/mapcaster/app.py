@@ -6,6 +6,7 @@ Logging einrichten, Einstellungen laden, Fenster erzeugen und anzeigen.
 
 import logging
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
@@ -17,6 +18,7 @@ from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
+from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.themes import THEMES
 from mapcaster.application.updates import ReleaseFeed
 from mapcaster.domain.battle_map import BattleMap
@@ -56,6 +58,19 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return AppSettings()
 
 
+@dataclass
+class Workspace:
+    """Die Werkzeuge einer Spielsitzung, die beide Fenster gemeinsam nutzen.
+
+    Attributes:
+        fog: Bearbeitet den Nebel.
+        table: Raster, Maßstab und Beamer-Ausschnitt.
+    """
+
+    fog: FogEditor = field(default_factory=FogEditor)
+    table: TableView = field(default_factory=TableView)
+
+
 # Kurz warten, damit die Fenster schon stehen, bevor im Hintergrund geprüft wird.
 AUTO_UPDATE_DELAY_MS = 1500
 
@@ -65,7 +80,7 @@ def start_ui(
     service: SettingsService,
     session: MapSession,
     feed: ReleaseFeed,
-    fog_editor: FogEditor | None = None,
+    workspace: Workspace | None = None,
 ) -> tuple[DmWindow, BeamerWindow]:
     """Wendet das Theme an, erzeugt beide Fenster, verbindet sie und zeigt sie an.
 
@@ -74,7 +89,7 @@ def start_ui(
         service: Hält die aktuellen Einstellungen und speichert Änderungen.
         session: Hält die aktuelle Karte.
         feed: Quelle für Update-Infos.
-        fog_editor: Bearbeitet den Nebel (Standard: neuer, leerer Editor).
+        workspace: Nebel und Tischansicht (Standard: neu, mit gespeicherter Kalibrierung).
 
     Returns:
         DM-Fenster und Beamer-Fenster. Der Aufrufer muss die Referenzen
@@ -85,15 +100,17 @@ def start_ui(
 
     dm_window = DmWindow(THEMES, settings.theme, check_for_updates=settings.check_for_updates)
     beamer_window = BeamerWindow()
-    fog = fog_editor or FogEditor()
+    tools = workspace or Workspace(table=TableView(settings.beamer_pixels_per_inch))
+    fog, table = tools.fog, tools.table
 
     def on_theme_selected(theme_id: str) -> None:
         # Erst speichern (Service), dann anzeigen (UI).
         apply_theme(app, service.change_theme(theme_id))
 
     dm_window.theme_selected.connect(on_theme_selected)
-    _connect_maps(dm_window, beamer_window, session, fog)
+    _connect_maps(dm_window, beamer_window, session, fog, table)
     _connect_fog(dm_window, beamer_window, fog)
+    _connect_table(dm_window, beamer_window, table, service)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)
@@ -106,7 +123,11 @@ def start_ui(
 
 
 def _connect_maps(
-    dm_window: DmWindow, beamer_window: BeamerWindow, session: MapSession, fog: FogEditor
+    dm_window: DmWindow,
+    beamer_window: BeamerWindow,
+    session: MapSession,
+    fog: FogEditor,
+    table: TableView,
 ) -> None:
     """Karte öffnen: Datei laden, in beiden Fenstern zeigen, neuen Nebel anlegen."""
 
@@ -125,6 +146,7 @@ def _connect_maps(
         beamer_window.show_map(pixmap)
         # Neue Karte = neuer, komplett verdeckter Nebel.
         fog.start_new_map(battle_map)
+        table.start_new_map(battle_map)
 
     dm_window.map_file_chosen.connect(on_map_file_chosen)
     session.add_listener(on_map_loaded)
@@ -154,6 +176,61 @@ def _connect_fog(dm_window: DmWindow, beamer_window: BeamerWindow, fog: FogEdito
     dm_window.reveal_all_requested.connect(fog.reveal_all)
     dm_window.hide_all_requested.connect(fog.hide_all)
     dm_window.map_view.set_brush_radius(fog.brush_radius)
+
+
+def _connect_table(
+    dm_window: DmWindow, beamer_window: BeamerWindow, table: TableView, service: SettingsService
+) -> None:
+    """Raster, echter Maßstab, Ausschnitt verschieben und Beamer-Kalibrierung."""
+    toolbar = dm_window.grid_toolbar
+
+    def refresh_outline() -> None:
+        # Der Rahmen im DM-Fenster zeigt, was der Beamer gerade zeigt.
+        scaled = table.state.beamer_scale is not None
+        area = beamer_window.map_view.visible_map_area() if scaled else None
+        dm_window.map_view.set_viewport_outline(area)
+
+    def on_table_changed(state: TableState) -> None:
+        grid = state.grid if state.show_grid else None
+        dm_window.map_view.set_grid(grid)
+        beamer_window.map_view.set_grid(grid)
+        beamer_window.map_view.set_fixed_scale(state.beamer_scale, state.center)
+        refresh_outline()
+
+    def on_pan(dx: float, dy: float) -> None:
+        # Verschieben ergibt nur Sinn, wenn der Beamer einen Ausschnitt zeigt.
+        if table.state.beamer_scale is not None:
+            table.move_center(dx, dy)
+
+    def on_calibrate() -> None:
+        line_px = beamer_window.show_calibration()
+        try:
+            measured_cm = dm_window.ask_calibration_cm()
+        finally:
+            beamer_window.hide_calibration()
+        if measured_cm is None:
+            return
+        try:
+            value = table.calibrate(line_px, measured_cm)
+        except ValueError as error:
+            logger.warning("Kalibrierung verworfen: %s", error)
+            dm_window.show_error(str(error))
+            return
+        service.set_beamer_pixels_per_inch(value)
+        toolbar.set_true_scale_available(available=True)
+        dm_window.show_info(
+            f"Kalibriert: 1 Zoll = {value:.1f} Beamerpixel.\n"
+            'Mit "Echter Maßstab" ist jetzt ein Rasterfeld 1 Zoll groß.'
+        )
+
+    table.add_listener(on_table_changed)
+    toolbar.grid_visibility_toggled.connect(table.set_show_grid)
+    toolbar.grid_changed.connect(table.set_grid)
+    toolbar.true_scale_toggled.connect(table.set_true_scale)
+    toolbar.calibrate_requested.connect(on_calibrate)
+    toolbar.set_true_scale_available(available=table.state.pixels_per_inch is not None)
+    dm_window.map_view.pan_dragged.connect(on_pan)
+    beamer_window.map_view.resized.connect(refresh_outline)
 
 
 def _place_beamer(settings: AppSettings, beamer_window: BeamerWindow) -> None:

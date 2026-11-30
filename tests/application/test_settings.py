@@ -14,6 +14,7 @@ def test_defaults() -> None:
     assert settings.beamer_display_name is None
     assert settings.theme == "drachenhort"
     assert settings.check_for_updates is True
+    assert settings.beamer_pixels_per_inch is None
 
 
 @pytest.mark.parametrize("level", ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
@@ -54,7 +55,14 @@ def test_blank_display_name_is_rejected(name: str) -> None:
 
 @pytest.mark.parametrize(
     "values",
-    [{"log_level": 10}, {"beamer_display_name": 1}, {"theme": None}, {"check_for_updates": "ja"}],
+    [
+        {"log_level": 10},
+        {"beamer_display_name": 1},
+        {"theme": None},
+        {"check_for_updates": "ja"},
+        {"beamer_pixels_per_inch": "40"},
+        {"beamer_pixels_per_inch": True},
+    ],
 )
 def test_wrong_types_are_rejected(values: dict[str, Any]) -> None:
     with pytest.raises(TypeError):
@@ -69,3 +77,14 @@ def test_unknown_theme_is_rejected() -> None:
 @pytest.mark.parametrize("theme_id", ["drachenhort", "drachenblut", "mitternacht", "pergament"])
 def test_all_themes_are_accepted(theme_id: str) -> None:
     assert AppSettings(theme=theme_id).theme == theme_id
+
+
+@pytest.mark.parametrize("value", [40, 37.5])
+def test_pixels_per_inch_accepts_numbers(value: float) -> None:
+    assert AppSettings(beamer_pixels_per_inch=value).beamer_pixels_per_inch == value
+
+
+@pytest.mark.parametrize("value", [0, -3.0, 4.9, 5000])
+def test_pixels_per_inch_rejects_implausible(value: float) -> None:
+    with pytest.raises(ValueError, match="unplausibel"):
+        AppSettings(beamer_pixels_per_inch=value)

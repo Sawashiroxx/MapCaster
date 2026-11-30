@@ -106,6 +106,27 @@ QSlider::handle:horizontal {{
     background: {theme.accent};
     border-radius: 7px;
 }}
+QAbstractSpinBox {{
+    color: {theme.text};
+    background-color: {theme.background};
+    selection-color: {theme.selection_text};
+    selection-background-color: {theme.selection};
+    border: 1px solid {theme.muted_text};
+    border-radius: 3px;
+    padding: 2px 4px;
+}}
+/* Die Felder haben keine Pfeile (NoButtons). Ohne diese Regel reserviert das
+   Stylesheet trotzdem Platz dafür und das Textfeld wird 1 px schmal. */
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
+    subcontrol-origin: border;
+    width: 0px;
+}}
+QAbstractSpinBox:focus {{
+    border-color: {theme.accent};
+}}
+QAbstractSpinBox:disabled {{
+    color: {theme.muted_text};
+}}
 QToolTip {{
     color: {theme.text};
     background-color: {theme.surface};
