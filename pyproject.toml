@@ -26,6 +26,10 @@ dev = [
     "pytest-qt==4.5.0",
     "ruff==0.17.6",
 ]
+# Nur zum Bauen der ausführbaren Datei (siehe packaging/build-windows.ps1).
+build = [
+    "pyinstaller==6.22.3",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
