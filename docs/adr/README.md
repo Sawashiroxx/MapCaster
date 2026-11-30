@@ -10,3 +10,4 @@ Entscheidungen werden nicht gelöscht. Ändert sich etwas, kommt ein neues ADR, 
 | [0003](0003-ruff-und-mypy.md) | Ruff und mypy für Codequalität | angenommen |
 | [0004](0004-einstellungen-als-json.md) | Einstellungen als JSON im Benutzerverzeichnis | angenommen |
 | [0005](0005-pyinstaller-fuer-windows.md) | PyInstaller für das Windows-Programm | angenommen |
+| [0006](0006-themes-per-stylesheet.md) | Themes per Qt-Stylesheet auf Fusion | angenommen |

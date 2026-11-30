@@ -22,7 +22,7 @@ def test_missing_file_gives_defaults(settings_file: Path) -> None:
 
 def test_save_then_load_returns_same_settings(settings_file: Path) -> None:
     repository = JsonSettingsRepository(settings_file)
-    original = AppSettings(log_level="DEBUG", beamer_display_name="HDMI-1")
+    original = AppSettings(log_level="DEBUG", beamer_display_name="HDMI-1", theme="pergament")
 
     repository.save(original)
 
@@ -67,7 +67,11 @@ def test_saved_file_is_readable_json(settings_file: Path) -> None:
 
     content = json.loads(settings_file.read_text(encoding="utf-8"))
 
-    assert content == {"log_level": "INFO", "beamer_display_name": "Büro-Beamer"}
+    assert content == {
+        "log_level": "INFO",
+        "beamer_display_name": "Büro-Beamer",
+        "theme": "drachenhort",
+    }
 
 
 def test_partial_file_fills_in_defaults(settings_file: Path) -> None:
@@ -99,6 +103,7 @@ def test_unknown_keys_are_ignored_with_warning(
         "[1, 2, 3]",  # JSON, aber kein Objekt
         '{"log_level": "LAUT"}',  # ungültiger Wert
         '{"log_level": 5}',  # falscher Typ
+        '{"theme": "neon"}',  # unbekanntes Theme
     ],
 )
 def test_invalid_file_raises_settings_file_error(settings_file: Path, content: str) -> None:

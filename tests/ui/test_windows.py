@@ -5,15 +5,20 @@
 """
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QGuiApplication, QKeySequence, QPalette
+from PySide6.QtGui import QAction, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import QLabel, QMenu
 from pytestqt.qtbot import QtBot
 
+from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.domain.display import Display
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BACKGROUND_COLOR, BeamerWindow
 from mapcaster.ui.dm_window import PLACEHOLDER_TEXT, DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
+
+
+def _dm_window() -> DmWindow:
+    return DmWindow(THEMES, DEFAULT_THEME_ID)
 
 
 def _quit_action(window: DmWindow) -> QAction:
@@ -26,7 +31,7 @@ def _quit_action(window: DmWindow) -> QAction:
 
 
 def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
-    window = DmWindow()
+    window = _dm_window()
     qtbot.addWidget(window)
     window.show()
 
@@ -37,7 +42,7 @@ def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
 
 
 def test_quit_action_has_ctrl_q_and_closes_window(qtbot: QtBot) -> None:
-    window = DmWindow()
+    window = _dm_window()
     qtbot.addWidget(window)
     window.show()
     action = _quit_action(window)
@@ -52,8 +57,10 @@ def test_beamer_window_is_black_frameless_and_hides_cursor(qtbot: QtBot) -> None
     window = BeamerWindow()
     qtbot.addWidget(window)
 
-    assert window.palette().color(QPalette.ColorRole.Window) == BACKGROUND_COLOR
-    assert window.autoFillBackground()
+    window.resize(40, 30)
+    # Wirklich gemalte Pixel prüfen, nicht nur eine Einstellung.
+    image = window.grab().toImage()
+    assert image.pixelColor(20, 15) == BACKGROUND_COLOR
     assert window.windowFlags() & Qt.WindowType.FramelessWindowHint
     assert window.cursor().shape() == Qt.CursorShape.BlankCursor
 

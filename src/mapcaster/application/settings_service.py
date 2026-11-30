@@ -1,0 +1,72 @@
+"""Anwendungsfall: Einstellungen während des Betriebs ändern und speichern."""
+
+import dataclasses
+import logging
+from typing import Protocol
+
+from mapcaster.application.settings import AppSettings
+from mapcaster.application.themes import Theme, get_theme
+
+logger = logging.getLogger(__name__)
+
+
+class SettingsStore(Protocol):
+    """Alles, was Einstellungen speichern kann.
+
+    Die Anwendungsschicht kennt nur diese Schnittstelle, nicht die
+    JSON-Datei dahinter. :class:`mapcaster.persistence.settings_repository.JsonSettingsRepository`
+    erfüllt sie.
+    """
+
+    def save(self, settings: AppSettings) -> None:
+        """Speichert die Einstellungen."""
+
+
+class SettingsService:
+    """Hält die aktuellen Einstellungen und speichert Änderungen sofort."""
+
+    def __init__(self, settings: AppSettings, store: SettingsStore) -> None:
+        """Startet mit bereits geladenen Einstellungen.
+
+        Args:
+            settings: Die beim Start geladenen Einstellungen.
+            store: Wohin Änderungen gespeichert werden.
+        """
+        self._settings = settings
+        self._store = store
+
+    @property
+    def current(self) -> AppSettings:
+        """Die aktuell gültigen Einstellungen."""
+        return self._settings
+
+    @property
+    def current_theme(self) -> Theme:
+        """Das aktuell gewählte Theme."""
+        return get_theme(self._settings.theme)
+
+    def change_theme(self, theme_id: str) -> Theme:
+        """Wechselt das Theme und speichert die Wahl.
+
+        Kann die Datei nicht geschrieben werden, gilt das Theme trotzdem für
+        diese Sitzung. Der Fehler wird geloggt, beim nächsten Start ist dann
+        wieder das alte Theme aktiv.
+
+        Args:
+            theme_id: Kennung des neuen Themes.
+
+        Returns:
+            Das neue Theme.
+
+        Raises:
+            UnknownThemeError: Wenn es das Theme nicht gibt. Dann ändert sich nichts.
+        """
+        theme = get_theme(theme_id)
+        self._settings = dataclasses.replace(self._settings, theme=theme.theme_id)
+        try:
+            self._store.save(self._settings)
+        except OSError:
+            logger.exception("Theme '%s' konnte nicht gespeichert werden.", theme.theme_id)
+        else:
+            logger.info("Theme gewechselt: %s", theme.theme_id)
+        return theme

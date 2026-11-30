@@ -2,14 +2,15 @@
 
 Hier sehen die Spieler später nur, was der DM freigibt. Im Grundgerüst ist
 es eine schwarze Fläche: Schwarz projiziert der Beamer als "aus", der Tisch
-bleibt also dunkel.
+bleibt also dunkel. Das gilt unabhängig vom gewählten Theme.
 """
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPalette, QScreen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QScreen
+from PySide6.QtWidgets import QStyle, QStyleOption, QWidget
 
 BACKGROUND_COLOR = QColor("black")
+OBJECT_NAME = "beamer"
 
 
 class BeamerWindow(QWidget):
@@ -24,10 +25,25 @@ class BeamerWindow(QWidget):
         # Mauszeiger ausblenden, damit er nicht auf dem Tisch herumfliegt.
         self.setCursor(Qt.CursorShape.BlankCursor)
 
-        palette = self.palette()
-        palette.setColor(QPalette.ColorRole.Window, BACKGROUND_COLOR)
-        self.setPalette(palette)
-        self.setAutoFillBackground(True)
+        # Farbe per eigenem Stylesheet (wie die Themes), damit das Theme der
+        # Anwendung den Hintergrund nicht überschreibt.
+        self.setObjectName(OBJECT_NAME)
+        self.setStyleSheet(
+            f"QWidget#{OBJECT_NAME} {{ background-color: {BACKGROUND_COLOR.name()}; }}"
+        )
+
+    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Name ist von Qt vorgegeben
+        """Malt den Stylesheet-Hintergrund.
+
+        Laut Qt-Stylesheet-Referenz (Abschnitt QWidget) braucht eine
+        QWidget-Unterklasse genau diesen paintEvent, damit das Stylesheet
+        sicher gezeichnet wird.
+        """
+        option = QStyleOption()
+        option.initFrom(self)
+        painter = QPainter(self)
+        self.style().drawPrimitive(QStyle.PrimitiveElement.PE_Widget, option, painter, self)
+        painter.end()
 
     def show_on(self, screen: QScreen, *, fullscreen: bool) -> None:
         """Zeigt das Fenster auf dem angegebenen Bildschirm an.
