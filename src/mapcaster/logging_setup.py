@@ -50,7 +50,7 @@ def configure_logging(level: str, log_file: Path | None) -> None:
 
     if file_error is not None:
         logging.getLogger(__name__).error(
-            "Logdatei %s kann nicht geöffnet werden, logge nur in die Konsole: %s",
+            "Logdatei %s kann nicht geöffnet werden, es wird nur in die Konsole geloggt: %s",
             log_file,
             file_error,
         )

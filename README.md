@@ -102,11 +102,13 @@ src/mapcaster/
 ├── domain/        reine Logik, kein Qt, keine Dateien
 ├── application/   Anwendungsfälle + Einstellungen
 ├── persistence/   Dateizugriff (JSON, Speicherorte)
-├── ui/            Qt-Fenster (PySide6)
+├── ui/            Qt-Fenster, Karte, Themes, Icon (PySide6)
 ├── app.py         Startpunkt: steckt die Schichten zusammen
 └── logging_setup.py
 tests/             gleiche Ordnerstruktur wie src/mapcaster
 docs/              Architektur, Entscheidungen (ADR), Handbuch
+packaging/         Windows-Build (build-windows.ps1) und Programm-Icon
+.github/           CI-Pipeline und Ruleset-Vorlage
 ```
 
 Details: [docs/architecture.md](docs/architecture.md).
