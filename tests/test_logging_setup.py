@@ -88,3 +88,27 @@ def test_unwritable_log_file_falls_back_to_console_and_reports(
     assert not isinstance(handlers[0], RotatingFileHandler)
     # Der Fehler darf nicht verschluckt werden, er muss in der Konsole stehen.
     assert "kann nicht geöffnet werden" in capsys.readouterr().err
+
+
+def test_without_console_logs_only_to_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # So sieht es in der Windows-.exe ohne Konsolenfenster aus: kein stderr.
+    monkeypatch.setattr("sys.stderr", None)
+    log_file = tmp_path / "mapcaster.log"
+
+    configure_logging("INFO", log_file)
+    logging.getLogger("mapcaster.test").info("ohne Konsole")
+    _flush_all()
+
+    handlers = logging.getLogger().handlers
+    assert len(handlers) == 1
+    assert isinstance(handlers[0], RotatingFileHandler)
+    assert "ohne Konsole" in log_file.read_text(encoding="utf-8")
+
+
+def test_without_console_and_without_file_does_not_crash(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.stderr", None)
+
+    configure_logging("INFO", None)
+    logging.getLogger("mapcaster.test").error("geht ins Leere, darf aber nicht abstürzen")
+
+    assert logging.getLogger().handlers == []

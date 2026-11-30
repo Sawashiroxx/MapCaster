@@ -26,5 +26,5 @@ Genutzt wird das Paket `PySide6-Essentials` (enthält QtCore, QtGui, QtWidgets) 
 
 ## Folgen
 
-- Ein Python-Programm braucht für Endnutzer ein Paketierungswerkzeug (z. B. PyInstaller), damit niemand Python installieren muss. Das kommt mit einem eigenen ADR, sobald ausgeliefert wird. Dabei sind die LGPL-Pflichten für die mitgelieferten Qt-Bibliotheken zu prüfen.
+- Ein Python-Programm braucht für Endnutzer ein Paketierungswerkzeug, damit niemand Python installieren muss. Für Windows entschieden in ADR 0005 (PyInstaller).
 - Die Projektanforderungen (Java, Gradle, JUnit, Checkstyle …) gelten sinngemäß mit den Python-Werkzeugen aus ADR 0002 und 0003.

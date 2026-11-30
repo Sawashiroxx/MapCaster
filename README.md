@@ -10,7 +10,17 @@ Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben 
 - **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
 - Alles läuft auf **einem Rechner**, ohne Server, ohne Cloud, ohne Internet.
 
-## Voraussetzungen
+## Windows-Programm (ohne Python)
+
+1. Auf GitHub unter **Actions** den letzten grünen Lauf von **CI** auf `main` öffnen.
+2. Unten bei **Artifacts** `MapCaster-windows` herunterladen (wird 14 Tage aufbewahrt).
+3. ZIP entpacken und im Ordner `MapCaster.exe` starten. Der Ordner `_internal` muss daneben liegen bleiben.
+
+Selbst bauen (Windows, mit uv): `pwsh packaging/build-windows.ps1` → `dist/MapCaster/MapCaster.exe`.
+
+Hinweis: Das Programm ist nicht signiert. Windows kann beim ersten Start warnen ("Der Computer wurde durch Windows geschützt" → "Weitere Informationen" → "Trotzdem ausführen").
+
+## Voraussetzungen (Entwicklung)
 
 | Was | Version | Wofür |
 |---|---|---|
@@ -79,7 +89,7 @@ Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten und schreibt
 | `uv run ruff check .` | Linting |
 | `uv run mypy` | statische Typprüfung (strikt) |
 
-Alles davon läuft auch in der CI (GitHub Actions) bei jedem Push und Pull Request, auf Linux und Windows mit Python 3.14 und 3.15. Wie gearbeitet wird (Branches, Commits, Definition of Done), steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Alles davon läuft auch in der CI (GitHub Actions) bei jedem Push und Pull Request, auf Linux und Windows mit Python 3.14 und 3.15. Danach baut die CI das Windows-Programm. Wie gearbeitet wird (Branches, Commits, Definition of Done), steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projektstruktur
 

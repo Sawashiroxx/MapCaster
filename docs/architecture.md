@@ -73,6 +73,7 @@ Die Qt-Doku weist außerdem darauf hin, dass Vollbild unter X11 vom Fenstermanag
 | Formatierung + Linting | Ruff |
 | Typprüfung | mypy (strict) |
 | CI | GitHub Actions |
+| Windows-Programm | PyInstaller (`packaging/build-windows.ps1`) |
 
 Die Schichtenregeln und das `print()`-Verbot prüft `tests/test_architecture.py` automatisch.
 

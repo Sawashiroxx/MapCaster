@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Windows-Programm: `packaging/build-windows.ps1` baut `MapCaster.exe` mit PyInstaller. Die CI baut es nach grünen Tests, startet es zur Probe und stellt es als Artefakt `MapCaster-windows` bereit.
+- Ohne Konsole (die .exe) wird nur in die Logdatei geloggt.
+
 - Projekt-Grundgerüst mit Python 3.14+, PySide6 und uv (Abhängigkeiten fest in `uv.lock`).
 - Schichtenaufbau `domain` / `application` / `persistence` / `ui`.
 - DM-Fenster mit Menü "Datei → Beenden" (`Strg+Q`).

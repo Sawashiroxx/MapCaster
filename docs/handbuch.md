@@ -6,10 +6,16 @@
 
 Du stellst einen Beamer so auf, dass er von oben auf euren Spieltisch leuchtet. MapCaster zeigt dort die Battlemap. Du als Spielleiter steuerst alles am Laptop, die Spieler sehen auf dem Tisch nur das, was du freigibst.
 
+## Installieren (Windows)
+
+1. Den Ordner `MapCaster` irgendwohin kopieren, z. B. auf den Desktop.
+2. Darin `MapCaster.exe` doppelklicken. Python brauchst du nicht.
+3. Warnt Windows beim ersten Start: "Weitere Informationen" → "Trotzdem ausführen".
+
 ## Aufbau am Tisch
 
 1. Beamer an den Laptop anschließen (z. B. per HDMI).
-2. In den Bildschirmeinstellungen deines Computers **"Erweitern"** wählen, nicht "Duplizieren". Der Beamer muss ein eigener, zweiter Bildschirm sein.
+2. In den Bildschirmeinstellungen deines Computers **"Erweitern"** wählen, nicht "Duplizieren" (unter Windows: `Windows-Taste + P`). Der Beamer muss ein eigener, zweiter Bildschirm sein.
 3. MapCaster starten.
 
 ## Was du nach dem Start siehst

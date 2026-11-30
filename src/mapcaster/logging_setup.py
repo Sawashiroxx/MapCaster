@@ -2,10 +2,11 @@
 
 Alle Module holen sich ihren Logger mit ``logging.getLogger(__name__)``.
 Diese Datei legt nur einmal beim Start fest, *wohin* geloggt wird:
-in die Konsole und in eine rotierende Logdatei.
+in die Konsole (falls vorhanden) und in eine rotierende Logdatei.
 """
 
 import logging
+import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -23,7 +24,10 @@ def configure_logging(level: str, log_file: Path | None) -> None:
         level: Log-Stufe, z. B. ``"INFO"``.
         log_file: Pfad der Logdatei oder ``None`` für nur Konsole.
     """
-    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    handlers: list[logging.Handler] = []
+    # Ohne Konsole (z. B. als .exe ohne Konsolenfenster) gibt es kein stderr.
+    if sys.stderr is not None:
+        handlers.append(logging.StreamHandler())
     file_error: OSError | None = None
 
     if log_file is not None:
