@@ -1,0 +1,77 @@
+"""Integrationstests: Einstellungen wirklich auf die Platte schreiben und lesen."""
+
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from mapcaster.application.settings import AppSettings
+from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
+
+
+@pytest.fixture
+def settings_file(tmp_path: Path) -> Path:
+    # Unterordner, damit auch das Anlegen fehlender Ordner geprüft wird.
+    return tmp_path / "config" / "settings.json"
+
+
+def test_missing_file_gives_defaults(settings_file: Path) -> None:
+    assert JsonSettingsRepository(settings_file).load() == AppSettings()
+
+
+def test_save_then_load_returns_same_settings(settings_file: Path) -> None:
+    repository = JsonSettingsRepository(settings_file)
+    original = AppSettings(log_level="DEBUG", beamer_display_name="HDMI-1")
+
+    repository.save(original)
+
+    assert repository.load() == original
+    assert repository.file_path == settings_file
+
+
+def test_saved_file_is_readable_json(settings_file: Path) -> None:
+    JsonSettingsRepository(settings_file).save(AppSettings(beamer_display_name="Büro-Beamer"))
+
+    content = json.loads(settings_file.read_text(encoding="utf-8"))
+
+    assert content == {"log_level": "INFO", "beamer_display_name": "Büro-Beamer"}
+
+
+def test_partial_file_fills_in_defaults(settings_file: Path) -> None:
+    settings_file.parent.mkdir(parents=True)
+    settings_file.write_text('{"log_level": "WARNING"}', encoding="utf-8")
+
+    settings = JsonSettingsRepository(settings_file).load()
+
+    assert settings == AppSettings(log_level="WARNING")
+
+
+def test_unknown_keys_are_ignored_with_warning(
+    settings_file: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    settings_file.parent.mkdir(parents=True)
+    settings_file.write_text('{"log_level": "INFO", "farbe": "rot"}', encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING):
+        settings = JsonSettingsRepository(settings_file).load()
+
+    assert settings == AppSettings()
+    assert "farbe" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{kaputt",  # kein gültiges JSON
+        "[1, 2, 3]",  # JSON, aber kein Objekt
+        '{"log_level": "LAUT"}',  # ungültiger Wert
+        '{"log_level": 5}',  # falscher Typ
+    ],
+)
+def test_invalid_file_raises_settings_file_error(settings_file: Path, content: str) -> None:
+    settings_file.parent.mkdir(parents=True)
+    settings_file.write_text(content, encoding="utf-8")
+
+    with pytest.raises(SettingsFileError):
+        JsonSettingsRepository(settings_file).load()
