@@ -111,3 +111,34 @@ def _theme_actions(window: DmWindow) -> list[QAction]:
     # Nur die Theme-Einträge (es gibt weitere Gruppen, z. B. die Nebel-Werkzeuge).
     ids = {theme.theme_id for theme in THEMES}
     return [a for a in window.findChildren(QAction) if a.data() in ids]
+
+
+@pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.theme_id)
+def test_spin_boxes_use_theme_colors(qtbot: QtBot, qapp: QApplication, theme: Theme) -> None:
+    apply_theme(qapp, theme)
+    window = DmWindow(THEMES, theme.theme_id)
+    qtbot.addWidget(window)
+    # Im echten, angezeigten Fenster prüfen: Die Leiste bestimmt die Größe.
+    with qtbot.waitExposed(window):
+        window.show()
+    box = window.grid_toolbar.cell_size
+
+    # Das Textfeld muss fast die ganze Breite haben, sonst ist die Zahl unsichtbar.
+    assert box.lineEdit().width() > box.width() * 0.8
+    image = box.grab().toImage()
+    pixels = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
+
+    # Hintergrund in Theme-Farbe (nicht das helle Standardweiß) ...
+    background = QColor(theme.background)
+    assert sum(1 for p in pixels if p == background) > len(pixels) / 2
+    # ... und die Zahl ist in Textfarbe gezeichnet. Schrift wird geglättet,
+    # deshalb genügt ein Pixel nahe an der Textfarbe.
+    text = QColor(theme.text)
+    assert min(_distance(p, text) for p in pixels) <= TEXT_TOLERANCE
+
+
+TEXT_TOLERANCE = 12
+
+
+def _distance(a: QColor, b: QColor) -> int:
+    return abs(a.red() - b.red()) + abs(a.green() - b.green()) + abs(a.blue() - b.blue())

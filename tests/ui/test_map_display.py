@@ -101,8 +101,8 @@ def test_beamer_shows_map_and_keeps_black_border(qtbot: QtBot) -> None:
     qtbot.addWidget(window)
     window.resize(400, 400)
     window.show_map(_pixmap(200, 100))
-    window.show()
-    qtbot.waitExposed(window)
+    with qtbot.waitExposed(window):
+        window.show()
 
     image = window.grab().toImage()
     assert image.pixelColor(200, 200) == MAP_COLOR

@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
+    QInputDialog,
     QLabel,
     QMainWindow,
     QMessageBox,
@@ -29,6 +30,7 @@ from mapcaster.application.fog_tools import (
 )
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
+from mapcaster.ui.grid_toolbar import GridToolbar
 from mapcaster.ui.map_view import MapView
 
 PLACEHOLDER_TEXT = "Noch keine Karte geladen."
@@ -44,6 +46,13 @@ FOG_TOOLS: tuple[tuple[FogTool, str, str, str], ...] = (
 # [ und ] ändern den Pinsel um diesen Faktor.
 BRUSH_STEP = 1.25
 OPEN_MAP_SHORTCUT = "Ctrl+O"
+CALIBRATION_QUESTION = (
+    "Auf dem Tisch ist jetzt eine weiße Linie zu sehen.\n"
+    "Miss sie mit einem Lineal von Ende zu Ende\n"
+    "und trag die Länge in Zentimetern ein:"
+)
+CALIBRATION_DEFAULT_CM = 30.0
+CALIBRATION_MAX_CM = 1000.0
 MAP_FILE_FILTER = "Kartenbilder ({})".format(
     " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
 )
@@ -112,6 +121,10 @@ class DmWindow(QMainWindow):
         self._create_view_menu(themes)
         self._create_help_menu(check_for_updates=check_for_updates)
         self._create_fog_toolbar()
+        # Raster in eine eigene Zeile, sonst wird die Leiste zu breit.
+        self.addToolBarBreak()
+        self.grid_toolbar = GridToolbar(self)
+        self.addToolBar(self.grid_toolbar)
         self.set_current_theme(current_theme_id)
 
     def show_map(self, pixmap: QPixmap) -> None:
@@ -194,6 +207,23 @@ class DmWindow(QMainWindow):
     def _confirm_hide_all(self) -> None:
         if self.ask_yes_no("Alles verdecken", "Die ganze Karte wieder verdecken?"):
             self.hide_all_requested.emit()
+
+    def ask_calibration_cm(self) -> float | None:
+        """Fragt die gemessene Länge der Kalibrierlinie ab.
+
+        Returns:
+            Länge in Zentimetern oder ``None``, wenn abgebrochen wurde.
+        """
+        value, accepted = QInputDialog.getDouble(
+            self,
+            "Beamer kalibrieren",
+            CALIBRATION_QUESTION,
+            CALIBRATION_DEFAULT_CM,
+            0.1,
+            CALIBRATION_MAX_CM,
+            1,
+        )
+        return value if accepted else None
 
     def show_error(self, message: str) -> None:
         """Zeigt dem Nutzer eine Fehlermeldung.

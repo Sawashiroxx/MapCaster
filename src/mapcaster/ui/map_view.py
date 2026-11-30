@@ -1,36 +1,63 @@
 """Zeichenfläche für die Karte, genutzt im DM-Fenster und im Beamer-Fenster.
 
-Zeigt das Kartenbild seitenverhältnistreu und mittig, darüber den Nebel:
+Gezeichnet wird von unten nach oben: Kartenbild, Raster, Nebel.
 
 * Beamer: Nebel deckt komplett (schwarz), Spieler sehen nur Aufgedecktes.
-* DM: Nebel halbdurchsichtig, damit der DM die ganze Karte sieht. Hier kann
-  außerdem mit der Maus gemalt (Pinsel) oder ein Rechteck aufgezogen werden.
+  Mit Kalibrierung zeigt er im echten Maßstab einen Ausschnitt der Karte.
+* DM: immer die ganze Karte, Nebel halbdurchsichtig. Hier wird mit der
+  linken Maustaste Nebel bearbeitet; mit der rechten wird der
+  Beamer-Ausschnitt verschoben, der als Rahmen eingezeichnet ist.
+
+Wie die Karte im Fenster liegt, steckt in einer
+:class:`~mapcaster.domain.view_transform.ViewTransform`. Der Painter bekommt
+sie als Transformation, deshalb wird alles in Kartenpixeln gezeichnet.
 """
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QImage, QMouseEvent, QPainter, QPaintEvent, QPen, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QImage,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QPixmap,
+    QResizeEvent,
+    QTransform,
+)
 from PySide6.QtWidgets import QWidget
 
-from mapcaster.domain.battle_map import Rect, fit_into, view_to_map
+from mapcaster.domain.battle_map import Rect
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.view_transform import ViewTransform
 
 BEAMER_FOG_OPACITY = 1.0
 DM_FOG_OPACITY = 0.6
 PREVIEW_COLOR = QColor("#d4a24c")
+GRID_COLOR = QColor(15, 15, 15, 170)
+# Auf dem Tisch ist eine 1-Pixel-Linie kaum zu sehen.
+GRID_WIDTH_BEAMER = 2
+GRID_WIDTH_DM = 1
+VIEWPORT_COLOR = QColor("#4cc3d4")
 
 
 class MapView(QWidget):
-    """Kartenbild mit Nebel.
+    """Kartenbild mit Raster und Nebel.
 
     Signals:
         brush_point: Pinsel an Kartenpunkt (x, y) anwenden.
         rect_finished: Rechteck mit den Kartenecken (x0, y0, x1, y1) anwenden.
+        pan_dragged: Mit der rechten Maustaste um (dx, dy) Kartenpixel gezogen.
+        resized: Die Größe hat sich geändert (der sichtbare Ausschnitt also auch).
     """
 
     brush_point = Signal(float, float)
     rect_finished = Signal(float, float, float, float)
+    pan_dragged = Signal(float, float)
+    resized = Signal()
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
-        """Startet ohne Bild.
+        """Startet ohne Bild, eingepasst und ohne Raster.
 
         Args:
             parent: Übergeordnetes Widget.
@@ -44,10 +71,16 @@ class MapView(QWidget):
         self._map_size: tuple[int, int] = (0, 0)
         self._interactive = interactive
         self._fog_opacity = DM_FOG_OPACITY if interactive else BEAMER_FOG_OPACITY
+        self._grid_width = GRID_WIDTH_DM if interactive else GRID_WIDTH_BEAMER
+        self._grid: GridSpec | None = None
+        self._fixed_scale: float | None = None
+        self._center: tuple[float, float] = (0.0, 0.0)
+        self._viewport: Rect | None = None
         self._brush_mode = True
         self._brush_radius = 0.0
         self._mouse: QPointF | None = None
         self._drag_start: QPointF | None = None
+        self._pan_last: QPointF | None = None
         self.setMouseTracking(interactive)
 
     @property
@@ -82,6 +115,32 @@ class MapView(QWidget):
         self._fog_cell_size = cell_size
         self.update()
 
+    def set_grid(self, grid: GridSpec | None) -> None:
+        """Raster einblenden (``GridSpec``) oder ausblenden (``None``)."""
+        self._grid = grid
+        self.update()
+
+    def set_fixed_scale(self, scale: float | None, center: tuple[float, float]) -> None:
+        """Fester Maßstab um einen Kartenpunkt oder ``None`` für "ganze Karte einpassen".
+
+        Args:
+            scale: Fensterpixel pro Kartenpixel oder ``None``.
+            center: Kartenpunkt in der Fenstermitte (nur mit festem Maßstab).
+        """
+        self._fixed_scale = scale
+        self._center = center
+        self.update()
+
+    def set_viewport_outline(self, area: Rect | None) -> None:
+        """Rahmen für den Beamer-Ausschnitt (in Kartenpixeln) oder ``None`` für keinen."""
+        self._viewport = area
+        self.update()
+
+    @property
+    def viewport_outline(self) -> Rect | None:
+        """Der eingezeichnete Beamer-Ausschnitt (Kartenpixel) oder ``None``."""
+        return self._viewport
+
     def set_brush_mode(self, *, brush: bool) -> None:
         """Pinsel (``True``) oder Rechteck (``False``) für die Maus."""
         self._brush_mode = brush
@@ -93,34 +152,58 @@ class MapView(QWidget):
         self._brush_radius = radius
         self.update()
 
-    def map_rect(self) -> Rect | None:
-        """Wo die Karte gerade im Widget liegt (in Widget-Pixeln).
+    def view_transform(self) -> ViewTransform | None:
+        """Wie die Karte gerade im Widget liegt.
 
         Returns:
-            Das Zielrechteck oder ``None`` ohne Bild bzw. ohne Fläche.
+            Die Abbildung oder ``None`` ohne Bild bzw. ohne Fläche.
         """
         if self._pixmap is None or self.width() <= 0 or self.height() <= 0:
             return None
-        return fit_into(
-            self._pixmap.width(),
-            self._pixmap.height(),
-            Rect(0, 0, self.width(), self.height()),
-        )
+        area = Rect(0, 0, self.width(), self.height())
+        if self._fixed_scale is not None:
+            return ViewTransform.centered(self._fixed_scale, *self._center, area)
+        return ViewTransform.fit(*self._map_size, area)
+
+    def map_rect(self) -> Rect | None:
+        """Wo die ganze Karte gerade im Widget liegt (in Widget-Pixeln)."""
+        transform = self.view_transform()
+        if transform is None:
+            return None
+        return transform.map_rect_to_view(Rect(0, 0, *self._map_size))
+
+    def visible_map_area(self) -> Rect | None:
+        """Welcher Teil der Karte (in Kartenpixeln) gerade im Widget zu sehen ist."""
+        transform = self.view_transform()
+        if transform is None:
+            return None
+        return transform.visible_map_area(Rect(0, 0, self.width(), self.height()))
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Name von Qt
+        """Meldet die neue Größe weiter."""
+        super().resizeEvent(event)
+        self.resized.emit()
 
     # --- Maus (nur DM) -----------------------------------------------------
 
     def _to_map(self, point: QPointF) -> tuple[float, float] | None:
-        target = self.map_rect()
-        if target is None:
+        transform = self.view_transform()
+        if transform is None:
             return None
-        return view_to_map(point.x(), point.y(), target, *self._map_size)
+        return transform.to_map(point.x(), point.y())
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Name von Qt
-        """Startet einen Pinselstrich oder ein Rechteck."""
-        if not self._interactive or event.button() != Qt.MouseButton.LeftButton:
+        """Links: Pinselstrich oder Rechteck beginnen. Rechts: Ausschnitt verschieben."""
+        if not self._interactive:
             super().mousePressEvent(event)
             return
         position = event.position()
+        if event.button() == Qt.MouseButton.RightButton:
+            self._pan_last = position
+            return
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mousePressEvent(event)
+            return
         if self._brush_mode:
             self._emit_brush(position)
         else:
@@ -129,17 +212,23 @@ class MapView(QWidget):
         self.update()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Name von Qt
-        """Malt weiter (Pinsel) bzw. zieht das Rechteck auf; zeigt die Vorschau."""
+        """Malt weiter, zieht das Rechteck auf oder verschiebt den Ausschnitt."""
         if not self._interactive:
             super().mouseMoveEvent(event)
             return
-        self._mouse = event.position()
+        position = event.position()
+        if self._pan_last is not None and event.buttons() & Qt.MouseButton.RightButton:
+            self._emit_pan(position)
+        self._mouse = position
         if self._brush_mode and event.buttons() & Qt.MouseButton.LeftButton:
-            self._emit_brush(self._mouse)
+            self._emit_brush(position)
         self.update()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Name von Qt
-        """Schließt ein aufgezogenes Rechteck ab."""
+        """Beendet das Verschieben bzw. schließt ein aufgezogenes Rechteck ab."""
+        if self._interactive and event.button() == Qt.MouseButton.RightButton:
+            self._pan_last = None
+            return
         if (
             not self._interactive
             or event.button() != Qt.MouseButton.LeftButton
@@ -165,42 +254,75 @@ class MapView(QWidget):
         if mapped is not None:
             self.brush_point.emit(mapped[0], mapped[1])
 
+    def _emit_pan(self, point: QPointF) -> None:
+        transform = self.view_transform()
+        last = self._pan_last
+        self._pan_last = point
+        if transform is None or last is None:
+            return
+        self.pan_dragged.emit(
+            (point.x() - last.x()) / transform.scale,
+            (point.y() - last.y()) / transform.scale,
+        )
+
     # --- Zeichnen ------------------------------------------------------------
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Name von Qt
-        """Zeichnet Karte, Nebel und (im DM-Fenster) die Werkzeug-Vorschau."""
-        target = self.map_rect()
-        if target is None or self._pixmap is None:
+        """Zeichnet Karte, Raster, Nebel und (im DM-Fenster) Ausschnitt und Vorschau."""
+        transform = self.view_transform()
+        if transform is None or self._pixmap is None:
             return
         painter = QPainter(self)
         # Glatte Skalierung: Karte wird nicht pixelig, Nebelkanten werden weich.
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, on=True)
-        target_rect = QRectF(target.x, target.y, target.width, target.height)
-        painter.drawPixmap(target_rect, self._pixmap, QRectF(self._pixmap.rect()))
-
+        painter.setTransform(
+            QTransform(
+                transform.scale, 0, 0, transform.scale, transform.offset_x, transform.offset_y
+            )
+        )
+        map_width, map_height = self._map_size
+        painter.drawPixmap(QPointF(0, 0), self._pixmap)
+        if self._grid is not None:
+            self._paint_grid(painter, self._grid)
         if self._fog is not None:
             painter.setOpacity(self._fog_opacity)
             # Die letzte Zellreihe/-spalte kann über die Karte hinausragen
             # (aufgerundet). Deshalb genau den Teil nehmen, der die Karte abdeckt.
-            source = QRectF(
-                0,
-                0,
-                self._map_size[0] / self._fog_cell_size,
-                self._map_size[1] / self._fog_cell_size,
-            )
-            painter.drawImage(target_rect, self._fog, source)
+            source = QRectF(0, 0, map_width / self._fog_cell_size, map_height / self._fog_cell_size)
+            painter.drawImage(QRectF(0, 0, map_width, map_height), self._fog, source)
             painter.setOpacity(1.0)
+        painter.resetTransform()
 
         if self._interactive:
-            self._paint_preview(painter, target)
+            self._paint_viewport(painter, transform)
+            self._paint_preview(painter, transform)
         painter.end()
 
-    def _paint_preview(self, painter: QPainter, target: Rect) -> None:
+    def _paint_grid(self, painter: QPainter, grid: GridSpec) -> None:
+        map_width, map_height = self._map_size
+        pen = QPen(GRID_COLOR, self._grid_width)
+        # Kosmetischer Stift: Linienbreite in Fensterpixeln, egal wie stark skaliert wird.
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        for x in grid.vertical_lines(map_width):
+            painter.drawLine(QPointF(x, 0), QPointF(x, map_height))
+        for y in grid.horizontal_lines(map_height):
+            painter.drawLine(QPointF(0, y), QPointF(map_width, y))
+
+    def _paint_viewport(self, painter: QPainter, transform: ViewTransform) -> None:
+        if self._viewport is None:
+            return
+        area = transform.map_rect_to_view(self._viewport)
+        painter.setPen(QPen(VIEWPORT_COLOR, 2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(QRectF(area.x, area.y, area.width, area.height))
+
+    def _paint_preview(self, painter: QPainter, transform: ViewTransform) -> None:
         pen = QPen(PREVIEW_COLOR, 2, Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         if self._drag_start is not None and self._mouse is not None:
             painter.drawRect(QRectF(self._drag_start, self._mouse).normalized())
-        elif self._brush_mode and self._mouse is not None and self._map_size[0] > 0:
-            radius = self._brush_radius * target.width / self._map_size[0]
+        elif self._brush_mode and self._mouse is not None:
+            radius = self._brush_radius * transform.scale
             painter.drawEllipse(self._mouse, radius, radius)
