@@ -54,12 +54,12 @@ def test_dm_window_paints_theme_background(qtbot: QtBot, qapp: QApplication) -> 
     apply_theme(qapp, theme)
     window = DmWindow(THEMES, theme.theme_id)
     qtbot.addWidget(window)
-    window.resize(300, 200)
+    window.resize(800, 500)
 
     image = window.grab().toImage()
 
-    # Mitte des Fensters (unter dem Menü, neben dem Text) hat die Theme-Farbe.
-    assert image.pixelColor(20, 150) == QColor(theme.background)
+    # Kartenbereich rechts der Seitenleiste (unter dem Hinweistext) hat die Theme-Farbe.
+    assert image.pixelColor(700, 450) == QColor(theme.background)
 
 
 @pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.theme_id)
@@ -121,7 +121,7 @@ def test_spin_boxes_use_theme_colors(qtbot: QtBot, qapp: QApplication, theme: Th
     # Im echten, angezeigten Fenster prüfen: Die Leiste bestimmt die Größe.
     with qtbot.waitExposed(window):
         window.show()
-    box = window.grid_toolbar.cell_size
+    box = window.grid_panel.cell_size
 
     # Das Textfeld muss fast die ganze Breite haben, sonst ist die Zahl unsichtbar.
     assert box.lineEdit().width() > box.width() * 0.8
@@ -142,3 +142,17 @@ TEXT_TOLERANCE = 12
 
 def _distance(a: QColor, b: QColor) -> int:
     return abs(a.red() - b.red()) + abs(a.green() - b.green()) + abs(a.blue() - b.blue())
+
+
+@pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.theme_id)
+def test_sidebar_cards_use_surface_color(qtbot: QtBot, qapp: QApplication, theme: Theme) -> None:
+    apply_theme(qapp, theme)
+    window = DmWindow(THEMES, theme.theme_id)
+    qtbot.addWidget(window)
+    with qtbot.waitExposed(window):
+        window.show()
+
+    for card in (window.fog_panel, window.grid_panel):
+        image = card.grab().toImage()
+        # Ecke innen neben der Überschrift: dort ist nur die Fläche zu sehen.
+        assert image.pixelColor(image.width() - 8, 6) == QColor(theme.surface)

@@ -41,7 +41,7 @@ Lässt sich eine Datei nicht öffnen, zeigt MapCaster eine Meldung. Die bisherig
 
 Eine neu geöffnete Karte ist für die Spieler **komplett verdeckt**, der Tisch bleibt dunkel. Du siehst die Karte am Laptop leicht abgedunkelt und weißt so immer, was die Spieler noch nicht sehen.
 
-Oben im MapCaster-Fenster ist die Leiste **Nebel**:
+Links im MapCaster-Fenster ist die Seitenleiste. Ganz oben liegt die Fläche **Nebel**:
 
 | Werkzeug | Taste | So geht's |
 |---|---|---|
@@ -56,7 +56,7 @@ Oben im MapCaster-Fenster ist die Leiste **Nebel**:
 
 ## Raster und echte 1-Zoll-Felder
 
-Damit eine Miniatur genau auf ein Feld passt, muss ein Feld auf dem Tisch 2,54 cm (1 Zoll) groß sein. Dafür gibt es die zweite Leiste **Raster**.
+Damit eine Miniatur genau auf ein Feld passt, muss ein Feld auf dem Tisch 2,54 cm (1 Zoll) groß sein. Dafür gibt es darunter die Fläche **Raster**. Unter den Knöpfen steht, ob und wie der Beamer kalibriert ist.
 
 ### 1. Beamer kalibrieren (einmal pro Aufbau)
 
@@ -69,8 +69,8 @@ MapCaster merkt sich das. Neu kalibrieren musst du nur, wenn sich etwas am Aufba
 
 ### 2. Raster der Karte einstellen
 
-1. **Raster** anklicken (Taste `G`). Über der Karte erscheinen Linien.
-2. Bei **Feld** eintragen, wie viele Pixel ein Feld auf dem Kartenbild hat. Das steht oft beim Download der Karte dabei (z. B. 70 px oder 140 px). Sonst so lange ändern, bis die Linien auf den Feldern der Karte liegen.
+1. **Raster anzeigen** anklicken (Taste `G`). Über der Karte erscheinen Linien.
+2. Bei **Feldgröße** eintragen, wie viele Pixel ein Feld auf dem Kartenbild hat. Das steht oft beim Download der Karte dabei (z. B. 70 px oder 140 px). Sonst so lange ändern, bis die Linien auf den Feldern der Karte liegen.
 3. Bei **Versatz x** und **y** das Raster verschieben, bis es genau auf den Linien der Karte sitzt.
 
 In die Felder tippen und mit Enter bestätigen. Danach wirken die Tasten `1` bis `4` wieder für den Nebel.

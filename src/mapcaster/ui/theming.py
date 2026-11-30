@@ -65,17 +65,31 @@ QMenu::item:selected {{
     background-color: {theme.selection};
     color: {theme.selection_text};
 }}
-QToolBar {{
+QFrame#card {{
     background-color: {theme.surface};
-    border: none;
-    border-bottom: 1px solid {theme.accent};
-    padding: 3px;
-    spacing: 4px;
+    border: 1px solid {theme.muted_text};
+    border-radius: 12px;
 }}
-QToolBar::separator {{
-    background: {theme.accent};
-    width: 1px;
-    margin: 4px 6px;
+QLabel#cardTitle {{
+    color: {theme.accent};
+    font-weight: bold;
+}}
+QLabel#cardValue, QLabel#cardHint {{
+    color: {theme.muted_text};
+}}
+QToolButton#cardButton {{
+    background-color: {theme.background};
+    border: 1px solid {theme.muted_text};
+    border-radius: 8px;
+    padding: 7px 8px;
+}}
+QToolButton#cardButton:hover {{
+    border-color: {theme.accent};
+}}
+QToolButton#cardButton:checked {{
+    background-color: {theme.selection};
+    border-color: {theme.selection};
+    color: {theme.selection_text};
 }}
 QToolButton {{
     color: {theme.text};
