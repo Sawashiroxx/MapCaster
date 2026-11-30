@@ -12,6 +12,7 @@ def test_defaults() -> None:
 
     assert settings.log_level == "INFO"
     assert settings.beamer_display_name is None
+    assert settings.theme == "drachenhort"
 
 
 @pytest.mark.parametrize("level", ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
@@ -52,8 +53,18 @@ def test_blank_display_name_is_rejected(name: str) -> None:
 
 @pytest.mark.parametrize(
     "values",
-    [{"log_level": 10}, {"beamer_display_name": 1}],
+    [{"log_level": 10}, {"beamer_display_name": 1}, {"theme": None}],
 )
 def test_wrong_types_are_rejected(values: dict[str, Any]) -> None:
     with pytest.raises(TypeError):
         AppSettings(**values)
+
+
+def test_unknown_theme_is_rejected() -> None:
+    with pytest.raises(ValueError, match="Unbekanntes Theme"):
+        AppSettings(theme="neon")
+
+
+@pytest.mark.parametrize("theme_id", ["drachenhort", "mitternacht", "pergament"])
+def test_all_themes_are_accepted(theme_id: str) -> None:
+    assert AppSettings(theme=theme_id).theme == theme_id
