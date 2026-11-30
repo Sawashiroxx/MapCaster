@@ -5,6 +5,7 @@ import threading
 from pathlib import Path
 
 import pytest
+import shiboken6
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMessageBox
 from pytestqt.qtbot import QtBot
@@ -277,3 +278,28 @@ def test_about_shows_version_and_license(qtbot: QtBot, monkeypatch: pytest.Monke
 
     assert f"MapCaster {__version__}" in shown[0]
     assert "PolyForm Noncommercial" in shown[0]
+
+
+@pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+def test_closing_mapcaster_during_check_does_not_crash_thread(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    feed = Feed(None)
+    feed.gate = threading.Event()
+    window = DmWindow(THEMES, DEFAULT_THEME_ID)
+    recorder = Recorder(tmp_path)
+    recorder.attach(window, monkeypatch)
+    controller = UpdateController(window, feed, "0.1.0", recorder.quit, recorder.steps())
+    errors: list[BaseException] = []
+    monkeypatch.setattr(threading, "excepthook", lambda args: errors.append(args.exc_value))
+
+    controller.check(manual=True)
+    # MapCaster wird geschlossen, während die Prüfung noch läuft.
+    shiboken6.delete(window)
+    feed.gate.set()
+    for thread in threading.enumerate():
+        if thread is not threading.current_thread() and thread.daemon:
+            thread.join(timeout=5)
+
+    assert errors == []
+    assert recorder.infos == []

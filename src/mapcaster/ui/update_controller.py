@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, QUrl, Signal
+from PySide6.QtCore import QObject, Qt, QUrl, Signal, SignalInstance
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QProgressDialog
 
@@ -110,16 +110,27 @@ class UpdateController(QObject):
         self._busy = True
         threading.Thread(target=self._check_worker, args=(manual,), daemon=True).start()
 
+    def _emit(self, signal: SignalInstance, *args: object) -> None:
+        """Sendet ein Signal aus dem Hintergrund-Thread.
+
+        Wurde MapCaster inzwischen geschlossen, gibt es den Empfänger nicht
+        mehr. Dann ist das Ergebnis egal: kurz loggen, Thread endet normal.
+        """
+        try:
+            signal.emit(*args)
+        except RuntimeError:
+            logger.info("Update-Ergebnis verworfen, MapCaster wurde schon geschlossen.")
+
     def _check_worker(self, manual: bool) -> None:
         try:
             release = find_update(self._feed, self._current)
         except UpdateError as error:
-            self._failed.emit(str(error), manual)
+            self._emit(self._failed, str(error), manual)
             return
         if release is None:
-            self._up_to_date.emit(manual)
+            self._emit(self._up_to_date, manual)
         else:
-            self._found.emit(release, manual)
+            self._emit(self._found, release, manual)
 
     def _finish(self) -> None:
         self._busy = False
@@ -184,12 +195,12 @@ class UpdateController(QObject):
                 work_dir / "update.zip",
                 release.download_size,
                 release.sha256,
-                self._progress.emit,
+                lambda done, total: self._emit(self._progress, done, total),
             )
         except UpdateError as error:
-            self._download_failed.emit(str(error))
+            self._emit(self._download_failed, str(error))
             return
-        self._downloaded.emit((zip_path, work_dir), target)
+        self._emit(self._downloaded, (zip_path, work_dir), target)
 
     def _on_progress(self, done: int, total: int) -> None:
         if self._progress_dialog is not None and total > 0:

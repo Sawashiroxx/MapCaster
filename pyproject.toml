@@ -87,6 +87,8 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 qt_api = "pyside6"
+# Abstürze in Hintergrund-Threads sind Fehler, keine bloßen Warnungen.
+filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
 
 [tool.coverage.run]
 branch = true
