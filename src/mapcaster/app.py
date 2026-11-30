@@ -12,6 +12,8 @@ from PySide6.QtWidgets import QApplication
 from mapcaster import __version__
 from mapcaster.application.beamer_setup import plan_beamer_placement
 from mapcaster.application.settings import AppSettings
+from mapcaster.application.settings_service import SettingsService
+from mapcaster.application.themes import THEMES
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
@@ -19,6 +21,7 @@ from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_displays import current_displays, find_screen
+from mapcaster.ui.theming import apply_theme, init_style
 
 logger = logging.getLogger(__name__)
 
@@ -42,19 +45,28 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return AppSettings()
 
 
-def start_ui(app: QApplication, settings: AppSettings) -> tuple[DmWindow, BeamerWindow]:
-    """Erzeugt beide Fenster, verbindet sie und zeigt sie an.
+def start_ui(app: QApplication, service: SettingsService) -> tuple[DmWindow, BeamerWindow]:
+    """Wendet das Theme an, erzeugt beide Fenster, verbindet sie und zeigt sie an.
 
     Args:
         app: Die laufende Qt-Anwendung.
-        settings: Aktuelle Benutzereinstellungen.
+        service: Hält die aktuellen Einstellungen und speichert Änderungen.
 
     Returns:
         DM-Fenster und Beamer-Fenster. Der Aufrufer muss die Referenzen
         halten, solange die Fenster offen sein sollen.
     """
-    dm_window = DmWindow()
+    settings = service.current
+    apply_theme(app, service.current_theme)
+
+    dm_window = DmWindow(THEMES, settings.theme)
     beamer_window = BeamerWindow()
+
+    def on_theme_selected(theme_id: str) -> None:
+        # Erst speichern (Service), dann anzeigen (UI).
+        apply_theme(app, service.change_theme(theme_id))
+
+    dm_window.theme_selected.connect(on_theme_selected)
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)
     dm_window.closed.connect(app.quit)
@@ -82,7 +94,8 @@ def main() -> int:
     # Einstellungen schon in der Logdatei landen.
     configure_logging(AppSettings().log_level, paths.log_file)
 
-    settings = load_settings(JsonSettingsRepository(paths.settings_file))
+    repository = JsonSettingsRepository(paths.settings_file)
+    settings = load_settings(repository)
     configure_logging(settings.log_level, paths.log_file)
     logger.info("MapCaster %s startet. Einstellungen: %s", __version__, paths.settings_file)
 
@@ -91,9 +104,10 @@ def main() -> int:
     app.setApplicationVersion(__version__)
     # Gilt für alle Fenster, die kein eigenes Icon setzen.
     app.setWindowIcon(load_app_icon())
+    init_style(app)
 
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
-    _windows = start_ui(app, settings)
+    _windows = start_ui(app, SettingsService(settings, repository))
     exit_code = app.exec()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)
     return exit_code

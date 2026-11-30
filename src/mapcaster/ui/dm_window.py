@@ -1,14 +1,18 @@
 """Das Kontrollfenster des Spielleiters (DM).
 
 Von hier aus wird später alles gesteuert: Karte, Fog of War, Token, Szenen.
-Im Grundgerüst zeigt es nur einen Hinweistext und ein Menü zum Beenden.
+Im Grundgerüst zeigt es einen Hinweistext, das Menü "Datei" zum Beenden und
+das Menü "Ansicht" zur Theme-Auswahl.
 """
 
+from collections.abc import Sequence
+
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import QLabel, QMainWindow
 
 from mapcaster import __version__
+from mapcaster.application.themes import Theme
 
 PLACEHOLDER_TEXT = "Noch keine Karte geladen."
 QUIT_SHORTCUT = "Ctrl+Q"
@@ -17,27 +21,50 @@ QUIT_SHORTCUT = "Ctrl+Q"
 class DmWindow(QMainWindow):
     """Hauptfenster für den Spielleiter.
 
+    Das Fenster entscheidet nichts selbst. Es meldet Wünsche per Signal,
+    die Anwendung (``app.py``) setzt sie um.
+
     Signals:
-        closed: Wird gesendet, wenn das Fenster geschlossen wurde. Die
-            Anwendung beendet sich dann, auch wenn das Beamer-Fenster noch
-            offen ist.
+        closed: Das Fenster wurde geschlossen. Die Anwendung beendet sich dann,
+            auch wenn das Beamer-Fenster noch offen ist.
+        theme_selected: Der Nutzer hat ein Theme gewählt (Kennung als Text).
     """
 
     closed = Signal()
+    theme_selected = Signal(str)
 
-    def __init__(self) -> None:
-        """Baut Menü und Inhalt des Fensters auf."""
+    def __init__(self, themes: Sequence[Theme], current_theme_id: str) -> None:
+        """Baut Menü und Inhalt des Fensters auf.
+
+        Args:
+            themes: Alle wählbaren Themes, in Menü-Reihenfolge.
+            current_theme_id: Kennung des aktiven Themes (wird im Menü abgehakt).
+        """
         super().__init__()
         self.setWindowTitle(f"MapCaster {__version__}")
         self.resize(1024, 768)
 
         placeholder = QLabel(PLACEHOLDER_TEXT)
+        placeholder.setObjectName("placeholder")
         placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setCentralWidget(placeholder)
 
-        self._create_menu()
+        self._theme_actions: dict[str, QAction] = {}
+        self._create_file_menu()
+        self._create_view_menu(themes)
+        self.set_current_theme(current_theme_id)
 
-    def _create_menu(self) -> None:
+    def set_current_theme(self, theme_id: str) -> None:
+        """Hakt das Theme im Menü ab, ohne ``theme_selected`` auszulösen.
+
+        Args:
+            theme_id: Kennung des aktiven Themes.
+        """
+        action = self._theme_actions.get(theme_id)
+        if action is not None:
+            action.setChecked(True)
+
+    def _create_file_menu(self) -> None:
         """Legt das Menü "Datei" mit dem Eintrag "Beenden" an."""
         quit_action = QAction("&Beenden", self)
         # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
@@ -46,6 +73,28 @@ class DmWindow(QMainWindow):
 
         file_menu = self.menuBar().addMenu("&Datei")
         file_menu.addAction(quit_action)
+
+    def _create_view_menu(self, themes: Sequence[Theme]) -> None:
+        """Legt "Ansicht > Theme" mit einem Eintrag pro Theme an."""
+        view_menu = self.menuBar().addMenu("&Ansicht")
+        theme_menu = view_menu.addMenu("&Theme")
+
+        # Exklusive Gruppe: Es ist immer genau ein Theme abgehakt.
+        group = QActionGroup(self)
+        group.setExclusive(True)
+        for theme in themes:
+            action = QAction(theme.display_name, self)
+            action.setCheckable(True)
+            action.setData(theme.theme_id)
+            group.addAction(action)
+            theme_menu.addAction(action)
+            self._theme_actions[theme.theme_id] = action
+        # triggered kommt nur bei Klicks des Nutzers, nicht bei setChecked().
+        group.triggered.connect(self._on_theme_action)
+
+    def _on_theme_action(self, action: QAction) -> None:
+        """Leitet die Theme-Wahl als Signal weiter."""
+        self.theme_selected.emit(str(action.data()))
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Name ist von Qt vorgegeben
         """Meldet das Schließen per Signal weiter und schließt dann normal."""
