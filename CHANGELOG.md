@@ -5,13 +5,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
-### Hinzugefügt
+## [0.1.0] - 2026-11-30
 
-- Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
-- Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
-- Programm-Icon (Beamer projiziert auf einen W20 und eine Battlemap) für die .exe, Fenster und Taskleiste.
-- Windows-Programm: `packaging/build-windows.ps1` baut `MapCaster.exe` mit PyInstaller. Die CI baut es nach grünen Tests, startet es zur Probe und stellt es als Artefakt `MapCaster-windows` bereit.
-- Ohne Konsole (die .exe) wird nur in die Logdatei geloggt.
+Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of War, Raster, Kalibrierung und Token folgen.
+
+### Geändert
+
+- Lizenz: PolyForm Noncommercial 1.0.0 statt MIT. Private Nutzung frei, kommerzielle Nutzung nur mit Erlaubnis (ADR 0007).
+
+### Hinzugefügt
 
 - Projekt-Grundgerüst mit Python 3.14+, PySide6 und uv (Abhängigkeiten fest in `uv.lock`).
 - Schichtenaufbau `domain` / `application` / `persistence` / `ui`.
@@ -23,3 +25,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Architektur-Test, der die Schichtenregeln und das `print()`-Verbot erzwingt.
 - CI mit GitHub Actions: Ruff, mypy und Tests auf Linux und Windows mit Python 3.14 und 3.15.
 - Dokumentation: README, CONTRIBUTING, Architektur, Entscheidungsprotokolle (ADR), Benutzerhandbuch.
+- Ohne Konsole (die .exe) wird nur in die Logdatei geloggt.
+- Windows-Programm: `packaging/build-windows.ps1` baut `MapCaster.exe` mit PyInstaller. Die CI baut es nach grünen Tests, startet es zur Probe und stellt es als Artefakt `MapCaster-windows` bereit.
+- Programm-Icon (Beamer projiziert auf einen W20 und eine Battlemap) für die .exe, Fenster und Taskleiste.
+- Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
+- Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
+
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.1.0

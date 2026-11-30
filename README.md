@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Grundgerüst (Version `0.1.0.dev0`). Es öffnen sich das DM-Fenster und ein schwarzes Beamer-Fenster. Karte, Fog of War, Token, Raster und Kalibrierung kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.1.0`. Karten öffnen und auf den Beamer bringen, Themes, Windows-Programm. Fog of War, Raster, Kalibrierung und Token kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -12,9 +12,10 @@ Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben 
 
 ## Windows-Programm (ohne Python)
 
-1. Auf GitHub unter **Actions** den letzten grünen Lauf von **CI** auf `main` öffnen.
-2. Unten bei **Artifacts** `MapCaster-windows` herunterladen (wird 14 Tage aufbewahrt).
-3. ZIP entpacken und im Ordner `MapCaster.exe` starten. Der Ordner `_internal` muss daneben liegen bleiben.
+1. Unter [**Releases**](https://github.com/Sawashiroxx/MapCaster/releases/latest) die Datei `MapCaster-<Version>-windows.zip` herunterladen.
+2. ZIP entpacken und im Ordner `MapCaster.exe` starten. Der Ordner `_internal` muss daneben liegen bleiben.
+
+Zwischenstände ohne Release: Unter **Actions** im letzten grünen **CI**-Lauf das Artefakt `MapCaster-windows` (14 Tage aufbewahrt).
 
 Selbst bauen (Windows, mit uv): `pwsh packaging/build-windows.ps1` → `dist/MapCaster/MapCaster.exe`.
 
@@ -117,8 +118,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 | Version | Inhalt |
 |---|---|
-| 0.1.0 | Grundgerüst: zwei Fenster, Einstellungen, Logging, Tests, CI (in Arbeit) |
-| … | Karte laden ✅, Fog of War |
+| 0.1.0 | Grundgerüst, Windows-Programm, Themes, Karte öffnen ✅ |
+| … | Fog of War, automatische Updates |
 | … | Raster + 1-Zoll-Kalibrierung |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | … | Token / Figuren |
@@ -128,4 +129,6 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 ## Lizenz
 
-[MIT](LICENSE)
+[PolyForm Noncommercial 1.0.0](LICENSE): kostenlos für private und andere nicht-kommerzielle Zwecke, auch zum Ändern und Weitergeben. **Verkaufen oder in einem bezahlten Produkt oder Dienst nutzen ist nur mit Erlaubnis von Joshua Blum erlaubt.**
+
+Mitgelieferte Bibliotheken behalten ihre eigenen Lizenzen, z. B. Qt/PySide6 unter LGPL-3.0.
