@@ -1,0 +1,97 @@
+"""Laden und Speichern der Einstellungen als JSON-Datei.
+
+Format der Datei (alle Felder optional)::
+
+    {
+      "log_level": "INFO",
+      "beamer_display_name": "HDMI-1"
+    }
+
+Unbekannte Felder werden mit einer Warnung ignoriert, damit eine neuere
+Konfigurationsdatei eine ältere Programmversion nicht abstürzen lässt.
+"""
+
+import json
+import logging
+from dataclasses import asdict, fields
+from pathlib import Path
+from typing import Any
+
+from mapcaster.application.settings import AppSettings
+
+logger = logging.getLogger(__name__)
+
+
+class SettingsFileError(Exception):
+    """Die Einstellungsdatei existiert, ist aber nicht lesbar oder ungültig."""
+
+
+class JsonSettingsRepository:
+    """Liest und schreibt :class:`AppSettings` in eine JSON-Datei."""
+
+    def __init__(self, file_path: Path) -> None:
+        """Legt fest, mit welcher Datei gearbeitet wird.
+
+        Args:
+            file_path: Pfad zur Einstellungsdatei.
+        """
+        self._file_path = file_path
+
+    @property
+    def file_path(self) -> Path:
+        """Pfad zur Einstellungsdatei."""
+        return self._file_path
+
+    def load(self) -> AppSettings:
+        """Lädt die Einstellungen.
+
+        Returns:
+            Die gelesenen Einstellungen oder die Standardwerte, wenn die
+            Datei noch nicht existiert (erster Start).
+
+        Raises:
+            SettingsFileError: Wenn die Datei kaputt ist oder ungültige Werte enthält.
+        """
+        if not self._file_path.exists():
+            logger.info("Keine Einstellungsdatei unter %s, nutze Standardwerte.", self._file_path)
+            return AppSettings()
+
+        try:
+            raw = json.loads(self._file_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            msg = f"Einstellungsdatei {self._file_path} ist nicht lesbar: {error}"
+            raise SettingsFileError(msg) from error
+
+        if not isinstance(raw, dict):
+            msg = f"Einstellungsdatei {self._file_path} muss ein JSON-Objekt enthalten."
+            raise SettingsFileError(msg)
+
+        return self._to_settings(raw)
+
+    def save(self, settings: AppSettings) -> None:
+        """Speichert die Einstellungen und legt den Ordner bei Bedarf an.
+
+        Args:
+            settings: Die zu speichernden Einstellungen.
+
+        Raises:
+            OSError: Wenn die Datei nicht geschrieben werden kann.
+        """
+        self._file_path.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(asdict(settings), indent=2, ensure_ascii=False)
+        self._file_path.write_text(text + "\n", encoding="utf-8")
+        logger.info("Einstellungen gespeichert: %s", self._file_path)
+
+    def _to_settings(self, raw: dict[str, Any]) -> AppSettings:
+        """Wandelt das gelesene JSON-Objekt in :class:`AppSettings` um."""
+        known = {field.name for field in fields(AppSettings)}
+        unknown = sorted(raw.keys() - known)
+        if unknown:
+            logger.warning("Unbekannte Einstellungen werden ignoriert: %s", ", ".join(unknown))
+
+        values = {key: value for key, value in raw.items() if key in known}
+        try:
+            return AppSettings(**values)
+        except (TypeError, ValueError) as error:
+            msg = f"Ungültiger Wert in {self._file_path}: {error}"
+            raise SettingsFileError(msg) from error

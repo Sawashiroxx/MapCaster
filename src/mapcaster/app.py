@@ -1,0 +1,79 @@
+"""Startpunkt der Anwendung ("Composition Root").
+
+Hier - und nur hier - werden die Schichten zusammengesteckt: Pfade ermitteln,
+Logging einrichten, Einstellungen laden, Fenster erzeugen und anzeigen.
+"""
+
+import logging
+import sys
+
+from PySide6.QtWidgets import QApplication
+
+from mapcaster import __version__
+from mapcaster.application.beamer_setup import plan_beamer_placement
+from mapcaster.application.settings import AppSettings
+from mapcaster.logging_setup import configure_logging
+from mapcaster.persistence.app_paths import APP_NAME, AppPaths
+from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
+from mapcaster.ui.beamer_window import BeamerWindow
+from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.qt_displays import current_displays, find_screen
+
+logger = logging.getLogger(__name__)
+
+
+def load_settings(repository: JsonSettingsRepository) -> AppSettings:
+    """Lädt die Einstellungen; bei einer kaputten Datei gelten die Standardwerte.
+
+    Der Fehler wird geloggt (nicht verschluckt), das Programm startet aber
+    trotzdem, damit der DM am Spieltisch nicht ohne Werkzeug dasteht.
+
+    Args:
+        repository: Quelle der Einstellungen.
+
+    Returns:
+        Die geladenen Einstellungen oder die Standardwerte.
+    """
+    try:
+        return repository.load()
+    except SettingsFileError:
+        logger.exception("Einstellungen konnten nicht geladen werden, nutze Standardwerte.")
+        return AppSettings()
+
+
+def main() -> int:
+    """Startet MapCaster.
+
+    Returns:
+        Exit-Code der Qt-Ereignisschleife (0 = normal beendet).
+    """
+    paths = AppPaths.for_current_user()
+    # Zuerst mit Standardstufe loggen, damit auch Fehler beim Laden der
+    # Einstellungen schon in der Logdatei landen.
+    configure_logging(AppSettings().log_level, paths.log_file)
+
+    settings = load_settings(JsonSettingsRepository(paths.settings_file))
+    configure_logging(settings.log_level, paths.log_file)
+    logger.info("MapCaster %s startet. Einstellungen: %s", __version__, paths.settings_file)
+
+    app = QApplication(sys.argv)
+    app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(__version__)
+
+    dm_window = DmWindow()
+    beamer_window = BeamerWindow()
+    # Schließt der DM sein Fenster, ist das Spiel vorbei: ganze Anwendung beenden.
+    dm_window.closed.connect(app.quit)
+
+    placement = plan_beamer_placement(settings, current_displays())
+    screen = find_screen(placement.display)
+    if screen is None:
+        # Kann nur passieren, wenn der Bildschirm genau beim Start abgesteckt wird.
+        logger.error("Bildschirm '%s' ist verschwunden.", placement.display.name)
+    else:
+        beamer_window.show_on(screen, fullscreen=placement.fullscreen)
+
+    dm_window.show()
+    exit_code = app.exec()
+    logger.info("MapCaster beendet (Exit-Code %d).", exit_code)
+    return exit_code
