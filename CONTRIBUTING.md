@@ -5,6 +5,12 @@
 - `main` ist **immer lauffähig**. Direkt auf `main` wird nicht committet.
 - Jede Arbeit läuft in einem eigenen Branch, z. B. `feat/fog-of-war` oder `fix/beamer-auswahl`.
 - Übernahme nach `main` nur über einen **Pull Request**, wenn die CI grün ist.
+- Technisch erzwungen wird das über ein GitHub-Ruleset. Die Vorlage liegt in
+  [`.github/rulesets/main-schuetzen.json`](.github/rulesets/main-schuetzen.json):
+  Löschen und Force-Push verboten, Pull Request Pflicht, alle 5 CI-Checks müssen grün
+  und der Branch aktuell sein, offene Review-Kommentare müssen erledigt sein.
+  Einrichten: *Settings → Rules → Rulesets → New ruleset → Import a ruleset*.
+  Hinweis laut GitHub-Doku: Rulesets für **private** Repos gibt es erst ab GitHub Pro.
 
 ## Commit-Messages: Conventional Commits
 
