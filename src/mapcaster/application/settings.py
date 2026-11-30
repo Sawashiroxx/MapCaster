@@ -1,0 +1,48 @@
+"""Benutzereinstellungen der Anwendung.
+
+Die Einstellungen sind ein unveränderliches Objekt. Wer etwas ändern will,
+erzeugt mit :func:`dataclasses.replace` eine neue Instanz. Gespeichert und
+geladen wird über :mod:`mapcaster.persistence.settings_repository`.
+"""
+
+from dataclasses import dataclass
+
+# Erlaubte Log-Stufen, wie sie das Standardmodul ``logging`` kennt.
+LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
+
+
+@dataclass(frozen=True, slots=True)
+class AppSettings:
+    """Alle Einstellungen, die der Nutzer in der Konfigurationsdatei setzen kann.
+
+    Attributes:
+        log_level: Wie ausführlich geloggt wird, z. B. ``"INFO"``.
+        beamer_display_name: Name des Bildschirms, auf dem das Beamer-Bild
+            erscheinen soll. ``None`` heißt: automatisch wählen.
+    """
+
+    log_level: str = "INFO"
+    beamer_display_name: str | None = None
+
+    def __post_init__(self) -> None:
+        """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
+
+        Raises:
+            TypeError: Wenn ein Wert den falschen Typ hat (z. B. Zahl statt Text).
+            ValueError: Wenn ein Wert außerhalb des erlaubten Bereichs liegt.
+        """
+        # Typen prüfen, weil die Werte aus einer von Hand bearbeiteten Datei kommen können.
+        if not isinstance(self.log_level, str):
+            msg = "log_level muss ein Text sein."
+            raise TypeError(msg)
+        if self.beamer_display_name is not None and not isinstance(self.beamer_display_name, str):
+            msg = "beamer_display_name muss ein Text oder null sein."
+            raise TypeError(msg)
+
+        if self.log_level not in LOG_LEVELS:
+            allowed = ", ".join(sorted(LOG_LEVELS))
+            msg = f"Ungültige Log-Stufe '{self.log_level}'. Erlaubt: {allowed}"
+            raise ValueError(msg)
+        if self.beamer_display_name is not None and not self.beamer_display_name.strip():
+            msg = "beamer_display_name darf nicht leer sein (für automatisch: weglassen)."
+            raise ValueError(msg)

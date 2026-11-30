@@ -1,2 +1,115 @@
 # MapCaster
-Desktop-Tool für D&amp;D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
+
+Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
+
+> **Stand:** Grundgerüst (Version `0.1.0.dev0`). Es öffnen sich das DM-Fenster und ein schwarzes Beamer-Fenster. Karte, Fog of War, Token, Raster und Kalibrierung kommen in den nächsten Schritten (siehe [Fahrplan](#fahrplan)).
+
+## Was MapCaster macht
+
+- **DM-Fenster** auf dem Laptop: Hier steuert der Spielleiter alles.
+- **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
+- Alles läuft auf **einem Rechner**, ohne Server, ohne Cloud, ohne Internet.
+
+## Voraussetzungen
+
+| Was | Version | Wofür |
+|---|---|---|
+| [Python](https://www.python.org/downloads/) | 3.14 oder 3.15 | Laufzeit |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | 0.13.x | Installiert Python-Pakete exakt nach `uv.lock` |
+| Git | beliebig aktuell | Versionsverwaltung |
+
+uv kann Python auch selbst installieren: `uv python install 3.14`.
+
+## Installation (Entwicklung)
+
+```bash
+git clone https://github.com/Sawashiroxx/MapCaster.git
+cd MapCaster
+uv sync
+```
+
+`uv sync` legt die virtuelle Umgebung `.venv` an und installiert genau die Versionen aus `uv.lock`.
+
+## Starten
+
+```bash
+uv run mapcaster
+```
+
+Alternativ: `uv run python -m mapcaster`.
+
+- **Zwei Bildschirme** (Laptop + Beamer): Das Beamer-Fenster geht automatisch im Vollbild auf den Bildschirm, der *nicht* der Hauptbildschirm ist.
+- **Ein Bildschirm**: Das Beamer-Fenster öffnet sich als normales Fenster, damit du das DM-Fenster weiter bedienen kannst.
+- **Beenden**: DM-Fenster schließen oder `Strg+Q`. Das Beamer-Fenster geht dann mit zu.
+
+## Einstellungen
+
+MapCaster liest beim Start `settings.json`. Fehlt die Datei, gelten die Standardwerte.
+
+| Betriebssystem | Einstellungsdatei | Logdatei |
+|---|---|---|
+| Linux | `~/.config/MapCaster/settings.json` | `~/.local/state/MapCaster/log/mapcaster.log` |
+| Windows | `%LOCALAPPDATA%\MapCaster\settings.json` | `%LOCALAPPDATA%\MapCaster\Logs\mapcaster.log` |
+
+Die Pfade ermittelt die Bibliothek [platformdirs](https://platformdirs.readthedocs.io/). Der genaue Pfad steht beim Start immer im Log.
+
+Beispiel:
+
+```json
+{
+  "log_level": "INFO",
+  "beamer_display_name": "HDMI-1"
+}
+```
+
+| Feld | Standard | Bedeutung |
+|---|---|---|
+| `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
+| `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Die Namen stehen im Log. |
+
+Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten und schreibt den Fehler ins Log.
+
+## Entwicklung
+
+| Befehl | Was er macht |
+|---|---|
+| `uv run pytest` | alle Tests |
+| `uv run pytest --cov` | Tests + Testabdeckung der Logikschicht (Minimum 80 %) |
+| `uv run ruff format .` | Code formatieren |
+| `uv run ruff check .` | Linting |
+| `uv run mypy` | statische Typprüfung (strikt) |
+
+Alles davon läuft auch in der CI (GitHub Actions) bei jedem Push und Pull Request, auf Linux und Windows mit Python 3.14 und 3.15. Wie gearbeitet wird (Branches, Commits, Definition of Done), steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Projektstruktur
+
+```
+src/mapcaster/
+├── domain/        reine Logik, kein Qt, keine Dateien
+├── application/   Anwendungsfälle + Einstellungen
+├── persistence/   Dateizugriff (JSON, Speicherorte)
+├── ui/            Qt-Fenster (PySide6)
+├── app.py         Startpunkt: steckt die Schichten zusammen
+└── logging_setup.py
+tests/             gleiche Ordnerstruktur wie src/mapcaster
+docs/              Architektur, Entscheidungen (ADR), Handbuch
+```
+
+Details: [docs/architecture.md](docs/architecture.md).
+
+## Fahrplan
+
+| Version | Inhalt |
+|---|---|
+| 0.1.0 | Grundgerüst: zwei Fenster, Einstellungen, Logging, Tests, CI (in Arbeit) |
+| … | Karte laden + Fog of War |
+| … | Raster + 1-Zoll-Kalibrierung |
+| … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
+| … | Token / Figuren |
+| 1.0.0 | Szenen speichern/laden – MVP komplett |
+
+**Nicht in Version 1:** Projection Mapping auf 3D-Gelände, Würfel, Charakterbögen, Online-Spiel, Sound.
+
+## Lizenz
+
+[MIT](LICENSE)

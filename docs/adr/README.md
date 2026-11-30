@@ -1,0 +1,11 @@
+# Entscheidungsprotokolle (ADR)
+
+Jede wichtige technische Entscheidung bekommt eine eigene Datei: **Kontext → Entscheidung → Folgen**.
+Entscheidungen werden nicht gelöscht. Ändert sich etwas, kommt ein neues ADR, das das alte ersetzt.
+
+| Nr. | Titel | Status |
+|---|---|---|
+| [0001](0001-python-und-pyside6.md) | Python + PySide6 statt Java + JavaFX | angenommen |
+| [0002](0002-uv-fuer-pakete.md) | uv für Pakete, Python-Versionen und Lockfile | angenommen |
+| [0003](0003-ruff-und-mypy.md) | Ruff und mypy für Codequalität | angenommen |
+| [0004](0004-einstellungen-als-json.md) | Einstellungen als JSON im Benutzerverzeichnis | angenommen |

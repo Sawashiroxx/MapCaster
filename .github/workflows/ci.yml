@@ -1,0 +1,73 @@
+# CI-Pipeline: läuft bei jedem Push und jedem Pull Request.
+# Ist ein Job rot, darf nicht nach main gemergt werden.
+# Actions sind auf Commit-SHAs gepinnt (setup-uv hat keine Major-Tags wie v10);
+# der Kommentar dahinter nennt die Version.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Nur Lesezugriff auf das Repo, mehr braucht die Pipeline nicht.
+permissions:
+  contents: read
+
+# Neuer Push auf denselben Branch bricht den alten Lauf ab.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.10"
+
+jobs:
+  lint:
+    name: Format, Lint, Typen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.14"
+      - name: Abhängigkeiten exakt nach uv.lock installieren
+        run: uv sync --locked
+      - name: Formatierung prüfen
+        run: uv run ruff format --check .
+      - name: Linting
+        run: uv run ruff check .
+      - name: Typprüfung
+        run: uv run mypy
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python-version }}
+      - name: Qt-Systembibliotheken + Xvfb installieren (Linux)
+        # Paketliste laut pytest-qt-Doku "Troubleshooting > GitHub Actions";
+        # libxcb-cursor0 ist ab Qt 6.5 nötig.
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libdbus-1-3 libxkbcommon-x11-0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-xfixes0 libxcb-cursor0 x11-utils
+      - name: Abhängigkeiten exakt nach uv.lock installieren
+        run: uv sync --locked
+      - name: Tests mit Abdeckung (Linux, virtueller Bildschirm)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a uv run pytest --cov --cov-report=term
+      - name: Tests mit Abdeckung (Windows)
+        if: runner.os == 'Windows'
+        run: uv run pytest --cov --cov-report=term
