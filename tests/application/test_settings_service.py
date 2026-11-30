@@ -76,3 +76,25 @@ def test_set_check_for_updates_saves_and_keeps_rest() -> None:
     assert service.current.check_for_updates is False
     assert service.current.theme == "pergament"
     assert store.saved == [service.current]
+
+
+def test_set_beamer_pixels_per_inch_saves() -> None:
+    store = FakeStore()
+    service = SettingsService(AppSettings(theme="pergament"), store)
+
+    service.set_beamer_pixels_per_inch(41.5)
+
+    assert service.current.beamer_pixels_per_inch == 41.5
+    assert service.current.theme == "pergament"
+    assert store.saved == [service.current]
+
+
+def test_invalid_pixels_per_inch_changes_nothing() -> None:
+    store = FakeStore()
+    service = SettingsService(AppSettings(), store)
+
+    with pytest.raises(ValueError, match="unplausibel"):
+        service.set_beamer_pixels_per_inch(0.1)
+
+    assert service.current.beamer_pixels_per_inch is None
+    assert store.saved == []

@@ -54,6 +54,18 @@ class SettingsService:
         self._settings = dataclasses.replace(self._settings, check_for_updates=enabled)
         self._save(f"Update-Suche beim Start: {'an' if enabled else 'aus'}")
 
+    def set_beamer_pixels_per_inch(self, value: float) -> None:
+        """Speichert das Ergebnis der Beamer-Kalibrierung.
+
+        Args:
+            value: Beamerpixel pro Zoll auf dem Tisch.
+
+        Raises:
+            ValueError: Wert unplausibel (siehe :class:`AppSettings`). Dann ändert sich nichts.
+        """
+        self._settings = dataclasses.replace(self._settings, beamer_pixels_per_inch=value)
+        self._save(f"Kalibrierung: {value:.2f} Pixel pro Zoll")
+
     def change_theme(self, theme_id: str) -> Theme:
         """Wechselt das Theme und speichert die Wahl.
 
