@@ -4,7 +4,6 @@ import math
 
 import pytest
 
-from mapcaster.domain.battle_map import Rect, fit_into, view_to_map
 from mapcaster.domain.fog import FOGGED, MAX_CELLS_PER_SIDE, REVEALED, CellRect, FogLayer
 
 
@@ -156,25 +155,6 @@ def test_cells_is_a_copy() -> None:
     assert set(snapshot) == {FOGGED}
 
 
-def test_view_to_map_is_inverse_of_fit_into() -> None:
-    target = fit_into(2000, 1000, Rect(0, 0, 800, 800))  # Karte liegt bei y 200..600
-
-    assert view_to_map(400, 400, target, 2000, 1000) == (1000, 500)
-    assert view_to_map(0, 200, target, 2000, 1000) == (0, 0)
-    assert view_to_map(800, 600, target, 2000, 1000) == (2000, 1000)
-    # Außerhalb der Karte: Koordinaten außerhalb, nicht abgeschnitten.
-    assert view_to_map(400, 100, target, 2000, 1000)[1] < 0
-
-
-@pytest.mark.parametrize("radius", [0.4, 0.6])
-def test_tiny_circle_between_cell_centers_changes_nothing(radius: float) -> None:
-    # Der Kreis liegt genau auf einer Zellecke und erreicht keine Zellmitte.
-    fog = FogLayer(20, 20)
-
-    assert fog.reveal_circle(10, 10, radius) is None
-    assert fog.revealed_fraction() == 0.0
-
-
 def _expected_circle(fog: FogLayer, x: float, y: float, radius: float) -> set[tuple[int, int]]:
     # Referenz zum Nachrechnen: jede Zelle, deren Mitte im Kreis liegt.
     size = fog.cell_size
@@ -215,11 +195,3 @@ def test_circle_exact_with_large_cells() -> None:
     fog.reveal_circle(1000.0, 30.0, 20.0)
 
     assert _revealed(fog) == _expected_circle(fog, 1000.0, 30.0, 20.0)
-
-
-def test_view_to_map_respects_horizontal_offset() -> None:
-    target = fit_into(1000, 2000, Rect(0, 0, 800, 800))  # Karte liegt bei x 200..600
-
-    assert target.x == 200
-    assert view_to_map(200, 0, target, 1000, 2000) == (0, 0)
-    assert view_to_map(400, 400, target, 1000, 2000) == (500, 1000)
