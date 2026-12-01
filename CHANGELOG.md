@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Szenen: *Datei → Szene speichern …* (Strg+S) und *Szene öffnen …* (Strg+Umschalt+O) sichern Karte, Nebel, Raster und Ausschnitt als `.mcscene`. Karten aus dem Baukasten werden neben die Szene kopiert.
+- Auto-Speichern: Der Stand wird kurz nach jeder Änderung und beim Beenden gesichert. Beim Start fragt MapCaster, ob es mit der letzten Sitzung weitergehen soll; auch über *Datei → Letzte Sitzung fortsetzen*.
 - Update ohne Internet: `MapCaster.exe --install-update <ZIP>` spielt eine heruntergeladene Release-ZIP ein und startet MapCaster neu.
 - CI: Die gebaute `MapCaster.exe` spielt ein Update auf sich selbst ein. Das prüft den echten Weg (Skript starten, beenden, austauschen, neu starten) bei jedem Build.
 

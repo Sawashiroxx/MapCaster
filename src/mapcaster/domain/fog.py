@@ -30,6 +30,39 @@ class CellRect:
     bottom: int
 
 
+@dataclass(frozen=True, slots=True)
+class FogSnapshot:
+    """Gespeicherter Stand des Nebels (für Szenen).
+
+    Attributes:
+        columns: Zellen pro Zeile.
+        rows: Anzahl Zeilen.
+        cell_size: Kartenpixel pro Zelle.
+        cells: Zellen zeilenweise (0 = aufgedeckt, 255 = verdeckt).
+    """
+
+    columns: int
+    rows: int
+    cell_size: int
+    cells: bytes
+
+    def __post_init__(self) -> None:
+        """Prüft, dass Größe und Inhalt zusammenpassen.
+
+        Raises:
+            ValueError: Falsche Anzahl Zellen oder Werte außer 0 und 255.
+        """
+        if min(self.columns, self.rows, self.cell_size) <= 0:
+            msg = "Nebel-Raster muss positive Größen haben."
+            raise ValueError(msg)
+        if len(self.cells) != self.columns * self.rows:
+            msg = f"Nebel hat {len(self.cells)} Zellen, erwartet {self.columns * self.rows}."
+            raise ValueError(msg)
+        if set(self.cells) - {FOGGED, REVEALED}:
+            msg = "Nebel-Zellen dürfen nur 0 oder 255 sein."
+            raise ValueError(msg)
+
+
 class FogLayer:
     """Nebel über einer Karte, anfangs komplett verdeckt."""
 
@@ -57,6 +90,23 @@ class FogLayer:
     def cells(self) -> bytes:
         """Kopie aller Zellen, zeilenweise (0 = aufgedeckt, 255 = verdeckt)."""
         return bytes(self._cells)
+
+    def snapshot(self) -> FogSnapshot:
+        """Momentaufnahme zum Speichern."""
+        return FogSnapshot(self.columns, self.rows, self.cell_size, bytes(self._cells))
+
+    def restore(self, snapshot: FogSnapshot) -> None:
+        """Übernimmt einen gespeicherten Stand.
+
+        Raises:
+            ValueError: Der Stand gehört zu einer Karte anderer Größe. Dann
+                ändert sich nichts.
+        """
+        layout = (snapshot.columns, snapshot.rows, snapshot.cell_size)
+        if layout != (self.columns, self.rows, self.cell_size):
+            msg = "Der gespeicherte Nebel passt nicht zur Größe der Karte."
+            raise ValueError(msg)
+        self._cells[:] = snapshot.cells
 
     def is_fogged(self, x: float, y: float) -> bool:
         """Ob der Kartenpunkt (x, y) verdeckt ist. Außerhalb der Karte: ``True``."""

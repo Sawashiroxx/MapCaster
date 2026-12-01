@@ -30,13 +30,14 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 
 | Paket | Aufgabe | Darf importieren | Darf **nicht** |
 |---|---|---|---|
-| `domain` | Reine Logik: Bildschirmauswahl, Karte, Raster, Fog, Ansicht (Maßstab), Kalibrierung; später Token, Szene | nur Standardbibliothek | Qt, Dateien, andere Schichten |
+| `domain` | Reine Logik: Bildschirmauswahl, Karte, Raster, Fog, Ansicht (Maßstab), Kalibrierung, Szene; später Token | nur Standardbibliothek | Qt, Dateien, andere Schichten |
 | `application` | Anwendungsfälle und Einstellungen; verbindet Domäne mit dem Rest | `domain` | Qt, Dateizugriff |
 | `persistence` | Dateien lesen/schreiben (JSON), Speicherorte | `application`, `domain`, `platformdirs` | Qt |
 | `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater | `application`, `domain`, Standardbibliothek | Qt, UI |
 | `ui` | Qt-Fenster, Übersetzung Qt ↔ Domäne, Update-Dialoge | `application`, `domain`, `infrastructure`, `PySide6` | Spiellogik |
 | `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
 | `builder_setup.py` | Teil des Startpunkts: verbindet den Karten-Baukasten | alles | – |
+| `scene_setup.py` | Teil des Startpunkts: Szenen speichern/öffnen, Auto-Speichern, Fortsetzen | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
 
@@ -80,6 +81,13 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 2. `MapBuilder` (Anwendung): Werkzeug, Malen/Radieren, Rückgängig pro Strich (höchstens 50 Schritte).
 3. `tile_renderer.render_tile_map` (UI): malt Feld für Feld. Jedes Feld hat einen festen Zufall aus Startwert und Position, deshalb ändert Malen nur das betroffene Feld. Derselbe Zeichner erzeugt auch die Beispielkarte (`packaging/make_sample_map.py`).
 4. `BuilderWindow` und `BuilderCanvas` (UI) melden Dateiwünsche per Signal. `builder_setup.py` (Composition Root, wie `app.py`) verbindet sie mit `persistence/tile_map_file.py` und der `MapSession`. "Auf den Tisch" rendert mit 100 px pro Feld in den Temp-Ordner und lädt die Karte wie jede andere.
+
+### Szenen
+
+1. `Scene` (Domäne): Kartenpfad und -größe, Raster, Raster sichtbar, echter Maßstab, Ausschnitt-Mitte, Nebel als `FogSnapshot`. Die Kalibrierung gehört zum Beamer, nicht zur Szene, und bleibt in den Einstellungen.
+2. `SceneKeeper` (Anwendung): `capture()` holt den Stand aus `MapSession`, `FogEditor` und `TableView`; `apply()` lädt die Karte und spielt Raster, Ausschnitt und Nebel zurück. Hat die Karte inzwischen eine andere Größe, passt der Nebel nicht mehr: Raster und Ausschnitt kommen zurück, der Nebel bleibt zu.
+3. `persistence/scene_file.py`: `.mcscene` ist JSON mit `format` und `version` (für spätere Erweiterungen um Token, Wände, Licht). Der Nebel steht zlib-komprimiert als Base64 drin; beim Lesen wird höchstens die erwartete Länge entpackt (Schutz vor manipulierten Dateien). Der Kartenpfad steht relativ zur Szene und absolut; relativ gewinnt, damit sich ein Ordner samt Karte verschieben lässt. Geschrieben wird über eine Zwischendatei und `os.replace`, ein Absturz beim Schreiben zerstört die alte Datei nicht.
+4. `scene_setup.py`: Jede Änderung an Karte, Nebel oder Tischansicht startet einen 2-Sekunden-Timer; danach wird `zuletzt.mcscene` im Einstellungsordner geschrieben (gemessen: rund 20 ms bei 2000 x 1500 Nebelzellen). Beim Schließen wird sofort gesichert. Beim Start fragt MapCaster, ob die gesicherte Sitzung weitergehen soll. Karten aus dem Baukasten ("Auf den Tisch") liegen im Temp-Ordner und werden überschrieben, deshalb kopiert das Speichern sie neben die Szene.
 
 ### Karte laden
 

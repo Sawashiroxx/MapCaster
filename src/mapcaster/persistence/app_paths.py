@@ -13,6 +13,7 @@ from platformdirs import PlatformDirs
 APP_NAME = "MapCaster"
 SETTINGS_FILE_NAME = "settings.json"
 LOG_FILE_NAME = "mapcaster.log"
+AUTOSAVE_FILE_NAME = "zuletzt.mcscene"
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +32,11 @@ class AppPaths:
     def settings_file(self) -> Path:
         """Pfad der Einstellungsdatei."""
         return self.config_dir / SETTINGS_FILE_NAME
+
+    @property
+    def autosave_file(self) -> Path:
+        """Automatisch gespeicherte letzte Szene."""
+        return self.config_dir / AUTOSAVE_FILE_NAME
 
     @property
     def log_file(self) -> Path:

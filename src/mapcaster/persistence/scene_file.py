@@ -1,0 +1,183 @@
+"""Szenen als Datei (``.mcscene``, JSON) speichern und laden.
+
+Der Nebel steht komprimiert (zlib) und als Base64 in der Datei: 2048 x 2048
+Zellen wären roh 4 MB, komprimiert meist wenige KB.
+
+Der Kartenpfad wird doppelt gespeichert: relativ zur Szene (der Ordner lässt
+sich so samt Karte verschieben) und absolut als Rückfall.
+"""
+
+import base64
+import binascii
+import json
+import logging
+import os
+import zlib
+from pathlib import Path
+from typing import Any
+
+from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.scene import Scene
+
+logger = logging.getLogger(__name__)
+
+SUFFIX = ".mcscene"
+FORMAT_NAME = "mapcaster-scene"
+FORMAT_VERSION = 1
+
+
+class SceneFileError(Exception):
+    """Datei nicht lesbar, nicht schreibbar oder keine gültige Szene."""
+
+
+def save_scene(path: Path, scene: Scene) -> None:
+    """Speichert die Szene. Erst in eine Zwischendatei, dann ersetzen.
+
+    So bleibt bei einem Absturz mitten im Schreiben die alte Datei heil.
+
+    Raises:
+        SceneFileError: Wenn nicht geschrieben werden kann.
+    """
+    text = json.dumps(_to_dict(scene, path.parent), indent=1, ensure_ascii=False) + "\n"
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError as error:
+        msg = f"'{path.name}' konnte nicht gespeichert werden: {error}"
+        raise SceneFileError(msg) from error
+    logger.debug("Szene gespeichert: %s", path)
+
+
+def load_scene(path: Path) -> Scene:
+    """Lädt eine Szene.
+
+    Raises:
+        SceneFileError: Datei fehlt, ist kein JSON, hat eine unbekannte
+            Version oder ungültige Werte.
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        scene = _from_dict(data, path.parent)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        msg = f"'{path.name}' lässt sich nicht lesen: {error}"
+        raise SceneFileError(msg) from error
+    except (KeyError, TypeError, ValueError, binascii.Error, zlib.error) as error:
+        msg = f"'{path.name}' ist keine gültige MapCaster-Szene ({error})."
+        raise SceneFileError(msg) from error
+    logger.info("Szene geladen: %s", path)
+    return scene
+
+
+def _relative(map_path: Path, base_dir: Path) -> str | None:
+    try:
+        return Path(os.path.relpath(map_path, base_dir)).as_posix()
+    except ValueError:
+        # Unter Windows: Karte auf einem anderen Laufwerk als die Szene.
+        return None
+
+
+def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
+    fog = scene.fog
+    return {
+        "format": FORMAT_NAME,
+        "version": FORMAT_VERSION,
+        "map": {
+            "relative": _relative(scene.map_path.absolute(), base_dir.absolute()),
+            "absolute": str(scene.map_path.absolute()),
+            "width": scene.map_size[0],
+            "height": scene.map_size[1],
+        },
+        "grid": {
+            "cell_px": scene.grid.cell_px,
+            "offset_x": scene.grid.offset_x,
+            "offset_y": scene.grid.offset_y,
+            "visible": scene.show_grid,
+        },
+        "view": {"true_scale": scene.true_scale, "center": list(scene.center)},
+        "fog": {
+            "columns": fog.columns,
+            "rows": fog.rows,
+            "cell_size": fog.cell_size,
+            "cells": base64.b64encode(zlib.compress(fog.cells)).decode("ascii"),
+        },
+    }
+
+
+def _map_path(data: dict[str, Any], base_dir: Path) -> Path:
+    absolute = Path(str(data["absolute"]))
+    relative = data.get("relative")
+    if relative is not None:
+        candidate = base_dir / str(relative)
+        if candidate.is_file():
+            return candidate
+    return absolute
+
+
+def _number(value: object) -> float:
+    # bool ist in Python auch eine Zahl, gehört hier aber nicht hin.
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        msg = f"Zahl erwartet, bekommen: {value!r}"
+        raise TypeError(msg)
+    return float(value)
+
+
+def _integer(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"Ganze Zahl erwartet, bekommen: {value!r}"
+        raise TypeError(msg)
+    return value
+
+
+def _flag(value: object) -> bool:
+    if not isinstance(value, bool):
+        msg = f"Ja/Nein erwartet, bekommen: {value!r}"
+        raise TypeError(msg)
+    return value
+
+
+def _fog_cells(encoded: str, columns: int, rows: int) -> bytes:
+    """Entpackt die Nebel-Zellen, höchstens so viele wie erlaubt.
+
+    Schützt vor manipulierten Dateien, die beim Entpacken riesig werden.
+    """
+    if not (0 < columns <= MAX_CELLS_PER_SIDE and 0 < rows <= MAX_CELLS_PER_SIDE):
+        msg = f"Nebel-Raster {columns}x{rows} ist zu groß."
+        raise ValueError(msg)
+    expected = columns * rows
+    unpacker = zlib.decompressobj()
+    cells = unpacker.decompress(base64.b64decode(encoded, validate=True), expected + 1)
+    if len(cells) != expected or not unpacker.eof:
+        msg = "Nebel-Daten haben die falsche Länge."
+        raise ValueError(msg)
+    return cells
+
+
+def _from_dict(data: Any, base_dir: Path) -> Scene:
+    if not isinstance(data, dict) or data.get("format") != FORMAT_NAME:
+        msg = "Kein MapCaster-Szenenformat."
+        raise ValueError(msg)
+    if data.get("version") != FORMAT_VERSION:
+        msg = f"Szenen-Version {data.get('version')!r} wird nicht unterstützt."
+        raise ValueError(msg)
+    map_data, grid, view, fog = data["map"], data["grid"], data["view"], data["fog"]
+    center_x, center_y = view["center"]
+    columns, rows = _integer(fog["columns"]), _integer(fog["rows"])
+    return Scene(
+        map_path=_map_path(map_data, base_dir),
+        map_size=(_integer(map_data["width"]), _integer(map_data["height"])),
+        grid=GridSpec(
+            _number(grid["cell_px"]), _number(grid["offset_x"]), _number(grid["offset_y"])
+        ),
+        show_grid=_flag(grid["visible"]),
+        true_scale=_flag(view["true_scale"]),
+        center=(_number(center_x), _number(center_y)),
+        fog=FogSnapshot(
+            columns=columns,
+            rows=rows,
+            cell_size=_integer(fog["cell_size"]),
+            cells=_fog_cells(str(fog["cells"]), columns, rows),
+        ),
+    )

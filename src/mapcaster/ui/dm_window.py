@@ -39,6 +39,9 @@ QUIT_SHORTCUT = "Ctrl+Q"
 # Breite der Seitenleiste mit den Flächen "Nebel" und "Raster".
 SIDEBAR_WIDTH = 270
 OPEN_MAP_SHORTCUT = "Ctrl+O"
+SAVE_SCENE_SHORTCUT = "Ctrl+S"
+OPEN_SCENE_SHORTCUT = "Ctrl+Shift+O"
+SCENE_FILE_FILTER = "MapCaster-Szenen (*.mcscene)"
 CALIBRATION_QUESTION = (
     "Auf dem Tisch ist jetzt eine weiße Linie zu sehen.\n"
     "Miss sie mit einem Lineal von Ende zu Ende\n"
@@ -68,6 +71,9 @@ class DmWindow(QMainWindow):
         brush_radius_changed: Neuer Pinselradius in Kartenpixeln.
         reveal_all_requested: "Alles aufdecken" wurde bestätigt.
         hide_all_requested: "Alles verdecken" wurde bestätigt.
+        scene_save_chosen: Szene unter diesem Pfad speichern (endet auf ``.mcscene``).
+        scene_open_chosen: Diese Szenendatei öffnen.
+        restore_last_requested: Die automatisch gesicherte letzte Sitzung laden.
     """
 
     closed = Signal()
@@ -80,6 +86,9 @@ class DmWindow(QMainWindow):
     brush_radius_changed = Signal(int)
     reveal_all_requested = Signal()
     hide_all_requested = Signal()
+    scene_save_chosen = Signal(str)
+    scene_open_chosen = Signal(str)
+    restore_last_requested = Signal()
 
     def __init__(
         self,
@@ -222,6 +231,19 @@ class DmWindow(QMainWindow):
         sample_action.setToolTip("Mitgelieferte Testkarte, 25 x 18 Felder zu 100 px")
         sample_action.triggered.connect(lambda: self.map_file_chosen.emit(str(sample_map_path())))
 
+        save_scene_action = QAction("Szene &speichern …", self)
+        save_scene_action.setShortcut(QKeySequence(SAVE_SCENE_SHORTCUT))
+        save_scene_action.setToolTip("Karte, Nebel, Raster und Ausschnitt in einer Datei sichern")
+        save_scene_action.triggered.connect(self._ask_for_scene_save)
+
+        open_scene_action = QAction("S&zene öffnen …", self)
+        open_scene_action.setShortcut(QKeySequence(OPEN_SCENE_SHORTCUT))
+        open_scene_action.triggered.connect(self._ask_for_scene_file)
+
+        restore_action = QAction("&Letzte Sitzung fortsetzen", self)
+        restore_action.setToolTip("Lädt den automatisch gesicherten Stand")
+        restore_action.triggered.connect(self.restore_last_requested.emit)
+
         quit_action = QAction("&Beenden", self)
         # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
         quit_action.setShortcut(QKeySequence(QUIT_SHORTCUT))
@@ -230,6 +252,10 @@ class DmWindow(QMainWindow):
         file_menu = self.menuBar().addMenu("&Datei")
         file_menu.addAction(open_action)
         file_menu.addAction(sample_action)
+        file_menu.addSeparator()
+        file_menu.addAction(save_scene_action)
+        file_menu.addAction(open_scene_action)
+        file_menu.addAction(restore_action)
         file_menu.addSeparator()
         file_menu.addAction(builder_action)
         file_menu.addSeparator()
@@ -241,6 +267,18 @@ class DmWindow(QMainWindow):
         # Leerer Pfad = Dialog abgebrochen.
         if path:
             self.map_file_chosen.emit(path)
+
+    def _ask_for_scene_save(self) -> None:
+        path, _filter = QFileDialog.getSaveFileName(self, "Szene speichern", "", SCENE_FILE_FILTER)
+        if path:
+            if not path.lower().endswith(".mcscene"):
+                path += ".mcscene"
+            self.scene_save_chosen.emit(path)
+
+    def _ask_for_scene_file(self) -> None:
+        path, _filter = QFileDialog.getOpenFileName(self, "Szene öffnen", "", SCENE_FILE_FILTER)
+        if path:
+            self.scene_open_chosen.emit(path)
 
     def _create_view_menu(self, themes: Sequence[Theme]) -> None:
         """Legt "Ansicht > Theme" mit einem Eintrag pro Theme an."""

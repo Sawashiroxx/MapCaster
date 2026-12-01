@@ -1,0 +1,182 @@
+"""Steckt Szenen zusammen (Teil der Composition Root wie ``app.py``).
+
+- *Datei → Szene speichern/öffnen*: ``.mcscene``-Dateien.
+- Auto-Speichern: Nach jeder Änderung wird der Stand kurz verzögert in
+  ``zuletzt.mcscene`` gesichert, beim Schließen sofort.
+- Beim Start: Gibt es eine gesicherte Sitzung, fragt MapCaster, ob sie
+  fortgesetzt werden soll.
+
+Karten aus dem Baukasten ("Auf den Tisch") liegen im Temp-Ordner und werden
+jedes Mal überschrieben. Deshalb kopiert das Speichern solche Karten
+neben die Szene.
+"""
+
+import dataclasses
+import logging
+import shutil
+from pathlib import Path
+
+from PySide6.QtCore import QTimer
+
+from mapcaster.application.fog_tools import FogEditor
+from mapcaster.application.map_session import MapSession
+from mapcaster.application.scenes import SceneError, SceneKeeper
+from mapcaster.application.table_view import TableView
+from mapcaster.builder_setup import table_map_path
+from mapcaster.domain.scene import Scene
+from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
+from mapcaster.ui.dm_window import DmWindow
+
+logger = logging.getLogger(__name__)
+
+# Nach der letzten Änderung so lange warten, dann sichern. Beim Malen mit dem
+# Pinsel kommen viele Änderungen pro Sekunde; gesichert wird erst danach.
+AUTOSAVE_DELAY_MS = 2000
+# Nach dem Start kurz warten, damit das Fenster steht, bevor gefragt wird.
+RESTORE_QUESTION_DELAY_MS = 300
+
+
+def _is_builder_output(path: Path) -> bool:
+    return path.resolve().parent == table_map_path().parent.resolve()
+
+
+def keep_map_with_scene(scene: Scene, scene_path: Path) -> Scene:
+    """Kopiert eine Baukasten-Karte ("Auf den Tisch") neben die Szene.
+
+    Returns:
+        Die Szene mit dem Pfad der Kopie, oder unverändert bei anderen Karten.
+    """
+    if not _is_builder_output(scene.map_path):
+        return scene
+    copy = scene_path.with_name(f"{scene_path.stem}-karte{scene.map_path.suffix}")
+    source_time = scene.map_path.stat().st_mtime
+    if not copy.is_file() or copy.stat().st_mtime < source_time:
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(scene.map_path, copy)
+    return dataclasses.replace(scene, map_path=copy)
+
+
+class SceneController:
+    """Speichern, Öffnen, Auto-Speichern und Fortsetzen von Szenen."""
+
+    def __init__(
+        self, dm_window: DmWindow, keeper: SceneKeeper, autosave_file: Path | None
+    ) -> None:
+        """Verbindet das Menü des DM-Fensters.
+
+        Args:
+            dm_window: Meldet die Wünsche des DM.
+            keeper: Holt und setzt den Stand der Sitzung.
+            autosave_file: Datei für das automatische Sichern; ``None`` = aus.
+        """
+        self._window = dm_window
+        self._keeper = keeper
+        self._autosave_file = autosave_file
+        self._timer = QTimer(dm_window)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(AUTOSAVE_DELAY_MS)
+        self._timer.timeout.connect(self.autosave_now)
+        dm_window.scene_save_chosen.connect(lambda path: self.save_to(Path(path)))
+        dm_window.scene_open_chosen.connect(lambda path: self.open_file(Path(path)))
+        dm_window.restore_last_requested.connect(self.restore_last)
+        dm_window.closed.connect(self.autosave_now)
+
+    @property
+    def autosave_pending(self) -> bool:
+        """Ob eine Sicherung geplant, aber noch nicht geschrieben ist."""
+        return self._timer.isActive()
+
+    def schedule_autosave(self, *_changed: object) -> None:
+        """Nach einer Änderung: Sichern planen (startet die Wartezeit neu)."""
+        self._timer.start()
+
+    def autosave_now(self) -> None:
+        """Sichert sofort. Fehler landen im Log, stören aber das Spiel nicht."""
+        self._timer.stop()
+        scene = self._keeper.capture()
+        if scene is None or self._autosave_file is None:
+            return
+        try:
+            save_scene(self._autosave_file, keep_map_with_scene(scene, self._autosave_file))
+        except SceneFileError, OSError:
+            logger.exception("Automatisches Sichern fehlgeschlagen.")
+
+    def save_to(self, path: Path) -> bool:
+        """Speichert die Szene in eine Datei, die der DM gewählt hat."""
+        scene = self._keeper.capture()
+        if scene is None:
+            self._window.show_error("Es ist keine Karte geöffnet, die gespeichert werden kann.")
+            return False
+        try:
+            save_scene(path, keep_map_with_scene(scene, path))
+        except (SceneFileError, OSError) as error:
+            logger.warning("Szene nicht gespeichert: %s", error)
+            self._window.show_error(f"Die Szene wurde nicht gespeichert.\n\n{error}")
+            return False
+        logger.info("Szene gespeichert: %s", path)
+        return True
+
+    def open_file(self, path: Path) -> bool:
+        """Öffnet eine Szene; bei Fehlern bleibt alles, wie es war."""
+        try:
+            scene = load_scene(path)
+            fog_restored = self._keeper.apply(scene)
+        except (SceneFileError, SceneError) as error:
+            logger.warning("Szene nicht geöffnet: %s", error)
+            self._window.show_error(str(error))
+            return False
+        if not fog_restored:
+            self._window.show_info(
+                "Die Karte hat sich seit dem Speichern verändert.\n"
+                "Raster und Ausschnitt sind wiederhergestellt, der Nebel ist wieder ganz zu."
+            )
+        return True
+
+    def restore_last(self) -> bool:
+        """Lädt die automatisch gesicherte Sitzung (Menü)."""
+        if self._autosave_file is None or not self._autosave_file.is_file():
+            self._window.show_info("Es gibt noch keine gesicherte Sitzung.")
+            return False
+        return self.open_file(self._autosave_file)
+
+    def offer_restore(self) -> None:
+        """Fragt beim Start, ob die gesicherte letzte Sitzung weitergehen soll.
+
+        Ist schon eine Karte offen (z. B. per Doppelklick), wird nicht gefragt.
+        """
+        if self._autosave_file is None or not self._autosave_file.is_file():
+            return
+        if self._keeper.capture() is not None:
+            return
+        try:
+            scene = load_scene(self._autosave_file)
+        except SceneFileError:
+            logger.exception("Gesicherte Sitzung ist nicht lesbar, wird ignoriert.")
+            return
+        if self._window.ask_yes_no(
+            "Letzte Sitzung",
+            f"Mit der letzten Sitzung weitermachen?\n\nKarte: {scene.map_path.name}",
+        ):
+            self.open_file(self._autosave_file)
+
+
+def connect_scenes(
+    dm_window: DmWindow,
+    session: MapSession,
+    fog: FogEditor,
+    table: TableView,
+    autosave_file: Path | None,
+) -> SceneController:
+    """Richtet Szenen ein. Ohne ``autosave_file`` gibt es kein Auto-Speichern.
+
+    Returns:
+        Der Controller. Er hängt am DM-Fenster und lebt so lange wie dieses.
+    """
+    controller = SceneController(dm_window, SceneKeeper(session, fog, table), autosave_file)
+    if autosave_file is None:
+        return controller
+    session.add_listener(controller.schedule_autosave)
+    fog.add_listener(controller.schedule_autosave)
+    table.add_listener(controller.schedule_autosave)
+    QTimer.singleShot(RESTORE_QUESTION_DELAY_MS, controller.offer_restore)
+    return controller

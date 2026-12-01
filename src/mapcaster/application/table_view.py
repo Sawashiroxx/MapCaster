@@ -145,6 +145,25 @@ class TableView:
         )
         return value
 
+    def restore(
+        self, grid: GridSpec, *, show_grid: bool, true_scale: bool, center: tuple[float, float]
+    ) -> None:
+        """Übernimmt Raster und Ausschnitt aus einer Szene.
+
+        Die Kalibrierung bleibt die des Beamers. Ohne Kalibrierung wird
+        "echter Maßstab" nicht eingeschaltet.
+        """
+        calibrated = self._state.pixels_per_inch is not None
+        self._set(
+            dataclasses.replace(
+                self._state,
+                grid=grid,
+                show_grid=show_grid,
+                true_scale=true_scale and calibrated,
+                center=center,
+            )
+        )
+
     def move_center(self, dx: float, dy: float) -> None:
         """Verschiebt den Beamer-Ausschnitt um (``dx``, ``dy``) Kartenpixel."""
         x, y = self._state.center
