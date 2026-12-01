@@ -7,6 +7,7 @@ import pytest
 from mapcaster.application.fog_tools import (
     DEFAULT_BRUSH_RADIUS,
     MAX_BRUSH_RADIUS,
+    MAX_UNDO,
     MIN_BRUSH_RADIUS,
     FogEditor,
     FogTool,
@@ -169,3 +170,77 @@ def test_rect_outside_map_does_not_notify(editor: tuple[FogEditor, list[float]])
     fog_editor.apply_rect(1000, 1000, 2000, 2000)
 
     assert seen == [0.0]
+
+
+# --- Rückgängig -----------------------------------------------------------
+
+
+def _editor_with_map() -> FogEditor:
+    editor = FogEditor()
+    editor.start_new_map(BattleMap(Path("karte.png"), 400, 300))
+    return editor
+
+
+def test_undo_takes_back_one_whole_brush_stroke() -> None:
+    editor = _editor_with_map()
+    assert not editor.can_undo
+
+    editor.begin_stroke()
+    editor.brush_at(100, 100)
+    editor.brush_at(200, 100)
+    editor.begin_stroke()
+    editor.brush_at(300, 200)
+    assert editor.fog is not None
+
+    assert editor.undo()
+    assert editor.fog.is_fogged(300, 200)
+    assert not editor.fog.is_fogged(200, 100)  # erster Strich bleibt
+    assert editor.undo()
+    assert editor.fog.revealed_fraction() == 0.0
+    assert not editor.undo()
+
+
+def test_stroke_outside_map_saves_nothing() -> None:
+    editor = _editor_with_map()
+
+    editor.begin_stroke()
+    editor.brush_at(-5000, -5000)
+
+    assert not editor.can_undo
+
+
+def test_rect_and_all_buttons_are_undoable() -> None:
+    editor = _editor_with_map()
+    assert editor.fog is not None
+    editor.tool = FogTool.REVEAL_RECT
+    editor.apply_rect(0, 0, 100, 100)
+    editor.apply_rect(-50, -50, -10, -10)  # außerhalb: kein Schritt
+    editor.reveal_all()
+    editor.hide_all()
+
+    editor.undo()
+    assert editor.fog.revealed_fraction() == 1.0
+    editor.undo()
+    assert not editor.fog.is_fogged(50, 50)
+    assert editor.fog.is_fogged(200, 200)
+    editor.undo()
+    assert editor.fog.revealed_fraction() == 0.0
+    assert not editor.can_undo
+
+
+def test_undo_is_limited_and_new_map_or_scene_clears_it() -> None:
+    editor = _editor_with_map()
+    for _ in range(MAX_UNDO + 5):
+        editor.reveal_all()
+    assert len(editor._history) == MAX_UNDO
+
+    editor.start_new_map(BattleMap(Path("karte.png"), 400, 300))
+    assert not editor.can_undo
+    editor.reveal_all()
+    assert editor.fog is not None
+    editor.restore(editor.fog.snapshot())
+    assert not editor.can_undo
+
+
+def test_undo_without_map() -> None:
+    assert not FogEditor().undo()

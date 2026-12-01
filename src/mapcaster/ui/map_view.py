@@ -65,6 +65,7 @@ class MapView(QWidget):
     """Kartenbild mit Raster und Nebel.
 
     Signals:
+        brush_started: Ein Pinselstrich beginnt (für Rückgängig: ein Strich = ein Schritt).
         brush_point: Pinsel an Kartenpunkt (x, y) anwenden.
         rect_finished: Rechteck mit den Kartenecken (x0, y0, x1, y1) anwenden.
         pan_dragged: Mit der rechten Maustaste um (dx, dy) Kartenpixel gezogen.
@@ -76,6 +77,7 @@ class MapView(QWidget):
         wall_erase_at: Wand nahe (x, y) löschen; dazu die Toleranz in Kartenpixeln.
     """
 
+    brush_started = Signal()
     brush_point = Signal(float, float)
     rect_finished = Signal(float, float, float, float)
     pan_dragged = Signal(float, float)
@@ -279,6 +281,7 @@ class MapView(QWidget):
             self._dragged_token = hit
             return
         if self._brush_mode:
+            self.brush_started.emit()
             self._emit_brush(position)
         else:
             self._drag_start = position

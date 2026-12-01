@@ -45,6 +45,7 @@ SIDEBAR_WIDTH = 270
 OPEN_MAP_SHORTCUT = "Ctrl+O"
 SAVE_SCENE_SHORTCUT = "Ctrl+S"
 OPEN_SCENE_SHORTCUT = "Ctrl+Shift+O"
+UNDO_SHORTCUT = "Ctrl+Z"
 SCENE_FILE_FILTER = "MapCaster-Szenen (*.mcscene)"
 CALIBRATION_QUESTION = (
     "Auf dem Tisch ist jetzt eine weiße Linie zu sehen.\n"
@@ -75,6 +76,7 @@ class DmWindow(QMainWindow):
         brush_radius_changed: Neuer Pinselradius in Kartenpixeln.
         reveal_all_requested: "Alles aufdecken" wurde bestätigt.
         hide_all_requested: "Alles verdecken" wurde bestätigt.
+        undo_requested: Strg+Z / *Bearbeiten → Rückgängig*.
         scene_save_chosen: Szene unter diesem Pfad speichern (endet auf ``.mcscene``).
         scene_open_chosen: Diese Szenendatei öffnen.
         restore_last_requested: Die automatisch gesicherte letzte Sitzung laden.
@@ -91,6 +93,7 @@ class DmWindow(QMainWindow):
     reveal_all_requested = Signal()
     hide_all_requested = Signal()
     scene_save_chosen = Signal(str)
+    undo_requested = Signal()
     scene_open_chosen = Signal(str)
     restore_last_requested = Signal()
 
@@ -162,6 +165,7 @@ class DmWindow(QMainWindow):
 
         self._theme_actions: dict[str, QAction] = {}
         self._create_file_menu()
+        self._create_edit_menu()
         self._create_view_menu(themes)
         self._create_help_menu(check_for_updates=check_for_updates)
         self.set_current_theme(current_theme_id)
@@ -313,6 +317,17 @@ class DmWindow(QMainWindow):
         path, _filter = QFileDialog.getOpenFileName(self, "Szene öffnen", "", SCENE_FILE_FILTER)
         if path:
             self.scene_open_chosen.emit(path)
+
+    def _create_edit_menu(self) -> None:
+        """Menü "Bearbeiten": Rückgängig für Nebel (bzw. Wände beim Wand-Werkzeug)."""
+        undo_action = QAction("&Rückgängig", self)
+        undo_action.setShortcut(QKeySequence(UNDO_SHORTCUT))
+        undo_action.setToolTip(
+            "Nimmt den letzten Nebel-Schritt zurück, beim Wand-Werkzeug die letzte Wand"
+        )
+        undo_action.triggered.connect(self.undo_requested.emit)
+        self.menuBar().addMenu("&Bearbeiten").addAction(undo_action)
+        self.undo_action = undo_action
 
     def _create_view_menu(self, themes: Sequence[Theme]) -> None:
         """Legt "Ansicht > Theme" mit einem Eintrag pro Theme an."""

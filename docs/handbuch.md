@@ -82,6 +82,7 @@ Links im MapCaster-Fenster ist die Seitenleiste. Ganz oben liegt die Fläche **N
 
 - **Pinselgröße**: mit dem Regler oder den Tasten `[` (kleiner) und `]` (größer). Der gestrichelte Kreis unter der Maus zeigt, wie groß der Pinsel gerade ist.
 - **Alles auf / Alles zu**: Fragt vorher nach, damit du die Karte nicht aus Versehen verrätst.
+- **Rückgängig: Strg+Z** (oder *Bearbeiten → Rückgängig*). Nimmt den letzten Schritt zurück: einen ganzen Pinselstrich, ein Rechteck oder "Alles auf/zu". Bis zu 30 Schritte. Ist gerade ein Wand-Werkzeug gewählt, nimmt Strg+Z stattdessen die letzte Wand zurück.
 - Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
 ## Figuren (Token)
@@ -110,7 +111,7 @@ Wände sieht nur der DM (pink, Türen orange). Sie sind die Grundlage für Sicht
 - **Bildkarten** zeichnest du selbst nach:
   1. **Wand ziehen** (Taste W) wählen.
   2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
-  3. **Letzte zurück** (Strg+Z) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
+  3. **Letzte zurück** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
 - Solange ein Wand-Werkzeug aktiv ist, malst du keinen Nebel und verschiebst keine Figuren. Nochmal auf das Werkzeug klicken (oder ein Nebel-Werkzeug wählen) schaltet es ab.
 - **Wände anzeigen** blendet sie im DM-Fenster aus, ohne sie zu löschen.
 - Wände werden mit der Szene gesichert.

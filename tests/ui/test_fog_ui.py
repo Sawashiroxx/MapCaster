@@ -16,6 +16,7 @@ from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.application.updates import ReleaseInfo
+from mapcaster.application.wall_board import WallBoard
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
@@ -283,3 +284,64 @@ def test_whole_flow_from_map_to_beamer(qtbot: QtBot, qapp: QApplication, tmp_pat
     _toolbar_action(dm_window, "Rechteck zu").trigger()
     dm_window.map_view.rect_finished.emit(100.0, 100.0, 200.0, 200.0)
     assert _pixel(beamer_window, cx, cy) == BLACK
+
+
+def test_ctrl_z_undoes_fog_or_walls_depending_on_tool(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    map_file = tmp_path / "gruft.png"
+    image = QImage(300, 300, QImage.Format.Format_RGB32)
+    image.fill(MAP_COLOR)
+    assert image.save(str(map_file))
+    fog_editor = FogEditor()
+    walls = WallBoard()
+    service = SettingsService(
+        AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+    )
+    dm_window, beamer_window = start_ui(
+        qapp,
+        service,
+        MapSession(QtImageSizeReader()),
+        _NoUpdates(),
+        Workspace(fog=fog_editor, walls=walls),
+    )
+    qtbot.addWidget(dm_window)
+    qtbot.addWidget(beamer_window)
+    dm_window.map_file_chosen.emit(str(map_file))
+    assert dm_window.undo_action.shortcut().toString() == "Ctrl+Z"
+
+    dm_window.map_view.brush_started.emit()
+    dm_window.map_view.brush_point.emit(150.0, 150.0)
+    dm_window.map_view.wall_drawn.emit(0.0, 0.0, 200.0, 0.0)
+    assert fog_editor.fog is not None
+    assert fog_editor.fog.revealed_fraction() > 0
+
+    dm_window.wall_panel.draw_action.trigger()
+    dm_window.undo_action.trigger()
+    assert walls.walls == ()
+    assert fog_editor.fog.revealed_fraction() > 0
+
+    dm_window.wall_panel.release_tool()
+    dm_window.undo_action.trigger()
+    assert fog_editor.fog.revealed_fraction() == 0.0
+
+
+def test_pressing_brush_starts_a_stroke(qtbot: QtBot) -> None:
+    view = MapView(interactive=True)
+    qtbot.addWidget(view)
+    view.resize(200, 200)
+    view.set_pixmap(_pixmap())
+    with qtbot.waitExposed(view):
+        view.show()
+    started: list[bool] = []
+    view.brush_started.connect(lambda: started.append(True))
+
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(50, 50)
+    )
+    view.set_brush_mode(brush=False)
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(50, 50)
+    )
+
+    assert started == [True]

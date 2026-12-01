@@ -5,6 +5,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Nebel rückgängig: Strg+Z bzw. *Bearbeiten → Rückgängig* nimmt den letzten Pinselstrich, das letzte Rechteck oder "Alles auf/zu" zurück (bis zu 30 Schritte). Bei gewähltem Wand-Werkzeug trifft Strg+Z die letzte Wand.
+
 ## [0.7.0] - 2026-12-01
 
 ### Hinzugefügt
