@@ -9,7 +9,7 @@ laut Schichtenregel nicht auf Dateien zugreifen).
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QImage, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -39,7 +39,7 @@ from mapcaster.domain.tile_map import (
 from mapcaster.ui.builder_canvas import BuilderCanvas, PaintMode
 from mapcaster.ui.card import Card
 from mapcaster.ui.sample_map import sample_project_path
-from mapcaster.ui.tile_renderer import render_tile_map
+from mapcaster.ui.tile_renderer import render_tile_map, update_tile_map_image
 
 WINDOW_TITLE = "Karten-Baukasten"
 SIDEBAR_WIDTH = 280  # mit Platz für den Bildlauf
@@ -104,6 +104,8 @@ class BuilderWindow(QMainWindow):
         self.resize(1300, 850)
         self._builder = builder
         self._dirty = False
+        # Zuletzt gezeichnete Karte samt Bild.
+        self._shown: tuple[TileMap, QImage] | None = None
         self._last_dir = str(Path.home())
         # Eine schnelle Mausbewegung malt oft mehrere Felder auf einmal. Neu
         # gezeichnet wird erst, wenn Qt wieder frei ist: einmal für alle.
@@ -310,7 +312,13 @@ class BuilderWindow(QMainWindow):
 
     def _render(self, tile_map: TileMap) -> None:
         cell = preview_cell_px(tile_map.columns, tile_map.rows)
-        self.canvas.set_image(render_tile_map(tile_map, cell), tile_map.columns, tile_map.rows)
+        if self._shown is None:
+            image = render_tile_map(tile_map, cell)
+        else:
+            # Nur das Geänderte: Auf großen Karten dauert alles fast eine Sekunde.
+            image = update_tile_map_image(self._shown[1], self._shown[0], tile_map, cell)
+        self._shown = (tile_map.copy(), image)
+        self.canvas.set_image(image, tile_map.columns, tile_map.rows)
         self.columns_box.setValue(tile_map.columns)
         self.rows_box.setValue(tile_map.rows)
 

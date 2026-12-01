@@ -35,7 +35,7 @@ Beispiel: `feat: Fog of War mit Pinsel aufdecken`
 
 ## Versionierung und Release
 
-[Semantic Versioning](https://semver.org/lang/de/): `0.x.y` bis zum MVP, dann `1.0.0`.
+[Semantic Versioning](https://semver.org/lang/de/): `0.x.y` bis ein ganzer Spielabend am echten Tisch ohne Fehler lief, dann `1.0.0`. Ab 0.19 kommen bis dahin nur Fehlerbehebungen, gesammelt statt einzeln.
 Die Version steht **nur** in `pyproject.toml`. Jede Version bekommt einen Eintrag in `CHANGELOG.md`.
 
 Release machen:

@@ -1,5 +1,6 @@
 """UI-Tests für den Karten-Baukasten: Zeichner, Malfläche, Fenster, Anbindung."""
 
+import random
 import tempfile
 from pathlib import Path
 
@@ -30,7 +31,7 @@ from mapcaster.ui.builder_window import BuilderWindow, preview_cell_px
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_images import QtImageSizeReader
 from mapcaster.ui.sample_map import sample_project_path
-from mapcaster.ui.tile_renderer import ROCK, WALL, render_tile_map
+from mapcaster.ui.tile_renderer import ROCK, WALL, render_tile_map, update_tile_map_image
 
 CELL = 50
 
@@ -931,3 +932,27 @@ def test_window_fits_on_a_small_laptop(qtbot: QtBot) -> None:
     window, _builder = _window(qtbot)
 
     assert window.minimumSizeHint().height() <= 600
+
+
+def _largest_difference(first: QImage, second: QImage) -> int:
+    return max(
+        abs(a - b) for a, b in zip(bytes(first.constBits()), bytes(second.constBits()), strict=True)
+    )
+
+
+def test_partial_rendering_looks_like_the_full_picture(qtbot: QtBot) -> None:
+    rng = random.Random(5)
+    for cell in (8, 17, 40):
+        tile_map = TileMap(14, 11)
+        image = render_tile_map(tile_map, cell)
+        for _step in range(25):
+            before = tile_map.copy()
+            for _cell in range(rng.randint(0, 3)):
+                column, row = rng.randrange(14), rng.randrange(11)
+                tile_map.set_terrain(column, row, rng.choice(list(Terrain)))
+                tile_map.set_prop(column, row, rng.choice([None, *Prop]))
+            image = update_tile_map_image(image, before, tile_map, cell)
+            # Runden darf um eine Farbstufe abweichen, mehr nicht.
+            assert _largest_difference(image, render_tile_map(tile_map, cell)) <= 1
+    bigger = tile_map.resized(15, 12)
+    assert update_tile_map_image(image, tile_map, bigger, 40) == render_tile_map(bigger, 40)

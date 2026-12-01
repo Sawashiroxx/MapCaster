@@ -67,12 +67,19 @@ class TemplateLibrary:
         self._custom: list[TokenTemplate] = []
         # Gesperrt, solange eine unlesbare Datei nicht gesichert werden konnte.
         self._save_blocked = False
+        self._unreadable = False
         if repository is not None:
             try:
                 self._custom = list(repository.load())
             except TemplateError:
                 logger.exception("Eigene Vorlagen nicht lesbar, starte ohne.")
+                self._unreadable = True
                 self._back_up(repository)
+
+    @property
+    def unreadable(self) -> bool:
+        """Ob die eigenen Vorlagen beim Start nicht zu lesen waren."""
+        return self._unreadable
 
     def templates(self, kind: TokenKind) -> tuple[TokenTemplate, ...]:
         """Alle Vorlagen einer Art: eingebaute zuerst, dann eigene."""

@@ -30,7 +30,7 @@ def seen_areas(
     return [
         visibility_polygon(token.x, token.y, walls, token.sight * grid.cell_px)
         for token in tokens
-        if token.sight > 0 and not _in_wall(token, walls)
+        if token.sight > 0 and token.acts and not _in_wall(token, walls)
     ]
 
 

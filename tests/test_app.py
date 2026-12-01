@@ -34,10 +34,12 @@ def test_broken_settings_fall_back_to_defaults_and_log(
     settings_file = tmp_path / "settings.json"
     settings_file.write_text("{kaputt", encoding="utf-8")
 
+    problems: list[str] = []
     with caplog.at_level(logging.ERROR):
-        settings = load_settings(JsonSettingsRepository(settings_file))
+        settings = load_settings(JsonSettingsRepository(settings_file), problems)
 
     assert settings == AppSettings()
+    assert problems == [mapcaster.app.BROKEN_SETTINGS_TEXT]
     assert "Standardwerte" in caplog.text
     # Die Ursache muss mitgeloggt werden (kein verschluckter Fehler).
     assert caplog.records[0].exc_info is not None

@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.19.0.
+> Stand: Version 0.19.1.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -190,7 +190,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 4. **Setzen** (oder Enter im Namensfeld). Das Objekt erscheint in der Mitte dessen, was der Tisch zeigt, oder auf dem nächsten freien Feld daneben. Der Name zählt weiter: nach "Goblin 1" steht "Goblin 2" bereit.
 5. **Verschieben:** am Laptop mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet es beim Loslassen ein.
 6. **Auswählen:** Objekt anklicken. Darunter stehen Zustände und Notizen, und du kannst:
-   - **Vor Spielern verstecken** (`H`): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel sind von Anfang an versteckt.
+   - **Vor Spielern verstecken** (`H`): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel sind von Anfang an versteckt. Versteckte Monster, Fallen und Rätsel leuchten nicht und decken keinen Nebel auf; versteckte Figuren (wie die Vorlagen Fackel und Gruppe) schon.
    - **Ändern …** (`F2`): Name, Größe, Farbe, Sicht und Licht.
    - **Zustände …** (`C`): liegend, vergiftet, betäubt, gepackt, verängstigt, konzentriert, bewusstlos, tot. Die Spieler sehen sie als Abzeichen, tote Figuren sind durchgestrichen.
    - **Notizen …**: Notizen ändern.

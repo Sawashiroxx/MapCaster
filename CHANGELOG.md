@@ -5,6 +5,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-01
+
+### Behoben
+
+- Versteckte Monster, Fallen und Rätsel leuchten nicht mehr und decken keinen Nebel auf. Vorher verriet der Lichtschein ihren Platz. Versteckte Figuren (Fackel, Gruppe) wirken weiter.
+- Waren Einstellungen oder eigene Vorlagen nicht lesbar, sagt MapCaster das jetzt beim Start. Vorher stand es nur im Protokoll.
+
+### Geändert
+
+- Baukasten: Malen auf großen Karten ist viel schneller (100 x 100 Felder: rund 20 statt 800 ms je Feld).
+
 ## [0.19.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -314,7 +325,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.1
 [0.19.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.0
 [0.18.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.18.0
 [0.17.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.17.0
