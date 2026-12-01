@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.9.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.9.1`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
