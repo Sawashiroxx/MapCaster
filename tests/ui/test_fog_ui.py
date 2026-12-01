@@ -3,8 +3,8 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QAction, QColor, QImage, QPixmap
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QAction, QColor, QImage, QMouseEvent, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSlider
 from pytestqt.qtbot import QtBot
@@ -348,3 +348,62 @@ def test_pressing_brush_starts_a_stroke(qtbot: QtBot) -> None:
     )
 
     assert started == [True]
+
+
+def test_fog_tool_off_leaves_the_fog_alone(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    map_file = tmp_path / "gruft.png"
+    image = QImage(300, 300, QImage.Format.Format_RGB32)
+    image.fill(MAP_COLOR)
+    assert image.save(str(map_file))
+    tools = Workspace()
+    service = SettingsService(
+        AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+    )
+    dm_window, beamer_window = start_ui(
+        qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), tools
+    )
+    qtbot.addWidget(dm_window)
+    qtbot.addWidget(beamer_window)
+    dm_window.map_file_chosen.emit(str(map_file))
+    dm_window.grab()
+    tools.tokens.add("Held", size=1.0, color="#2e6fd8", x=50, y=50)
+    view = dm_window.map_view
+    off = next(a for a in dm_window.fog_panel.tool_actions if a.data() == FogTool.OFF.value)
+    assert off.shortcut().toString() == "5"
+    fog = tools.fog.fog
+    assert fog is not None
+
+    def drag(x0: float, y0: float, x1: float, y1: float) -> None:
+        transform = view.view_transform()
+        assert transform is not None
+        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        for kind, spot, button, held in (
+            (QEvent.Type.MouseButtonPress, (x0, y0), left, left),
+            (QEvent.Type.MouseMove, (x1, y1), none, left),
+            (QEvent.Type.MouseButtonRelease, (x1, y1), left, none),
+        ):
+            point = QPointF(*transform.to_view(*spot))
+            event = QMouseEvent(
+                kind,
+                point,
+                view.mapToGlobal(point),
+                button,
+                held,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            QApplication.sendEvent(view, event)
+
+    off.trigger()
+    drag(200, 200, 250, 250)
+    tools.fog.apply_rect(0, 0, 300, 300)
+    tools.fog.brush_at(100, 100)
+    assert fog.revealed_fraction() == 0.0
+    drag(50, 50, 150, 200)  # Figur lässt sich weiter ziehen
+    assert tools.tokens.tokens[0].x > 100
+    view.grab()
+
+    dm_window.fog_panel.tool_actions[0].trigger()
+    drag(200, 250, 250, 250)
+    assert fog.revealed_fraction() > 0.0

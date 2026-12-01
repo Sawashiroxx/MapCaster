@@ -289,6 +289,8 @@ class MapView(QWidget):
         self._areas: tuple[Area, ...] = ()
         self._units = Units.METRIC
         self._brush_mode = True
+        # Pinsel und Rechteck abgeschaltet: nur Figuren ziehen.
+        self._fog_locked = False
         self._brush_radius = 0.0
         self._mouse: QPointF | None = None
         self._drag_start: QPointF | None = None
@@ -466,6 +468,13 @@ class MapView(QWidget):
         self._drag_start = None
         self.update()
 
+    def set_fog_locked(self, locked: bool) -> None:
+        """Ob die linke Taste den Nebel in Ruhe lässt und nur Figuren zieht."""
+        self._fog_locked = locked
+        self._brushing = False
+        self._drag_start = None
+        self.update()
+
     def set_brush_radius(self, radius: float) -> None:
         """Pinselradius in Kartenpixeln (für die Vorschau unter der Maus)."""
         self._brush_radius = radius
@@ -616,7 +625,7 @@ class MapView(QWidget):
             self._brushing = True
             self.brush_started.emit()
             self._emit_brush(position)
-        else:
+        elif not self._fog_locked:
             self._drag_start = position
         self._mouse = position
         self.update()

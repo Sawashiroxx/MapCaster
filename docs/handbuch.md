@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.19.2.
+> Stand: Version 0.19.3.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -21,7 +21,7 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 
 | Taste | Was passiert |
 |---|---|
-| `1` `2` `3` `4` | Nebel: Pinsel auf, Pinsel zu, Rechteck auf, Rechteck zu |
+| `1` `2` `3` `4` `5` | Nebel: Pinsel auf, Pinsel zu, Rechteck auf, Rechteck zu, nur Figuren |
 | `[` `]` | Pinsel kleiner, größer |
 | `F` | Sicht der Figuren an/aus |
 | `U` `B` | Tisch: Überblick, Schwarz |
@@ -132,6 +132,10 @@ Anfangs ist es taghell. Mit dem Regler **Dunkelheit** wird es auf der Karte dunk
 2. Lichtquellen setzen: Vorlage **Fackel**, **Laterne** oder **Kerze** (Art "Figur"). Die Spieler sehen nur den Lichtschein, nicht das Zeichen.
 3. Trägt ein Held die Fackel, gib ihm unter **Ändern …** (`F2`) eine Weite bei **Licht**. Das Licht wandert dann mit.
 
+**Nichts zu sehen?** Bei Dunkelheit "aus" ist überall Tag, dann fällt kein Licht auf. Erst den Regler nach rechts schieben.
+
+**Sicht oder Licht?** *Sicht* deckt den Nebel auf (nur mit **Sicht der Figuren**, `F`). *Licht* macht hell, was schon aufgedeckt ist (nur bei Dunkelheit). Das eine ersetzt das andere nicht.
+
 Wände und geschlossene Türen werfen Schatten. Licht deckt keinen Nebel auf: Was im Nebel liegt, bleibt schwarz. Am Laptop ist die Dunkelheit schwächer, damit du die Karte noch erkennst. Sie wird mit der Szene gesichert; eine neue Karte ist wieder taghell.
 
 ### Drehen und Geräte
@@ -159,6 +163,7 @@ Eine neu geöffnete Karte ist für die Spieler **komplett verdeckt**. Du siehst 
 | Pinsel zu | `2` | Genauso, legt den Nebel wieder drüber |
 | Rechteck auf | `3` | Ein Rechteck aufziehen, beim Loslassen wird es aufgedeckt |
 | Rechteck zu | `4` | Genauso, verdeckt das Rechteck |
+| Nur Figuren | `5` | Pinsel aus: Die Maus zieht nur Figuren und ändert den Nebel nicht. Gut zusammen mit **Sicht der Figuren** |
 
 - **Pinselgröße**: mit dem Regler oder `[` und `]`. Der gestrichelte Kreis unter der Maus zeigt, wie groß der Pinsel ist.
 - **Alles auf / Alles zu**: fragt vorher nach, damit du die Karte nicht aus Versehen verrätst. Wollen die Spieler nur wissen, wo sie sind, nimm lieber **Überblick**.
@@ -173,7 +178,7 @@ Mit **Sicht der Figuren** (`F`) lichten Figuren den Nebel selbst. Anfangs ist da
 3. **Sicht der Figuren** einschalten.
 4. Figur dorthin ziehen, wo die Gruppe steht, und loslassen. Der Nebel lichtet sich, so weit ihre **Sicht** reicht.
 
-Beim Ziehen wird nichts aufgedeckt, erst beim Loslassen. Zieh in kleinen Schritten, sonst bleibt der Weg dazwischen verdeckt. Wände und geschlossene Türen halten die Sicht auf. Öffnest du eine Tür, sehen die Figuren hindurch. `Strg+Z` nimmt erst das Aufdecken zurück, nochmal auch den Zug der Figur. Eine Figur genau auf einer Wand oder geschlossenen Tür sieht nichts.
+Aufgedeckt wird beim Loslassen, und zwar der ganze Weg, den du gezogen hast. Ziehst du durch eine Wand oder geschlossene Tür, zählt nur das Ziel. Aufgedecktes bleibt offen, auch wenn die Figur weitergeht. Figuren mit **Sicht** 0 (Monster, NSC) decken nichts auf; mit `F2` änderst du das. Wände und geschlossene Türen halten die Sicht auf. Öffnest du eine Tür, sehen die Figuren hindurch. `Strg+Z` nimmt erst das Aufdecken zurück, nochmal auch den Zug der Figur. Eine Figur genau auf einer Wand oder geschlossenen Tür sieht nichts.
 
 ## Figuren, Monster, Fallen und Rätsel
 
@@ -254,7 +259,7 @@ Neu kalibrieren musst du nur, wenn sich etwas ändert: Beamer verschoben oder ge
 2. Bei **Feldgröße** eintragen, wie viele Pixel ein Feld auf dem Kartenbild hat. Das steht oft beim Download dabei (z. B. 70 px oder 140 px). Sonst so lange ändern, bis die Linien auf den Feldern liegen.
 3. Bei **Versatz x** und **y** das Raster verschieben, bis es genau sitzt.
 
-Mit Enter bestätigen. Danach wirken die Tasten `1` bis `4` wieder für den Nebel. Bei Beispielkarte und Baukasten-Karten stimmt das Raster schon.
+Mit Enter bestätigen. Danach wirken die Tasten `1` bis `5` wieder für den Nebel. Bei Beispielkarte und Baukasten-Karten stimmt das Raster schon.
 
 ### 3. Echter Maßstab
 
@@ -271,7 +276,7 @@ Eine **Szene** ist der Stand am Tisch: Karte, Nebel, Figuren, Wände, Raster und
 
 - **Automatisch gesichert:** ein paar Sekunden nach jeder Änderung und beim Beenden.
 - **Weitermachen:** Beim Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Nein** hebt MapCaster sie auf: **Datei → Abgelehnte Sitzung öffnen**. Aufgehoben wird immer nur die zuletzt abgelehnte. **Datei → Letzte Sitzung fortsetzen** geht jederzeit.
-- **Frühere Stände:** Öffnest du eine andere Karte oder Szene, ohne zu speichern, legt MapCaster den bisherigen Stand beiseite. **Datei → Frühere Stände** holt ihn zurück (die letzten acht).
+- **Frühere Stände:** Öffnest du eine andere Karte oder Szene, ohne zu speichern, legt MapCaster den bisherigen Stand beiseite. **Datei → Frühere Stände** holt ihn zurück (die letzten acht). Auch eine beim Start abgelehnte Sitzung steht dort.
 - **Eigene Szenen:** **Datei → Szene speichern …** (`Strg+S`) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (`Strg+Umschalt+O`) lädt sie. Die letzten acht stehen unter **Datei → Zuletzt benutzte Szenen**.
 
 Gut zu wissen:
