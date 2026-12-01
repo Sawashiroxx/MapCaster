@@ -161,9 +161,9 @@ class UpdateController(QObject):
 
         target = self._steps.installation_dir()
         if target is None:
-            # Start aus dem Quellcode: nichts auszutauschen, Seite öffnen.
+            # Linux-Paket oder Start aus dem Quellcode: nicht selbst austauschen.
             self._window.show_info(
-                "MapCaster läuft nicht als installiertes Programm. "
+                "Hier kann sich MapCaster nicht selbst aktualisieren. "
                 "Die Download-Seite wird im Browser geöffnet."
             )
             self._steps.open_url(release.page_url)

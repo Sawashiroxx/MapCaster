@@ -146,3 +146,39 @@ jobs:
           path: dist/MapCaster/
           if-no-files-found: error
           retention-days: 14
+
+  linux-package:
+    name: Linux-Programm und Arch-Paket
+    # Gebaut wird nur, wenn Lint und alle Tests grün sind.
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.14"
+      - name: Qt-Systembibliotheken installieren
+        # PyInstaller nimmt nur mit, was auf dem Rechner da ist.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libdbus-1-3 libxkbcommon-x11-0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-xfixes0 libxcb-cursor0 libwayland-client0 \
+            libwayland-cursor0 libwayland-egl1
+      - name: Linux-Programm bauen
+        run: bash packaging/build-linux.sh
+      - name: Arch-Paket bauen, installieren und starten (X11 und Wayland)
+        # Arch ist rollend: Das aktuelle Abbild entspricht dem, was Nutzer haben.
+        run: |
+          docker run --rm -v "$PWD:/work" archlinux:base-devel \
+            bash /work/packaging/arch/build-in-container.sh
+      - name: Als Artefakt hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MapCaster-linux
+          path: |
+            dist/*.tar.gz
+            dist/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 14

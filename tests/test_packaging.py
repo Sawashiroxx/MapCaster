@@ -68,6 +68,20 @@ def test_version_prefix_is_not_confused() -> None:
         script.extract_section(SAMPLE, "0.1")
 
 
+def test_arch_package_has_the_current_version() -> None:
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "version"
+    ]
+    lines = (ROOT / "packaging" / "arch" / "PKGBUILD").read_text(encoding="utf-8").splitlines()
+
+    assert f"pkgver={version}" in lines
+
+
+@pytest.mark.parametrize("name", ["build-linux.sh", "arch/build-in-container.sh"])
+def test_shell_scripts_stop_on_errors(name: str) -> None:
+    assert "set -euo pipefail" in (ROOT / "packaging" / name).read_text(encoding="utf-8")
+
+
 def test_real_changelog_has_section_for_current_version() -> None:
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
         "version"
