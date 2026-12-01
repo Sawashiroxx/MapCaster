@@ -213,6 +213,21 @@ def test_accepted_update_downloads_installs_and_quits(
     assert rec.errors == []
 
 
+def test_update_is_cancelled_when_closing_is_refused(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    controller, recorder = _setup(qtbot, monkeypatch, tmp_path, Feed(NEW))
+    window = controller.parent()
+    assert isinstance(window, DmWindow)
+    window.add_close_guard(lambda: False)
+
+    _run(qtbot, controller, manual=True)
+
+    assert recorder.launched == []
+    assert recorder.quit_calls == 0
+    assert "abgebrochen" in recorder.infos[-1]
+
+
 def test_download_error_is_shown_and_nothing_installed(
     qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

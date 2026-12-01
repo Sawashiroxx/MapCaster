@@ -183,7 +183,7 @@ class UpdateController(QObject):
         dialog.setValue(0)
         self._progress_dialog = dialog
 
-        work_dir = Path(tempfile.mkdtemp(prefix="mapcaster-update-"))
+        work_dir = Path(tempfile.mkdtemp(prefix=windows_installer.WORK_DIR_PREFIX))
         threading.Thread(
             target=self._download_worker, args=(release, target, work_dir), daemon=True
         ).start()
@@ -220,6 +220,12 @@ class UpdateController(QObject):
     def _on_downloaded(self, paths: tuple[Path, Path], target: Path) -> None:
         self._close_progress()
         zip_path, work_dir = paths
+        # Vor dem Skriptstart fragen: Danach muss MapCaster sich sicher beenden.
+        if not self._window.may_close():
+            logger.info("Update abgebrochen, MapCaster bleibt offen.")
+            self._window.show_info("Das Update wurde abgebrochen.")
+            self._finish()
+            return
         try:
             prepared = self._steps.prepare(zip_path, work_dir)
             command = windows_installer.build_command(

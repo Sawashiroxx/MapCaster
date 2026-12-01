@@ -136,6 +136,13 @@ def test_declined_restore_keeps_empty_table(
 
     assert second.session.current_map is None
 
+    # Die nächste Karte überschreibt die Sicherung, nicht die abgelehnte Sitzung.
+    qtbot.waitUntil((tmp_path / "abgelehnt.mcscene").is_file, timeout=2000)
+    autosave.unlink()
+    second.dm.restore_previous_requested.emit()
+    assert second.session.current_map is not None
+    assert second.session.current_map.source.name == map_file.name
+
 
 def test_closing_saves_immediately(
     qtbot: QtBot,
@@ -252,6 +259,27 @@ def test_builder_map_is_copied_next_to_scene(
     os.utime(map_file, ns=(stamp - 10**9, stamp - 10**9))
     table.dm.scene_save_chosen.emit(str(scene_path))
     assert copy.stat().st_mtime_ns == stamp
+
+
+@pytest.mark.parametrize("name", ["zuletzt-karte.png", "abgelehnt-karte.png"])
+def test_autosaved_builder_map_is_copied_when_saving_a_scene(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path, name: str
+) -> None:
+    # So liegt die Karte nach "Letzte Sitzung fortsetzen" vor.
+    autosave = tmp_path / "zuletzt.mcscene"
+    autosaved_map = map_file.rename(tmp_path / name)
+    table = Table(qtbot, qapp, tmp_path, autosave)
+    _play(table, autosaved_map)
+    scene_path = tmp_path / "szenen" / "gruft.mcscene"
+
+    table.dm.scene_save_chosen.emit(str(scene_path))
+
+    copy = tmp_path / "szenen" / "gruft-karte.png"
+    before = copy.read_bytes()
+    assert load_scene(scene_path).map_path == copy
+    # Die nächste Baukasten-Karte überschreibt nur die Sicherung.
+    autosaved_map.write_bytes(b"andere Karte")
+    assert copy.read_bytes() == before
 
 
 def test_broken_autosave_is_ignored_at_start(

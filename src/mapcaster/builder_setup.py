@@ -15,6 +15,7 @@ from PySide6.QtGui import QGuiApplication
 
 from mapcaster.application.map_builder import MapBuilder
 from mapcaster.application.map_session import MapLoadError, MapSession
+from mapcaster.application.table_view import TableView
 from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.wall import walls_from_tile_map
@@ -46,10 +47,12 @@ def table_map_path() -> Path:
     return Path(tempfile.gettempdir()) / "MapCaster" / TABLE_MAP_NAME
 
 
-def connect_builder(dm_window: DmWindow, session: MapSession, walls: WallBoard) -> None:
+def connect_builder(
+    dm_window: DmWindow, session: MapSession, walls: WallBoard, table: TableView
+) -> None:
     """Öffnet den Baukasten über das Menü des DM-Fensters (ein Fenster, wird wiederverwendet).
 
-    Baukasten-Karten und die Beispielkarte bringen ihre Wände gleich mit.
+    Baukasten-Karten und die Beispielkarte bringen Wände und Feldgröße gleich mit.
     """
     windows: list[BuilderWindow] = []
 
@@ -57,6 +60,7 @@ def connect_builder(dm_window: DmWindow, session: MapSession, walls: WallBoard) 
         # Läuft nach dem Zuhörer aus app.py, der die Wände für die neue Karte leert.
         if battle_map.source.resolve() != sample_map_path().resolve():
             return
+        table.set_grid(EXPORT_CELL_PX, 0, 0)
         try:
             tile_map = load_tile_map(sample_project_path())
         except TileMapFileError:
@@ -71,7 +75,7 @@ def connect_builder(dm_window: DmWindow, session: MapSession, walls: WallBoard) 
 
     def open_builder() -> None:
         if not windows:
-            windows.append(create_builder_window(session, MapBuilder(), walls))
+            windows.append(create_builder_window(session, MapBuilder(), walls, table))
         window = windows[0]
         window.show()
         window.raise_()
@@ -89,9 +93,9 @@ def connect_builder(dm_window: DmWindow, session: MapSession, walls: WallBoard) 
 
 
 def create_builder_window(
-    session: MapSession, builder: MapBuilder, walls: WallBoard
+    session: MapSession, builder: MapBuilder, walls: WallBoard, table: TableView
 ) -> BuilderWindow:
-    """Baukasten-Fenster mit Dateizugriff und "Auf den Tisch" (samt Wänden)."""
+    """Baukasten-Fenster mit Dateizugriff und "Auf den Tisch" (samt Wänden und Feldgröße)."""
     window = BuilderWindow(builder)
 
     def on_open(path: str) -> None:
@@ -136,6 +140,7 @@ def create_builder_window(
                     window.show_error("Karte konnte nicht vorbereitet werden.")
                     return
                 session.load_map(target)
+                table.set_grid(EXPORT_CELL_PX, 0, 0)
                 walls.restore(walls_from_tile_map(builder.tile_map, EXPORT_CELL_PX))
         except (MapLoadError, WallError) as error:
             window.show_error(str(error))

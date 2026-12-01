@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 # Große Baukasten-Karten haben einige Tausend Wandstücke; mehr deutet auf
 # eine manipulierte Datei.
 MAX_WALLS = 20_000
+# So viele Schritte lassen sich zurücknehmen.
+MAX_UNDO = 30
 
 WallListener = Callable[[tuple[Wall, ...]], None]
 
@@ -31,6 +33,7 @@ class WallBoard:
     def __init__(self) -> None:
         """Startet ohne Karte und ohne Wände."""
         self._walls: list[Wall] = []
+        self._history: list[tuple[Wall, ...]] = []
         self._has_map = False
         self._listeners: list[WallListener] = []
 
@@ -38,6 +41,11 @@ class WallBoard:
     def walls(self) -> tuple[Wall, ...]:
         """Alle Wände in der Reihenfolge, in der sie entstanden sind."""
         return tuple(self._walls)
+
+    @property
+    def can_undo(self) -> bool:
+        """Ob es etwas zum Zurücknehmen gibt."""
+        return bool(self._history)
 
     def add_listener(self, listener: WallListener) -> None:
         """Meldet künftig jede Änderung an ``listener``."""
@@ -47,6 +55,7 @@ class WallBoard:
         """Neue Karte: keine Wände."""
         self._has_map = True
         self._walls.clear()
+        self._history.clear()
         self._notify()
 
     def draw(
@@ -69,6 +78,7 @@ class WallBoard:
         except ValueError:
             return None
         self._check_room(1)
+        self._push()
         self._walls.append(wall)
         self._notify()
         return wall
@@ -80,6 +90,7 @@ class WallBoard:
         nearest = min(self._walls, key=lambda wall: wall.distance_to(x, y))
         if nearest.distance_to(x, y) > tolerance:
             return False
+        self._push()
         self._walls.remove(nearest)
         self._notify()
         return True
@@ -122,21 +133,29 @@ class WallBoard:
         if door.distance_to(x, y) > tolerance:
             return None
         changed = change(door)
+        self._push()
         self._walls[index] = changed
         state = "offen" if changed.open else "verschlossen" if changed.locked else "zu"
         logger.info("Tür jetzt %s.", state)
         self._notify()
         return changed
 
-    def remove_last(self) -> None:
-        """Nimmt die zuletzt gezeichnete Wand weg (Rückgängig)."""
-        if self._walls:
-            self._walls.pop()
-            self._notify()
+    def undo(self) -> bool:
+        """Nimmt die letzte Änderung zurück (Zeichnen, Löschen, Tür oder Schloss).
+
+        Returns:
+            ``True``, wenn etwas zurückgenommen wurde.
+        """
+        if not self._history:
+            return False
+        self._walls = list(self._history.pop())
+        self._notify()
+        return True
 
     def clear(self) -> None:
         """Entfernt alle Wände."""
         if self._walls:
+            self._push()
             self._walls.clear()
             self._notify()
 
@@ -152,6 +171,8 @@ class WallBoard:
             msg = f"Mehr als {MAX_WALLS} Wände gehen nicht."
             raise WallError(msg)
         self._walls = restored
+        # Geladene Wände sind ein neuer Anfang: Zurück geht nicht davor.
+        self._history.clear()
         logger.info("%d Wände übernommen.", len(restored))
         self._notify()
 
@@ -164,6 +185,11 @@ class WallBoard:
         if len(self._walls) + extra > MAX_WALLS:
             msg = f"Mehr als {MAX_WALLS} Wände gehen nicht."
             raise WallError(msg)
+
+    def _push(self) -> None:
+        """Merkt sich den Stand vor einer Änderung (höchstens :data:`MAX_UNDO`)."""
+        self._history.append(self.walls)
+        del self._history[:-MAX_UNDO]
 
     def _notify(self) -> None:
         walls = self.walls

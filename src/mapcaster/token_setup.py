@@ -110,13 +110,18 @@ class TokenController:
         selected = self._board.selected
         if selected is None:
             return
-        text = self._dm.ask_text("Notizen", f"Notizen zu {selected.name}:", selected.notes)
-        if text is None:
-            return
-        try:
-            self._board.set_notes(selected.token_id, text)
-        except TokenError as error:
-            self._dm.show_error(str(error))
+        text: str | None = selected.notes
+        while True:
+            text = self._dm.ask_text("Notizen", f"Notizen zu {selected.name}:", text or "")
+            if text is None:
+                return
+            try:
+                self._board.set_notes(selected.token_id, text)
+            except TokenError as error:
+                # Noch einmal fragen, damit der getippte Text nicht verloren geht.
+                self._dm.show_error(str(error))
+            else:
+                return
 
     def hide_selected(self, hidden: bool) -> None:
         """Ausgewähltes vor den Spielern verstecken oder zeigen."""

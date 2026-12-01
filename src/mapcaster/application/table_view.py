@@ -72,6 +72,7 @@ class TableView:
             center=(0.0, 0.0),
             pixels_per_inch=pixels_per_inch,
         )
+        self._map_size: tuple[int, int] | None = None
         self._listeners: list[TableListener] = []
 
     @property
@@ -89,6 +90,7 @@ class TableView:
         Karten aus derselben Quelle haben oft dieselbe Feldgröße, deshalb wird
         das Raster nicht zurückgesetzt.
         """
+        self._map_size = (battle_map.width, battle_map.height)
         self._set(
             dataclasses.replace(self._state, center=(battle_map.width / 2, battle_map.height / 2))
         )
@@ -160,14 +162,23 @@ class TableView:
                 grid=grid,
                 show_grid=show_grid,
                 true_scale=true_scale and calibrated,
-                center=center,
+                center=self._clamp(*center),
             )
         )
 
     def move_center(self, dx: float, dy: float) -> None:
-        """Verschiebt den Beamer-Ausschnitt um (``dx``, ``dy``) Kartenpixel."""
+        """Verschiebt den Beamer-Ausschnitt um (``dx``, ``dy``) Kartenpixel.
+
+        Die Mitte bleibt auf der Karte, sonst wäre der Tisch irgendwann leer.
+        """
         x, y = self._state.center
-        self._set(dataclasses.replace(self._state, center=(x + dx, y + dy)))
+        self._set(dataclasses.replace(self._state, center=self._clamp(x + dx, y + dy)))
+
+    def _clamp(self, x: float, y: float) -> tuple[float, float]:
+        if self._map_size is None:
+            return x, y
+        width, height = self._map_size
+        return min(max(x, 0.0), float(width)), min(max(y, 0.0), float(height))
 
     def _set(self, state: TableState) -> None:
         self._state = state

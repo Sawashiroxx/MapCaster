@@ -1,8 +1,8 @@
 """Update-Datei herunterladen und ihre Prüfsumme kontrollieren."""
 
 import hashlib
+import http.client
 import logging
-import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -59,7 +59,7 @@ def download_verified(
                     raise UpdateError(msg)
                 if progress is not None:
                     progress(loaded, expected_size)
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+    except (OSError, http.client.HTTPException) as error:
         target.unlink(missing_ok=True)
         msg = f"Download fehlgeschlagen: {error}"
         raise UpdateError(msg) from error

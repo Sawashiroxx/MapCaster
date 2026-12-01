@@ -74,6 +74,8 @@ WALL_ERASE = "erase"
 WALL_DOOR = "door"
 WALL_LOCK = "lock"
 WALL_ERASE_TOLERANCE = 10.0
+# Kürzer gezogene Rechtecke (Fensterpixel) sind nur ein Klick.
+MIN_RECT_DRAG = 3.0
 
 
 def _cosmetic_pen(color: QColor, width: float, style: Qt.PenStyle = Qt.PenStyle.SolidLine) -> QPen:
@@ -196,6 +198,10 @@ class MapView(QWidget):
         self._token_grid = GridSpec(100.0)
         self._selected_token: int | None = None
         self._dragged_token: int | None = None
+        # Abstand vom Mauszeiger zur Token-Mitte: Das Token springt beim Anfassen nicht.
+        self._drag_offset = (0.0, 0.0)
+        self._token_press: QPointF | None = None
+        self._token_moved = False
         self._walls: tuple[Wall, ...] = ()
         self._wall_tool: str | None = None
         self._wall_start: QPointF | None = None
@@ -360,9 +366,9 @@ class MapView(QWidget):
             return
         hit = None if mapped is None else self.token_at(*mapped)
         self.token_pressed.emit(-1 if hit is None else hit)
-        if hit is not None:
+        if hit is not None and mapped is not None:
             # Ein Token wird gezogen, der Nebel bleibt unberührt.
-            self._dragged_token = hit
+            self._grab_token(hit, position, mapped)
             return
         if self._brush_mode:
             self.brush_started.emit()
@@ -385,9 +391,10 @@ class MapView(QWidget):
             self.update()
             return
         if self._dragged_token is not None:
-            mapped = self._to_map(position)
-            if mapped is not None:
-                self.token_dragged.emit(self._dragged_token, *mapped)
+            self._token_moved = self._token_moved or position != self._token_press
+            target = self._token_target(position)
+            if self._token_moved and target is not None:
+                self.token_dragged.emit(self._dragged_token, *target)
             return
         self._mouse = position
         if self._brush_mode and event.buttons() & Qt.MouseButton.LeftButton:
@@ -408,9 +415,11 @@ class MapView(QWidget):
             return
         if self._dragged_token is not None and event.button() == Qt.MouseButton.LeftButton:
             token_id, self._dragged_token = self._dragged_token, None
-            mapped = self._to_map(event.position())
-            if mapped is not None:
-                self.token_dropped.emit(token_id, *mapped)
+            target = self._token_target(event.position())
+            # Ein Klick ohne Ziehen wählt nur aus.
+            moved = self._token_moved or event.position() != self._token_press
+            if moved and target is not None:
+                self.token_dropped.emit(token_id, *target)
             return
         if (
             not self._interactive
@@ -419,12 +428,28 @@ class MapView(QWidget):
         ):
             super().mouseReleaseEvent(event)
             return
+        dragged = event.position() - self._drag_start
+        is_click = max(abs(dragged.x()), abs(dragged.y())) < MIN_RECT_DRAG
         start = self._to_map(self._drag_start)
         end = self._to_map(event.position())
         self._drag_start = None
-        if start is not None and end is not None:
+        if not is_click and start is not None and end is not None:
             self.rect_finished.emit(start[0], start[1], end[0], end[1])
         self.update()
+
+    def _grab_token(self, token_id: int, position: QPointF, mapped: tuple[float, float]) -> None:
+        token = next(t for t in self._tokens if t.token_id == token_id)
+        self._dragged_token = token_id
+        self._drag_offset = (token.x - mapped[0], token.y - mapped[1])
+        self._token_press = position
+        self._token_moved = False
+
+    def _token_target(self, position: QPointF) -> tuple[float, float] | None:
+        """Wohin die Mitte des gezogenen Tokens gehört, oder ``None`` ohne Karte."""
+        mapped = self._to_map(position)
+        if mapped is None:
+            return None
+        return mapped[0] + self._drag_offset[0], mapped[1] + self._drag_offset[1]
 
     def _press_wall_tool(self, position: QPointF, mapped: tuple[float, float] | None) -> None:
         transform = self.view_transform()

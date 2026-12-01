@@ -11,9 +11,11 @@ from pytestqt.qtbot import QtBot
 
 from mapcaster.application.map_builder import MapBuilder
 from mapcaster.application.map_session import MapLoadError, MapSession
+from mapcaster.application.table_view import TableView
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.application.wall_board import WallBoard
 from mapcaster.builder_setup import EXPORT_CELL_PX, connect_builder, create_builder_window
+from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.tile_map import Prop, Terrain, TileMap
 from mapcaster.persistence.tile_map_file import save_tile_map
 from mapcaster.ui.builder_canvas import BuilderCanvas
@@ -469,18 +471,37 @@ def test_close_asks_only_when_dirty(qtbot: QtBot, monkeypatch: pytest.MonkeyPatc
 # --- Anbindung (builder_setup) ------------------------------------------------
 
 
-def _setup(qtbot: QtBot) -> tuple[BuilderWindow, MapBuilder, MapSession, list[str]]:
+def _setup(
+    qtbot: QtBot, table: TableView | None = None
+) -> tuple[BuilderWindow, MapBuilder, MapSession, list[str]]:
     session = MapSession(QtImageSizeReader())
     builder = MapBuilder(6, 5)
     walls = WallBoard()
     # Wie in app.py: Eine neue Karte leert die Wände, bevor der Baukasten seine setzt.
     session.add_listener(walls.start_new_map)
-    window = create_builder_window(session, builder, walls)
+    window = create_builder_window(session, builder, walls, table or TableView())
     qtbot.addWidget(window)
     window.ask_yes_no = lambda *_a: True  # type: ignore[method-assign]
     errors: list[str] = []
     window.show_error = errors.append  # type: ignore[method-assign,assignment]
     return window, builder, session, errors
+
+
+def test_table_map_brings_its_own_grid(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "mapcaster.builder_setup.table_map_path", lambda: tmp_path / "t" / "karte.png"
+    )
+    table = TableView()
+    table.set_grid(140, 5, 5)
+    window, builder, _session, errors = _setup(qtbot, table)
+    builder.paint(1, 1)
+
+    window.show_on_table_requested.emit()
+
+    assert errors == []
+    assert table.state.grid == GridSpec(EXPORT_CELL_PX)
 
 
 def test_save_and_open_files(qtbot: QtBot, tmp_path: Path) -> None:
@@ -574,7 +595,7 @@ def test_show_on_table_errors(
 def test_menu_opens_one_builder_window(qtbot: QtBot) -> None:
     dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(dm_window)
-    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard())
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard(), TableView())
 
     dm_window.builder_requested.emit()
     dm_window.builder_requested.emit()
@@ -606,7 +627,7 @@ def test_saved_file_round_trip_with_persistence(tmp_path: Path) -> None:
 def test_quitting_asks_builder_about_unsaved_changes(qtbot: QtBot) -> None:
     dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(dm_window)
-    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard())
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard(), TableView())
     closed: list[bool] = []
     dm_window.closed.connect(lambda: closed.append(True))
     with qtbot.waitExposed(dm_window):
@@ -638,7 +659,7 @@ def test_quitting_asks_builder_about_unsaved_changes(qtbot: QtBot) -> None:
 def test_quitting_without_builder_or_with_hidden_builder(qtbot: QtBot) -> None:
     dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(dm_window)
-    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard())
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard(), TableView())
     with qtbot.waitExposed(dm_window):
         dm_window.show()
 

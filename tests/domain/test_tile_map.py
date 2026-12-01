@@ -206,3 +206,10 @@ def test_cells_between_has_no_gaps(end: tuple[int, int]) -> None:
     for (ax, ay), (bx, by) in itertools.pairwise(cells):
         assert max(abs(ax - bx), abs(ay - by)) == 1
     assert len(cells) == max(abs(end[0]), abs(end[1])) + 1
+
+
+def test_props_must_be_a_list() -> None:
+    data = TileMap(4, 4).to_dict() | {"objekte": None}
+
+    with pytest.raises(TileMapError, match="Liste"):
+        TileMap.from_dict(data)

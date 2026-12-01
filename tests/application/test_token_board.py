@@ -86,6 +86,19 @@ def test_drop_snaps_only_with_grid() -> None:
     assert (board.tokens[0].x, board.tokens[0].y) == (123, 178)
 
 
+def test_drop_at_the_border_snaps_to_a_field_on_the_map() -> None:
+    board, _ = _board()
+    token = _add(board)
+
+    for x, expected in ((990, 950), (1020, 950), (5000, 950), (-300, 50)):
+        board.drop(token.token_id, x, 150, GridSpec(100))
+        assert (board.tokens[0].x, board.tokens[0].y) == (expected, 150)
+
+    # Versetztes Raster: Links vom ersten Feld liegt ein angeschnittenes.
+    board.drop(token.token_id, 0, 150, GridSpec(100, offset_x=40))
+    assert board.tokens[0].x == 90
+
+
 def test_unknown_ids_are_ignored() -> None:
     board, seen = _board()
     count = len(seen)

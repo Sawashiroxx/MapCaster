@@ -27,7 +27,7 @@ class WallPanel(Card):
 
     Signals:
         tool_changed: ``"draw"``, ``"erase"``, ``"door"``, ``"lock"`` oder ``""`` (keins).
-        undo_requested: Letzte Wand zurücknehmen.
+        undo_requested: Letzte Änderung an Wänden oder Türen zurücknehmen.
         clear_requested: Alle Wände löschen (schon bestätigt).
         visibility_toggled: Wände im DM-Fenster zeigen (``True``) oder ausblenden.
     """
@@ -55,9 +55,9 @@ class WallPanel(Card):
         )
         self._group.triggered.connect(self._on_tool)
 
-        self.undo_action = QAction("Letzte zurück", self)
+        self.undo_action = QAction("Rückgängig", self)
         # Strg+Z liegt im Menü "Bearbeiten" und trifft beim Wand-Werkzeug die Wände.
-        self.undo_action.setToolTip("Zuletzt gezeichnete Wand entfernen (Strg+Z bei Wand-Werkzeug)")
+        self.undo_action.setToolTip("Letzte Wand- oder Türänderung zurücknehmen (Strg+Z)")
         self.undo_action.triggered.connect(self.undo_requested.emit)
         self.clear_action = QAction("Alle löschen", self)
         self.clear_action.setToolTip("Alle Wände dieser Karte entfernen")
@@ -81,7 +81,7 @@ class WallPanel(Card):
         self.count_label.setObjectName("cardHint")
         self.count_label.setWordWrap(True)
         self.body.addWidget(self.count_label)
-        self.show_count(0)
+        self.show_count(0, can_undo=False)
 
     def _tool(self, text: str, tool: str, shortcut: str) -> QAction:
         action = QAction(text, self)
@@ -108,8 +108,8 @@ class WallPanel(Card):
             checked.setChecked(False)
             self.tool_changed.emit("")
 
-    def show_count(self, count: int) -> None:
-        """Zeigt, wie viele Wände die Karte hat."""
+    def show_count(self, count: int, *, can_undo: bool) -> None:
+        """Zeigt, wie viele Wände die Karte hat und ob es etwas zurückzunehmen gibt."""
         self.count_label.setText(f"{count} Wände auf dieser Karte" if count else "Noch keine Wände")
-        self.undo_action.setEnabled(count > 0)
+        self.undo_action.setEnabled(can_undo)
         self.clear_action.setEnabled(count > 0)
