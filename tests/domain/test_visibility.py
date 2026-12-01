@@ -1,6 +1,7 @@
 """Tests für das Sichtpolygon."""
 
 import math
+import random
 
 import pytest
 
@@ -79,3 +80,24 @@ def test_polygon_contains_square() -> None:
     assert polygon_contains(square, 5, 5)
     assert not polygon_contains(square, 15, 5)
     assert not polygon_contains(square, 5, -1)
+
+
+def test_nothing_escapes_through_the_corners_of_a_closed_room() -> None:
+    generator = random.Random(5)
+    for _ in range(300):
+        corners = generator.randint(3, 8)
+        cx, cy = generator.uniform(0, 3000), generator.uniform(0, 3000)
+        turn = generator.uniform(0, 6)
+        points = [
+            (
+                cx + 300 * math.cos(turn + 2 * math.pi * i / corners),
+                cy + 300 * math.sin(turn + 2 * math.pi * i / corners),
+            )
+            for i in range(corners)
+        ]
+        walls = [Wall(*points[i], *points[(i + 1) % corners]) for i in range(corners)]
+        x, y = cx + generator.uniform(-60, 60), cy + generator.uniform(-60, 60)
+
+        polygon = visibility_polygon(x, y, walls, 2000)
+
+        assert max(math.hypot(px - cx, py - cy) for px, py in polygon) < 300.01

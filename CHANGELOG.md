@@ -5,6 +5,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-01
+
+### Hinzugefügt
+
+- "Sicht der Figuren" (F, anfangs aus): Figuren mit Sichtweite lichten den Nebel um sich. Wände und geschlossene Türen halten die Sicht auf. Aufgedeckt wird beim Loslassen, nicht beim Ziehen; Strg+Z nimmt es zurück.
+- Sichtweite für Figuren und Vorlagen. Vorlage "Gruppe": auf dem Tisch unsichtbar, für echte Miniaturen.
+
+### Behoben
+
+- Die Sichtberechnung ließ vereinzelt Strahlen durch Raumecken entwischen.
+
 ## [0.12.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -249,7 +260,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.13.0
 [0.12.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.12.0
 [0.11.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.1
 [0.11.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.0

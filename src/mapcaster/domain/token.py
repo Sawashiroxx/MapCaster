@@ -20,6 +20,8 @@ MAX_NAME_LENGTH = 24
 # Größen in Feldern, wie sie in D&D vorkommen (winzig bis gigantisch).
 TOKEN_SIZES: tuple[float, ...] = (0.5, 1.0, 2.0, 3.0, 4.0)
 MAX_NOTES_LENGTH = 500
+# Sichtweite in Feldern: 24 Felder sind 120 Fuß, weiter sieht in D&D kaum jemand.
+MAX_SIGHT = 24
 _COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
 
 
@@ -64,6 +66,7 @@ class Token:
         hidden: Für die Spieler unsichtbar (z. B. Monster im Hinterhalt).
         kind: Figur, Monster, Falle oder Rätsel.
         notes: Notizen für den DM (Werte, Lösung, Auslöser); Spieler sehen sie nie.
+        sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
     """
 
     token_id: int
@@ -75,6 +78,7 @@ class Token:
     hidden: bool = False
     kind: TokenKind = TokenKind.FIGURE
     notes: str = ""
+    sight: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -82,13 +86,17 @@ class Token:
         Raises:
             ValueError: Leerer oder zu langer Name, unbekannte Größe,
                 ungültige Farbe, Position keine endliche Zahl, Nummer negativ,
-                unbekannte Art oder zu lange Notizen.
+                unbekannte Art, zu lange Notizen oder ungültige Sichtweite.
         """
         if not isinstance(self.kind, TokenKind):
             msg = f"Unbekannte Art {self.kind!r}."
             raise ValueError(msg)
         if len(self.notes) > MAX_NOTES_LENGTH:
             msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
+            raise ValueError(msg)
+        sight_ok = isinstance(self.sight, int) and not isinstance(self.sight, bool)
+        if not sight_ok or not 0 <= self.sight <= MAX_SIGHT:
+            msg = f"Sichtweite muss zwischen 0 und {MAX_SIGHT} Feldern liegen."
             raise ValueError(msg)
         if self.token_id < 0:
             msg = "Token-Nummer darf nicht negativ sein."

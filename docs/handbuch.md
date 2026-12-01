@@ -85,6 +85,17 @@ Links im MapCaster-Fenster ist die Seitenleiste. Ganz oben liegt die Fläche **N
 - **Rückgängig: Strg+Z** (oder *Bearbeiten → Rückgängig*). Nimmt den letzten Schritt zurück: einen ganzen Pinselstrich, ein Rechteck oder "Alles auf/zu". Bis zu 30 Schritte. Ist gerade ein Wand-Werkzeug gewählt, nimmt Strg+Z stattdessen die letzte Änderung an Wänden oder Türen zurück.
 - Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
+### Sicht der Figuren (zuschaltbar)
+
+Mit **Sicht der Figuren** (Taste `F`) lichten Figuren den Nebel selbst. Anfangs ist das aus.
+
+1. Wände und Türen müssen auf der Karte sein (Baukasten-Karten bringen sie mit).
+2. **Echte Miniaturen:** Vorlage **Gruppe** setzen. Sie ist auf dem Tisch unsichtbar.
+3. **Sicht der Figuren** einschalten.
+4. Figur dorthin ziehen, wo die Gruppe steht, und loslassen. Der Nebel lichtet sich, so weit ihre **Sicht** reicht.
+
+Beim Ziehen wird nichts aufgedeckt, erst beim Loslassen. Zieh in kleinen Schritten, sonst bleibt der Weg dazwischen verdeckt. Öffnest du eine Tür, sehen die Figuren hindurch. `Strg+Z` nimmt das letzte Aufdecken zurück. Eine Figur genau auf einer Wand oder geschlossenen Tür sieht nichts.
+
 ## Figuren, Monster, Fallen und Rätsel
 
 In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht oder liegt:

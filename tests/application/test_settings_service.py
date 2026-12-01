@@ -126,3 +126,12 @@ def test_beamer_display_is_saved_and_can_be_automatic_again() -> None:
 
     assert service.current.beamer_display_name is None
     assert [s.beamer_display_name for s in store.saved] == ["HDMI-1", None]
+
+
+def test_auto_reveal_is_saved() -> None:
+    store = FakeStore()
+    service = SettingsService(AppSettings(), store)
+
+    service.set_auto_reveal(True)
+
+    assert store.saved[-1].auto_reveal

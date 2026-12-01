@@ -93,3 +93,17 @@ def test_back_up_broken_file_keeps_older_backups(tmp_path: Path) -> None:
     assert first.read_text(encoding="utf-8") == "alt"
     assert second.read_text(encoding="utf-8") == "neu"
     assert not path.exists()
+
+
+def test_sight_is_saved_and_optional(tmp_path: Path) -> None:
+    path = tmp_path / "vorlagen.json"
+    repository = JsonTemplateRepository(path)
+    scout = TokenTemplate("Späher", TokenKind.FIGURE, sight=12)
+    repository.save((scout,))
+    assert repository.load() == (scout,)
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["templates"][0]["sight"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert repository.load()[0].sight == 0

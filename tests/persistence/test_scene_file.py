@@ -268,3 +268,18 @@ def test_endlessly_nested_file_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(SceneFileError):
         load_scene(path)
+
+
+def test_sight_survives_and_is_optional(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    data["tokens"][0]["sight"] = 8
+    for token in data["tokens"][1:]:
+        token.pop("sight")
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+    save_scene(path, scene)
+
+    assert load_scene(path).tokens == scene.tokens
+    assert scene.tokens[0].sight == 8
+    assert all(token.sight == 0 for token in scene.tokens[1:])

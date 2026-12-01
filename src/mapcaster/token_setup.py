@@ -134,7 +134,11 @@ class TokenController:
             return
         try:
             self._board.edit(
-                selected.token_id, name=values.name, size=values.size, color=values.color
+                selected.token_id,
+                name=values.name,
+                size=values.size,
+                color=values.color,
+                sight=values.sight,
             )
         except TokenError as error:
             self._dm.show_error(str(error))

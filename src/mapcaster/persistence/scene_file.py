@@ -122,6 +122,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 "hidden": token.hidden,
                 "kind": token.kind.value,
                 "notes": token.notes,
+                "sight": token.sight,
             }
             for token in scene.tokens
         ],
@@ -197,6 +198,8 @@ def _tokens(data: object) -> tuple[Token, ...]:
             # Szenen aus 0.6.0 bis 0.8.0 kennen nur Figuren ohne Notizen.
             kind=TokenKind(_text(item.get("kind", TokenKind.FIGURE.value))),
             notes=_text(item.get("notes", "")),
+            # Seit 0.13.0.
+            sight=_integer(item.get("sight", 0)),
         )
         for item in data
     )

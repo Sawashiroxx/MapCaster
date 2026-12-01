@@ -1,0 +1,120 @@
+"""Tests für das Lichten des Nebels um Figuren."""
+
+from pathlib import Path
+
+import pytest
+from PySide6.QtGui import QColor, QImage
+from PySide6.QtWidgets import QApplication
+from pytestqt.qtbot import QtBot
+
+from mapcaster.app import Workspace, start_ui
+from mapcaster.application.map_session import MapSession
+from mapcaster.application.settings import AppSettings
+from mapcaster.application.settings_service import SettingsService
+from mapcaster.application.updates import ReleaseInfo
+from mapcaster.domain.token import Token
+from mapcaster.domain.version import Version
+from mapcaster.domain.wall import Wall
+from mapcaster.persistence.settings_repository import JsonSettingsRepository
+from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.qt_images import QtImageSizeReader
+from mapcaster.ui.token_dialog import TokenValues
+
+
+class _NoUpdates:
+    def latest(self) -> ReleaseInfo:
+        return ReleaseInfo(Version(0, 0, 1), "", "", "", 1, "0" * 64)
+
+
+class Table:
+    def __init__(self, qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
+        image = QImage(1000, 800, QImage.Format.Format_RGB32)
+        image.fill(QColor("white"))
+        path = tmp_path / "k.png"
+        assert image.save(str(path))
+        self.tools = Workspace()
+        self.service = SettingsService(
+            AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+        )
+        self.dm, self.beamer = start_ui(
+            qapp, self.service, MapSession(QtImageSizeReader()), _NoUpdates(), self.tools
+        )
+        qtbot.addWidget(self.dm)
+        qtbot.addWidget(self.beamer)
+        self.dm.map_file_chosen.emit(str(path))
+        self.tools.tokens.restore([Token(1, "Held", 200, 400, sight=3)])
+        self.tools.walls.restore([Wall(400, 0, 400, 800, door=True)])
+
+    def fogged(self, x: float, y: float) -> bool:
+        assert self.tools.fog.fog is not None
+        return self.tools.fog.fog.is_fogged(x, y)
+
+    def switch_on(self) -> None:
+        self.dm.fog_panel.sight_action.trigger()
+
+
+@pytest.fixture
+def table(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> Table:
+    return Table(qtbot, qapp, tmp_path)
+
+
+def test_off_by_default(table: Table) -> None:
+    table.dm.map_view.token_dropped.emit(1, 250.0, 400.0)
+
+    assert table.fogged(250, 400)
+
+
+def test_switching_on_reveals_at_once_and_is_saved(table: Table) -> None:
+    table.switch_on()
+
+    assert not table.fogged(200, 400)
+    assert table.service.current.auto_reveal
+    table.switch_on()  # aus: Aufgedecktes bleibt
+    assert not table.fogged(200, 400)
+    assert not table.service.current.auto_reveal
+
+
+def test_dragging_reveals_nothing_until_dropped(table: Table) -> None:
+    table.switch_on()
+    table.dm.map_view.token_dragged.emit(1, 800.0, 100.0)
+    assert table.fogged(800, 100)
+
+    table.dm.map_view.token_dropped.emit(1, 250.0, 700.0)
+
+    assert not table.fogged(250, 700)
+    assert table.fogged(800, 100)
+
+
+def test_closed_door_keeps_the_next_room_dark_until_opened(table: Table) -> None:
+    table.switch_on()
+    assert not table.fogged(390, 400)
+    assert table.fogged(410, 400)
+
+    table.dm.map_view.door_toggle_at.emit(400.0, 400.0, 10.0)
+
+    assert not table.fogged(450, 400)
+
+
+def test_undo_takes_the_last_reveal_back(table: Table) -> None:
+    table.switch_on()
+    table.dm.map_view.token_dropped.emit(1, 200.0, 700.0)
+
+    table.dm.undo_requested.emit()
+
+    assert table.fogged(200, 790)
+    assert not table.fogged(200, 400)
+
+
+def test_new_and_edited_tokens_reveal(table: Table, monkeypatch: pytest.MonkeyPatch) -> None:
+    table.tools.tokens.remove(1)
+    table.switch_on()
+    table.dm.token_panel.sight_box.setValue(0)
+    table.dm.token_panel.add_action.trigger()
+    token = table.tools.tokens.tokens[0]
+    assert table.fogged(token.x, token.y)
+
+    values = TokenValues(token.name, token.size, token.color, 2)
+    monkeypatch.setattr(DmWindow, "ask_token_values", lambda *_a: values)
+    table.dm.token_panel.edit_action.trigger()
+
+    assert not table.fogged(token.x, token.y)

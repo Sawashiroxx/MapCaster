@@ -38,6 +38,7 @@ from mapcaster.persistence.settings_repository import JsonSettingsRepository, Se
 from mapcaster.persistence.template_file import JsonTemplateRepository
 from mapcaster.scene_setup import connect_scenes
 from mapcaster.screen_setup import connect_screens
+from mapcaster.sight_setup import connect_sight
 from mapcaster.table_setup import TableController, connect_table_display
 from mapcaster.token_setup import connect_tokens
 from mapcaster.ui.app_icon import load_app_icon
@@ -161,6 +162,7 @@ def start_ui(
     session.add_listener(lambda _map: tabletop.reset_view())
     connect_tokens(dm_window, beamer_window, tools)
     _connect_walls(dm_window, beamer_window, tools.walls, table)
+    connect_sight(dm_window, tools, service)
     _connect_undo(dm_window, tools)
     connect_scenes(dm_window, session, tools)
 
