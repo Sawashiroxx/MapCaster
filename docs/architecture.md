@@ -96,7 +96,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 3. `MapView` zeichnet Wände nur im DM-Fenster. Ist ein Wand-Werkzeug aktiv, gehen Mausklicks nur an die Wände, nicht an Nebel oder Figuren. Die Lösch-Toleranz sind 10 Bildschirmpixel, umgerechnet in Kartenpixel.
 4. `builder_setup.py` übernimmt die Wände bei "Auf den Tisch" und beim Öffnen der Beispielkarte (aus `beispielkarte.mcmap`).
 
-Wände sind heute nur Daten; Sicht und Licht bauen darauf auf.
+Wände sind heute nur Daten; Sicht und Licht bauen darauf auf. Gezeichnet werden die Effekte vorerst mit QPainter (ADR 0011, gemessen mit `packaging/benchmark_render.py`).
 
 ### Szenen
 

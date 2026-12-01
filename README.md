@@ -119,7 +119,7 @@ src/mapcaster/
 └── logging_setup.py
 tests/             gleiche Ordnerstruktur wie src/mapcaster
 docs/              Architektur, Entscheidungen (ADR), Handbuch
-packaging/         Windows-Build (build-windows.ps1) und Programm-Icon
+packaging/         Windows-Build (build-windows.ps1), Programm-Icon, Beispielkarte, Zeichen-Messung (benchmark_render.py)
 .github/           CI-Pipeline und Ruleset-Vorlage
 ```
 
