@@ -135,3 +135,12 @@ def test_auto_reveal_is_saved() -> None:
     service.set_auto_reveal(True)
 
     assert store.saved[-1].auto_reveal
+
+
+def test_show_combat_is_saved() -> None:
+    store = FakeStore()
+    service = SettingsService(AppSettings(), store)
+
+    service.set_show_combat(True)
+
+    assert store.saved[-1].show_combat

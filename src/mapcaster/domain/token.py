@@ -52,6 +52,41 @@ _KIND_LABELS = {
 }
 
 
+class Condition(StrEnum):
+    """Zustand einer Figur. Der Wert ist der Name in der Datei."""
+
+    PRONE = "liegend"
+    POISONED = "vergiftet"
+    STUNNED = "betaeubt"
+    GRAPPLED = "gepackt"
+    FRIGHTENED = "veraengstigt"
+    CONCENTRATING = "konzentriert"
+    UNCONSCIOUS = "bewusstlos"
+    DEAD = "tot"
+
+    @property
+    def label(self) -> str:
+        """Anzeigename."""
+        return _CONDITION_LABELS[self][0]
+
+    @property
+    def short(self) -> str:
+        """Zwei Buchstaben für das Abzeichen an der Figur."""
+        return _CONDITION_LABELS[self][1]
+
+
+_CONDITION_LABELS = {
+    Condition.PRONE: ("Liegend", "Li"),
+    Condition.POISONED: ("Vergiftet", "Gi"),
+    Condition.STUNNED: ("Betäubt", "Be"),
+    Condition.GRAPPLED: ("Gepackt", "Ge"),
+    Condition.FRIGHTENED: ("Verängstigt", "An"),
+    Condition.CONCENTRATING: ("Konzentriert", "Ko"),
+    Condition.UNCONSCIOUS: ("Bewusstlos", "Bw"),
+    Condition.DEAD: ("Tot", "X"),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Token:
     """Eine Figur auf der Karte.
@@ -67,6 +102,7 @@ class Token:
         kind: Figur, Monster, Falle oder Rätsel.
         notes: Notizen für den DM (Werte, Lösung, Auslöser); Spieler sehen sie nie.
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
+        conditions: Zustände; Spieler sehen sie als Abzeichen.
     """
 
     token_id: int
@@ -79,6 +115,7 @@ class Token:
     kind: TokenKind = TokenKind.FIGURE
     notes: str = ""
     sight: int = 0
+    conditions: tuple[Condition, ...] = ()
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -86,7 +123,8 @@ class Token:
         Raises:
             ValueError: Leerer oder zu langer Name, unbekannte Größe,
                 ungültige Farbe, Position keine endliche Zahl, Nummer negativ,
-                unbekannte Art, zu lange Notizen oder ungültige Sichtweite.
+                unbekannte Art, zu lange Notizen, ungültige Sichtweite oder
+                doppelte Zustände.
         """
         if not isinstance(self.kind, TokenKind):
             msg = f"Unbekannte Art {self.kind!r}."
@@ -97,6 +135,9 @@ class Token:
         sight_ok = isinstance(self.sight, int) and not isinstance(self.sight, bool)
         if not sight_ok or not 0 <= self.sight <= MAX_SIGHT:
             msg = f"Sichtweite muss zwischen 0 und {MAX_SIGHT} Feldern liegen."
+            raise ValueError(msg)
+        if len(set(self.conditions)) != len(self.conditions):
+            msg = "Ein Zustand kommt doppelt vor."
             raise ValueError(msg)
         if self.token_id < 0:
             msg = "Token-Nummer darf nicht negativ sein."

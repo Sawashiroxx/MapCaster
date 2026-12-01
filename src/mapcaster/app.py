@@ -15,6 +15,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from mapcaster import __version__
+from mapcaster.application.area_board import AreaBoard
 from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
@@ -27,6 +28,7 @@ from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.benchmark import run_with_dialogs
 from mapcaster.builder_setup import connect_builder
+from mapcaster.combat_setup import connect_combat
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.wall import Wall
@@ -90,6 +92,7 @@ class Workspace:
         tokens: Figuren, Monster, Fallen und Rätsel auf der Karte.
         templates: Vorlagen dafür (eingebaut und eigene).
         walls: Wände der Karte.
+        areas: Flächen für Zauber und das Maßband.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
@@ -98,6 +101,7 @@ class Workspace:
     tokens: TokenBoard = field(default_factory=TokenBoard)
     templates: TemplateLibrary = field(default_factory=TemplateLibrary)
     walls: WallBoard = field(default_factory=WallBoard)
+    areas: AreaBoard = field(default_factory=AreaBoard)
     autosave_file: Path | None = None
 
 
@@ -163,6 +167,7 @@ def start_ui(
     connect_tokens(dm_window, beamer_window, tools)
     _connect_walls(dm_window, beamer_window, tools.walls, table)
     connect_sight(dm_window, tools, service)
+    connect_combat(dm_window, beamer_window, session, tools, service)
     _connect_undo(dm_window, tools)
     connect_scenes(dm_window, session, tools)
 
@@ -277,11 +282,13 @@ def _connect_walls(
 
 
 def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
-    """Strg+Z: beim Wand-Werkzeug der letzte Wand-Schritt, sonst der letzte Nebel-Schritt."""
+    """Strg+Z: beim Wand- oder Kampf-Werkzeug dessen letzter Schritt, sonst der Nebel."""
 
     def on_undo() -> None:
         if dm_window.wall_panel.current_tool:
             tools.walls.undo()
+        elif dm_window.combat_panel.current_tool:
+            tools.areas.remove_last()
         else:
             tools.fog.undo()
 

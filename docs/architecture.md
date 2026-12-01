@@ -42,6 +42,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `screen_setup.py` | Teil des Startpunkts: Beamer-Fenster platzieren, Bildschirm wählen, An- und Abstecken | alles | – |
 | `table_setup.py` | Teil des Startpunkts: Überblick, Schwarzbild, Geräteprofile (Kalibrierung, Drehung, Helligkeit) | alles | – |
 | `sight_setup.py` | Teil des Startpunkts: Nebel um Figuren lichten | alles | – |
+| `combat_setup.py` | Teil des Startpunkts: Messen und Flächen für Zauber | alles | – |
 | `benchmark.py` | Leistungstest (`--leistungstest`): zeichnet Karte, Licht mit echter Sichtberechnung und Wasser, misst die Zeit pro Bild | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.

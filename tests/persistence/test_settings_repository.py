@@ -76,6 +76,7 @@ def test_saved_file_is_readable_json(settings_file: Path) -> None:
         "beamer_pixels_per_inch": None,
         "display_profiles": {},
         "auto_reveal": False,
+        "show_combat": False,
     }
 
 

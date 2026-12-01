@@ -31,7 +31,9 @@ from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.domain.display import Display
-from mapcaster.domain.token import Token
+from mapcaster.domain.token import Condition, Token
+from mapcaster.ui.combat_panel import CombatPanel
+from mapcaster.ui.condition_dialog import ConditionDialog
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
@@ -94,6 +96,7 @@ class DmWindow(QMainWindow):
         beamer_show_requested: Beamer-Fenster (wieder) zeigen.
         beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
         rotation_chosen: Drehung des Tisch-Bilds in Grad.
+        combat_toggled: Kampf-Werkzeuge zeigen (``True``) oder nicht.
     """
 
     closed = Signal()
@@ -114,6 +117,7 @@ class DmWindow(QMainWindow):
     beamer_show_requested = Signal()
     beamer_display_chosen = Signal(str)
     rotation_chosen = Signal(int)
+    combat_toggled = Signal(bool)
 
     def __init__(
         self,
@@ -149,6 +153,8 @@ class DmWindow(QMainWindow):
         self.token_panel = TokenPanel()
         self.wall_panel = WallPanel()
         self.table_panel = TablePanel()
+        self.combat_panel = CombatPanel()
+        self.combat_panel.setVisible(False)
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -181,6 +187,7 @@ class DmWindow(QMainWindow):
         side_layout.addWidget(self.table_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
+        side_layout.addWidget(self.combat_panel)
         side_layout.addWidget(self.wall_panel)
         side_layout.addWidget(self.grid_panel)
         side_layout.addStretch()
@@ -207,13 +214,18 @@ class DmWindow(QMainWindow):
 
     @property
     def _map_panels(self) -> tuple[QWidget, ...]:
-        return (self.fog_panel, self.token_panel, self.wall_panel)
+        return (self.fog_panel, self.token_panel, self.wall_panel, self.combat_panel)
 
     def _connect_wall_panel(self) -> None:
         """Wand-Werkzeug an die Karte; ein Nebel-Werkzeug schaltet es wieder ab."""
         panel = self.wall_panel
-        panel.tool_changed.connect(lambda tool: self.map_view.set_wall_tool(tool or None))
+        panel.tool_changed.connect(self._on_wall_tool)
         panel.clear_action.triggered.connect(self._confirm_clear_walls)
+
+    def _on_wall_tool(self, tool: str) -> None:
+        if tool:
+            self.combat_panel.release_tool()
+        self.map_view.set_wall_tool(tool or None)
 
     def _confirm_clear_walls(self) -> None:
         if self.ask_yes_no("Wände", "Alle Wände dieser Karte löschen?"):
@@ -232,6 +244,7 @@ class DmWindow(QMainWindow):
         self.map_view.set_brush_mode(brush=tool.is_brush)
         # Wer ein Nebel-Werkzeug wählt, will nicht mehr Wände zeichnen.
         self.wall_panel.release_tool()
+        self.combat_panel.release_tool()
         self.fog_tool_selected.emit(tool.value)
 
     def _confirm_reveal_all(self) -> None:
@@ -255,6 +268,19 @@ class DmWindow(QMainWindow):
         values = dialog.values()
         dialog.deleteLater()
         return values if accepted else None
+
+    def ask_conditions(self, token: Token) -> tuple[Condition, ...] | None:
+        """Fragt die Zustände einer Figur ab. ``None``, wenn abgebrochen wurde."""
+        dialog = ConditionDialog(token, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        conditions = dialog.conditions()
+        dialog.deleteLater()
+        return conditions if accepted else None
+
+    def set_combat_visible(self, visible: bool) -> None:
+        """Blendet die Kampf-Werkzeuge ein oder aus und hakt das Menü passend ab."""
+        self.combat_action.setChecked(visible)
+        self.combat_panel.setVisible(visible)
 
     def ask_calibration_cm(self) -> float | None:
         """Fragt die gemessene Länge der Kalibrierlinie ab.
@@ -398,6 +424,13 @@ class DmWindow(QMainWindow):
         zoom_reset.triggered.connect(self.map_view.reset_zoom)
         for action in (zoom_in, zoom_out, zoom_reset):
             view_menu.addAction(action)
+        view_menu.addSeparator()
+        self.combat_action = QAction("&Kampf-Werkzeuge", self)
+        self.combat_action.setCheckable(True)
+        self.combat_action.setToolTip("Messen und Flächen für Zauber")
+        self.combat_action.toggled.connect(self.combat_panel.setVisible)
+        self.combat_action.toggled.connect(self.combat_toggled.emit)
+        view_menu.addAction(self.combat_action)
         # triggered kommt nur bei Klicks des Nutzers, nicht bei setChecked().
         group.triggered.connect(self._on_theme_action)
 

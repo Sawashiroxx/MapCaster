@@ -56,6 +56,7 @@ CUSTOM_MARK = "★ "
 REMOVE_SHORTCUT = "Del"
 HIDE_SHORTCUT = "H"
 EDIT_SHORTCUT = "F2"
+CONDITIONS_SHORTCUT = "C"
 NO_SELECTION_TEXT = "Nichts ausgewählt. Klicke ein Objekt auf der Karte an."
 NOTES_HEIGHT = 54
 
@@ -93,6 +94,7 @@ class TokenPanel(Card):
         hide_toggled: Ausgewähltes vor den Spielern verstecken (``True``) oder zeigen.
         edit_notes_requested: Notizen des Ausgewählten bearbeiten.
         edit_requested: Name, Größe, Farbe und Sicht des Ausgewählten ändern.
+        conditions_requested: Zustände des Ausgewählten ändern.
         remove_requested: Ausgewähltes entfernen.
     """
 
@@ -102,6 +104,7 @@ class TokenPanel(Card):
     hide_toggled = Signal(bool)
     edit_notes_requested = Signal()
     edit_requested = Signal()
+    conditions_requested = Signal()
     remove_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -207,6 +210,12 @@ class TokenPanel(Card):
         self.edit_action.setShortcut(QKeySequence(EDIT_SHORTCUT))
         self.edit_action.setToolTip(f"Name, Größe, Farbe und Sicht ändern (Taste {EDIT_SHORTCUT})")
         self.edit_action.triggered.connect(self.edit_requested.emit)
+        self.conditions_action = QAction("Zustände …", self)
+        self.conditions_action.setShortcut(QKeySequence(CONDITIONS_SHORTCUT))
+        self.conditions_action.setToolTip(
+            f"Vergiftet, liegend, tot … (Taste {CONDITIONS_SHORTCUT})"
+        )
+        self.conditions_action.triggered.connect(self.conditions_requested.emit)
         self.remove_action = QAction("Entfernen", self)
         self.remove_action.setShortcut(QKeySequence(REMOVE_SHORTCUT))
         self.remove_action.setToolTip("Von der Karte nehmen (Entf)")
@@ -216,7 +225,8 @@ class TokenPanel(Card):
         grid.addWidget(self.button_for(self.hide_action), 0, 0, 1, 2)
         grid.addWidget(self.button_for(self.edit_action), 1, 0)
         grid.addWidget(self.button_for(self.notes_action), 1, 1)
-        grid.addWidget(self.button_for(self.remove_action), 2, 0, 1, 2)
+        grid.addWidget(self.button_for(self.conditions_action), 2, 0)
+        grid.addWidget(self.button_for(self.remove_action), 2, 1)
         self.body.addLayout(grid)
 
     # --- Vorlagen ----------------------------------------------------------------
@@ -323,6 +333,7 @@ class TokenPanel(Card):
             self.hide_action,
             self.edit_action,
             self.notes_action,
+            self.conditions_action,
             self.remove_action,
         ):
             action.setEnabled(token is not None)
@@ -331,6 +342,8 @@ class TokenPanel(Card):
             return
         state = "versteckt" if token.hidden else "für Spieler sichtbar"
         text = f"Ausgewählt: {token.name} ({token.kind.label}, {state})"
+        if token.conditions:
+            text += "\n" + ", ".join(condition.label for condition in token.conditions)
         if token.notes:
             text += f"\n{token.notes}"
         self.selection_label.setText(text)

@@ -115,6 +115,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 6. **Auswählen:** Objekt anklicken. Darunter stehen dann seine Notizen, und du kannst:
    - **Vor Spielern verstecken** (Taste H): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel werden von Anfang an versteckt gesetzt. Haben die Spieler eine Falle entdeckt, schaltest du sie hier sichtbar.
    - **Ändern …** (Taste F2): Name, Größe und Farbe ändern.
+   - **Zustände …** (Taste C): vergiftet, liegend, tot … Die Spieler sehen sie als Abzeichen an der Figur, tote Figuren sind durchgestrichen.
    - **Notizen …**: Notizen des Objekts ändern.
    - **Entfernen** (Entf): von der Karte nehmen.
 
@@ -127,6 +128,15 @@ Gut zu wissen:
 - Die Größe folgt dem Raster: Ein mittelgroßes Objekt ist genau ein Feld groß, im echten Maßstab also 1 Zoll, wie eine Miniatur.
 - Objekte werden mit der Szene gesichert, samt Notizen. Eine neue Karte fängt ohne Objekte an.
 - Die Werte in den eingebauten Vorlagen (SG 15 usw.) sind Vorschläge in der üblichen D&D-Größenordnung. Pass sie an deine Gruppe an.
+
+## Kampf-Werkzeuge (zuschaltbar)
+
+**Ansicht → Kampf-Werkzeuge** blendet die Fläche **Kampf** ein:
+
+- **Messen** (Taste `A`): von Feld zu Feld ziehen. Die Entfernung steht in Feldern, Fuß und Metern da, auch auf dem Tisch. Schräg zählt wie gerade (übliche D&D-5e-Regel).
+- **Kreis** (Taste `K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`).
+
+Flächen liegen auf dem Tisch unter dem Nebel und verraten nichts. Sie werden nicht mit der Szene gesichert.
 
 ## Wände
 

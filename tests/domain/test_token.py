@@ -6,7 +6,14 @@ from typing import Any
 import pytest
 
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import MAX_NAME_LENGTH, MAX_SIGHT, Token, next_name, snap_to_grid
+from mapcaster.domain.token import (
+    MAX_NAME_LENGTH,
+    MAX_SIGHT,
+    Condition,
+    Token,
+    next_name,
+    snap_to_grid,
+)
 
 GRID = GridSpec(100)
 
@@ -89,3 +96,9 @@ def test_snap_respects_grid_offset() -> None:
 def test_invalid_sight_is_rejected(sight: Any) -> None:
     with pytest.raises(ValueError, match="Sichtweite"):
         Token(1, "Held", 0, 0, sight=sight)
+
+
+def test_double_conditions_are_rejected_and_all_have_labels() -> None:
+    with pytest.raises(ValueError, match="doppelt"):
+        Token(1, "Held", 0, 0, conditions=(Condition.PRONE, Condition.PRONE))
+    assert all(condition.label and condition.short for condition in Condition)

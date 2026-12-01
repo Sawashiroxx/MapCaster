@@ -1,5 +1,6 @@
 """UI-Tests für Figuren: Ziehen mit der Maus, Beamer-Pixel, Figuren-Fläche."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -20,11 +21,12 @@ from mapcaster.application.token_board import TokenBoard
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.persistence.template_file import JsonTemplateRepository
+from mapcaster.ui.condition_dialog import ConditionDialog
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.map_view import CIRCLE_CORNERS, MapView, token_label, token_shape
@@ -528,3 +530,49 @@ def test_token_dialog_shows_and_returns_values(qtbot: QtBot) -> None:
     assert ok.isEnabled()
     dialog.sight_box.setValue(6)
     assert dialog.values() == TokenValues("Ork 2", 1.0, "#c0392b", 6)
+
+
+def test_conditions_of_selected_token(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.panel.add_action.trigger()
+    answers: list[tuple[Condition, ...] | None] = [(Condition.POISONED,), None]
+    monkeypatch.setattr(DmWindow, "ask_conditions", lambda *_a: answers.pop(0))
+
+    t.panel.conditions_action.trigger()
+    assert t.tokens.tokens[0].conditions == (Condition.POISONED,)
+    assert "Vergiftet" in t.panel.selection_label.text()
+    t.panel.conditions_action.trigger()  # abgebrochen
+    assert t.tokens.tokens[0].conditions == (Condition.POISONED,)
+
+    t.tokens.select(None)
+    t.panel.conditions_requested.emit()  # nichts ausgewählt: nichts passiert
+    assert answers == []
+
+
+def test_condition_dialog(qtbot: QtBot) -> None:
+    dialog = ConditionDialog(Token(1, "Ork", 0, 0, conditions=(Condition.DEAD,)))
+    qtbot.addWidget(dialog)
+    assert dialog.conditions() == (Condition.DEAD,)
+
+    dialog.boxes[Condition.DEAD].setChecked(False)
+    dialog.boxes[Condition.PRONE].setChecked(True)
+
+    assert dialog.conditions() == (Condition.PRONE,)
+
+
+def test_conditions_are_painted(qtbot: QtBot) -> None:
+    view = _view(qtbot, interactive=False)
+    plain = Token(1, "Ork", 500, 500, size=4.0, color=RED)
+    view.set_tokens((plain,), GRID)
+    before = view.grab().toImage()
+
+    for condition in Condition:
+        view.set_tokens((replace(plain, conditions=(condition,)),), GRID)
+        assert view.grab().toImage() != before
