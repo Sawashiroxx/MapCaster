@@ -38,6 +38,7 @@ class TokenController:
         panel.save_template_requested.connect(self.save_template)
         panel.delete_template_requested.connect(self.delete_template)
         panel.edit_notes_requested.connect(self.edit_notes)
+        panel.edit_requested.connect(self.edit_selected)
         panel.hide_toggled.connect(self.hide_selected)
         panel.remove_requested.connect(self.remove_selected)
         view = dm_window.map_view
@@ -122,6 +123,25 @@ class TokenController:
                 self._dm.show_error(str(error))
             else:
                 return
+
+    def edit_selected(self) -> None:
+        """Name, Größe und Farbe des ausgewählten Objekts ändern."""
+        selected = self._board.selected
+        if selected is None:
+            return
+        values = self._dm.ask_token_values(selected)
+        if values is None:
+            return
+        try:
+            self._board.edit(
+                selected.token_id, name=values.name, size=values.size, color=values.color
+            )
+        except TokenError as error:
+            self._dm.show_error(str(error))
+            return
+        if values.size != selected.size:
+            # Andere Größen rasten an anderen Stellen ein.
+            self.drop(selected.token_id, selected.x, selected.y)
 
     def hide_selected(self, hidden: bool) -> None:
         """Ausgewähltes vor den Spielern verstecken oder zeigen."""

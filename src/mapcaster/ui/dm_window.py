@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
+    QDialog,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -29,10 +30,12 @@ from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.domain.display import Display
+from mapcaster.domain.token import Token
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
+from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
 from mapcaster.ui.wall_panel import WallPanel
 
@@ -235,6 +238,14 @@ class DmWindow(QMainWindow):
         """Mehrzeiliger Text, z. B. Notizen. ``None``, wenn abgebrochen wurde."""
         value, accepted = QInputDialog.getMultiLineText(self, title, label, text)
         return value if accepted else None
+
+    def ask_token_values(self, token: Token) -> TokenValues | None:
+        """Fragt Name, Größe und Farbe einer Figur ab. ``None``, wenn abgebrochen wurde."""
+        dialog = TokenDialog(token, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        values = dialog.values()
+        dialog.deleteLater()
+        return values if accepted else None
 
     def ask_calibration_cm(self) -> float | None:
         """Fragt die gemessene Länge der Kalibrierlinie ab.

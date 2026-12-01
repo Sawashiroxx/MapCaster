@@ -47,13 +47,15 @@ FREE_TEMPLATE_TEXT = "(frei)"
 CUSTOM_MARK = "★ "
 REMOVE_SHORTCUT = "Del"
 HIDE_SHORTCUT = "H"
+EDIT_SHORTCUT = "F2"
 NO_SELECTION_TEXT = "Nichts ausgewählt. Klicke ein Objekt auf der Karte an."
 NOTES_HEIGHT = 54
 
 TemplateSource = Callable[[TokenKind], Sequence[TokenTemplate]]
 
 
-def _color_icon(color: str) -> QIcon:
+def color_icon(color: str) -> QIcon:
+    """Kleines Farbfeld für Auswahllisten."""
     pixmap = QPixmap(14, 14)
     pixmap.fill(QColor(color))
     return QIcon(pixmap)
@@ -68,6 +70,7 @@ class TokenPanel(Card):
         delete_template_requested: Diese eigene Vorlage löschen (:class:`TokenTemplate`).
         hide_toggled: Ausgewähltes vor den Spielern verstecken (``True``) oder zeigen.
         edit_notes_requested: Notizen des Ausgewählten bearbeiten.
+        edit_requested: Name, Größe und Farbe des Ausgewählten ändern.
         remove_requested: Ausgewähltes entfernen.
     """
 
@@ -76,6 +79,7 @@ class TokenPanel(Card):
     delete_template_requested = Signal(object)
     hide_toggled = Signal(bool)
     edit_notes_requested = Signal()
+    edit_requested = Signal()
     remove_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -124,7 +128,7 @@ class TokenPanel(Card):
         self.color_box = QComboBox()
         self.color_box.setObjectName("token_color")
         for text, color in TOKEN_COLOR_CHOICES:
-            self.color_box.addItem(_color_icon(color), text, color)
+            self.color_box.addItem(color_icon(color), text, color)
         form.addRow("Farbe", self.color_box)
 
         self.notes_edit = QPlainTextEdit()
@@ -172,6 +176,10 @@ class TokenPanel(Card):
         self.notes_action = QAction("Notizen …", self)
         self.notes_action.setToolTip("Notizen des ausgewählten Objekts bearbeiten")
         self.notes_action.triggered.connect(self.edit_notes_requested.emit)
+        self.edit_action = QAction("Ändern …", self)
+        self.edit_action.setShortcut(QKeySequence(EDIT_SHORTCUT))
+        self.edit_action.setToolTip(f"Name, Größe und Farbe ändern (Taste {EDIT_SHORTCUT})")
+        self.edit_action.triggered.connect(self.edit_requested.emit)
         self.remove_action = QAction("Entfernen", self)
         self.remove_action.setShortcut(QKeySequence(REMOVE_SHORTCUT))
         self.remove_action.setToolTip("Von der Karte nehmen (Entf)")
@@ -179,8 +187,9 @@ class TokenPanel(Card):
         grid = QGridLayout()
         grid.setSpacing(6)
         grid.addWidget(self.button_for(self.hide_action), 0, 0, 1, 2)
-        grid.addWidget(self.button_for(self.notes_action), 1, 0)
-        grid.addWidget(self.button_for(self.remove_action), 1, 1)
+        grid.addWidget(self.button_for(self.edit_action), 1, 0)
+        grid.addWidget(self.button_for(self.notes_action), 1, 1)
+        grid.addWidget(self.button_for(self.remove_action), 2, 0, 1, 2)
         self.body.addLayout(grid)
 
     # --- Vorlagen ----------------------------------------------------------------
@@ -237,7 +246,7 @@ class TokenPanel(Card):
         color = self.color_box.findData(template.color)
         if color < 0:
             # Eigene Farbe aus einer Vorlagendatei: als zusätzlicher Eintrag.
-            self.color_box.addItem(_color_icon(template.color), template.color, template.color)
+            self.color_box.addItem(color_icon(template.color), template.color, template.color)
             color = self.color_box.count() - 1
         self.color_box.setCurrentIndex(color)
         self.notes_edit.setPlainText(template.notes)
@@ -281,7 +290,12 @@ class TokenPanel(Card):
             self.hide_action.setChecked(token is not None and token.hidden)
         finally:
             self.hide_action.blockSignals(False)
-        for action in (self.hide_action, self.notes_action, self.remove_action):
+        for action in (
+            self.hide_action,
+            self.edit_action,
+            self.notes_action,
+            self.remove_action,
+        ):
             action.setEnabled(token is not None)
         if token is None:
             self.selection_label.setText(NO_SELECTION_TEXT)

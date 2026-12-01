@@ -61,6 +61,7 @@ CIRCLE_CORNERS = 48
 WALL_COLOR = QColor("#ff4fd8")
 DOOR_COLOR = QColor("#ff8c1a")
 OPEN_DOOR_COLOR = QColor("#3ddc84")
+SECRET_DOOR_COLOR = QColor("#b48cff")
 WALL_WIDTH = 3
 DOOR_WIDTH = 5
 DOOR_ARC_STEPS = 12
@@ -74,6 +75,8 @@ WALL_DRAW = "draw"
 WALL_ERASE = "erase"
 WALL_DOOR = "door"
 WALL_LOCK = "lock"
+WALL_DRAW_DOOR = "draw_door"
+WALL_SECRET = "secret"
 WALL_ERASE_TOLERANCE = 10.0
 # Kürzer gezogene Rechtecke (Fensterpixel) sind nur ein Klick.
 MIN_RECT_DRAG = 3.0
@@ -164,6 +167,8 @@ class MapView(QWidget):
         wall_erase_at: Wand nahe (x, y) löschen; dazu die Toleranz in Kartenpixeln.
         door_toggle_at: Tür nahe (x, y) öffnen/schließen; dazu die Toleranz.
         lock_toggle_at: Tür nahe (x, y) ver-/aufschließen; dazu die Toleranz.
+        secret_toggle_at: Tür nahe (x, y) geheim/normal; dazu die Toleranz.
+        door_drawn: Tür von (x0, y0) nach (x1, y1) gezogen; dazu die Toleranz.
     """
 
     brush_started = Signal()
@@ -178,6 +183,8 @@ class MapView(QWidget):
     wall_erase_at = Signal(float, float, float)
     door_toggle_at = Signal(float, float, float)
     lock_toggle_at = Signal(float, float, float)
+    secret_toggle_at = Signal(float, float, float)
+    door_drawn = Signal(float, float, float, float, float)
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
@@ -275,7 +282,7 @@ class MapView(QWidget):
         self.update()
 
     def set_wall_tool(self, tool: str | None) -> None:
-        """Wand-Werkzeug (:data:`WALL_DRAW`, ``_ERASE``, ``_DOOR``, ``_LOCK``) oder ``None``."""
+        """Wand-Werkzeug (eine der ``WALL_``-Konstanten wie :data:`WALL_DRAW`) oder ``None``."""
         self._wall_tool = tool
         self._wall_start = None
         self.update()
@@ -497,11 +504,7 @@ class MapView(QWidget):
             self._pan_last = None
             return
         if self._wall_start is not None and event.button() == Qt.MouseButton.LeftButton:
-            start, end = self._to_map(self._wall_start), self._to_map(event.position())
-            self._wall_start = None
-            if start is not None and end is not None:
-                self.wall_drawn.emit(start[0], start[1], end[0], end[1])
-            self.update()
+            self._finish_wall(self._wall_start, event.position())
             return
         if self._dragged_token is not None and event.button() == Qt.MouseButton.LeftButton:
             token_id, self._dragged_token = self._dragged_token, None
@@ -553,6 +556,22 @@ class MapView(QWidget):
             return None
         return mapped[0] + self._drag_offset[0], mapped[1] + self._drag_offset[1]
 
+    def _finish_wall(self, start_point: QPointF, end_point: QPointF) -> None:
+        """Wand oder Tür fertig gezogen."""
+        transform = self.view_transform()
+        self._wall_start = None
+        self.update()
+        if transform is None:
+            return
+        ends = (
+            *transform.to_map(start_point.x(), start_point.y()),
+            *transform.to_map(end_point.x(), end_point.y()),
+        )
+        if self._wall_tool == WALL_DRAW_DOOR:
+            self.door_drawn.emit(*ends, WALL_ERASE_TOLERANCE / transform.scale)
+        else:
+            self.wall_drawn.emit(*ends)
+
     def _press_wall_tool(self, position: QPointF, mapped: tuple[float, float] | None) -> None:
         transform = self.view_transform()
         if mapped is None or transform is None:
@@ -565,6 +584,8 @@ class MapView(QWidget):
             self.door_toggle_at.emit(mapped[0], mapped[1], tolerance)
         elif self._wall_tool == WALL_LOCK:
             self.lock_toggle_at.emit(mapped[0], mapped[1], tolerance)
+        elif self._wall_tool == WALL_SECRET:
+            self.secret_toggle_at.emit(mapped[0], mapped[1], tolerance)
         else:
             self._wall_start = position
             self._mouse = position
@@ -645,11 +666,13 @@ class MapView(QWidget):
     def _paint_walls(self, painter: QPainter) -> None:
         wall_pen = _cosmetic_pen(WALL_COLOR, WALL_WIDTH)
         closed_pen = _cosmetic_pen(DOOR_COLOR, DOOR_WIDTH)
+        secret_pen = _cosmetic_pen(SECRET_DOOR_COLOR, DOOR_WIDTH, Qt.PenStyle.DashLine)
         for wall in self._walls:
             if wall.door and wall.open:
                 self._paint_open_door(painter, wall)
                 continue
-            painter.setPen(closed_pen if wall.door else wall_pen)
+            door_pen = secret_pen if wall.secret else closed_pen
+            painter.setPen(door_pen if wall.door else wall_pen)
             painter.drawLine(QPointF(wall.x0, wall.y0), QPointF(wall.x1, wall.y1))
             if wall.locked:
                 _paint_lock(painter, wall)
@@ -732,7 +755,8 @@ class MapView(QWidget):
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         if self._wall_start is not None and self._mouse is not None:
-            painter.setPen(QPen(WALL_COLOR, WALL_WIDTH, Qt.PenStyle.DashLine))
+            color = DOOR_COLOR if self._wall_tool == WALL_DRAW_DOOR else WALL_COLOR
+            painter.setPen(QPen(color, WALL_WIDTH, Qt.PenStyle.DashLine))
             painter.drawLine(self._wall_start, self._mouse)
         elif self._wall_tool is not None:
             return

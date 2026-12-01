@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable
 
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.wall import Wall, snap_to_corner
+from mapcaster.domain.wall import Wall, cut_out, project_onto, snap_to_corner
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +19,8 @@ logger = logging.getLogger(__name__)
 MAX_WALLS = 20_000
 # So viele Schritte lassen sich zurücknehmen.
 MAX_UNDO = 30
+# So nah (Kartenpixel) muss eine eingerastete Tür an der Wandlinie liegen.
+ON_WALL_TOLERANCE = 1.0
 
 WallListener = Callable[[tuple[Wall, ...]], None]
 
@@ -83,6 +85,54 @@ class WallBoard:
         self._notify()
         return wall
 
+    def draw_door(
+        self,
+        ends: tuple[float, float, float, float],
+        grid: GridSpec | None,
+        tolerance: float,
+    ) -> Wall | None:
+        """Zeichnet eine geschlossene Tür und schneidet sie in die Wand darunter.
+
+        Mit Raster rasten die Enden an Linienkreuzungen ein, sonst an einer Wand,
+        auf der beide Enden (bis auf ``tolerance``) liegen. Tür und Schnitt sind
+        zusammen ein Rückgängig-Schritt.
+
+        Returns:
+            Die neue Tür oder ``None``, wenn sie zu kurz wäre.
+
+        Raises:
+            WallError: Keine Karte oder zu viele Wände.
+        """
+        self._require_map()
+        x0, y0, x1, y1 = ends
+        if grid is not None:
+            x0, y0 = snap_to_corner(x0, y0, grid)
+            x1, y1 = snap_to_corner(x1, y1, grid)
+        else:
+
+            def far(wall: Wall) -> float:
+                return max(wall.distance_to(x0, y0), wall.distance_to(x1, y1))
+
+            host = min((w for w in self._walls if not w.door), key=far, default=None)
+            if host is not None and far(host) <= tolerance:
+                x0, y0 = project_onto(host, x0, y0)
+                x1, y1 = project_onto(host, x1, y1)
+        try:
+            door = Wall(x0, y0, x1, y1, door=True)
+        except ValueError:
+            return None
+        walls: list[Wall] = []
+        for wall in self._walls:
+            walls.extend((wall,) if wall.door else cut_out(wall, door, ON_WALL_TOLERANCE))
+        walls.append(door)
+        if len(walls) > MAX_WALLS:
+            msg = f"Mehr als {MAX_WALLS} Wände gehen nicht."
+            raise WallError(msg)
+        self._push()
+        self._walls = walls
+        self._notify()
+        return door
+
     def erase_near(self, x: float, y: float, tolerance: float) -> bool:
         """Löscht die Wand, die dem Punkt am nächsten ist, wenn sie nah genug liegt."""
         if not self._walls:
@@ -98,7 +148,8 @@ class WallBoard:
     def toggle_door_near(self, x: float, y: float, tolerance: float) -> Wall | None:
         """Öffnet oder schließt die Tür, die dem Punkt am nächsten ist.
 
-        Eine verschlossene Tür wird beim Öffnen aufgeschlossen.
+        Eine verschlossene Tür wird beim Öffnen aufgeschlossen, eine Geheimtür
+        ist danach keine mehr.
 
         Returns:
             Die Tür im neuen Zustand oder ``None``, wenn keine Tür nah genug liegt.
@@ -107,7 +158,7 @@ class WallBoard:
             x,
             y,
             tolerance,
-            lambda door: dataclasses.replace(door, open=not door.open, locked=False),
+            lambda door: dataclasses.replace(door, open=not door.open, locked=False, secret=False),
         )
 
     def toggle_lock_near(self, x: float, y: float, tolerance: float) -> Wall | None:
@@ -123,6 +174,21 @@ class WallBoard:
             lambda door: dataclasses.replace(door, open=False, locked=not door.locked),
         )
 
+    def toggle_secret_near(self, x: float, y: float, tolerance: float) -> Wall | None:
+        """Macht die Tür am Punkt zur Geheimtür oder wieder zur normalen Tür.
+
+        Eine offene Tür wird dabei zu.
+
+        Returns:
+            Die Tür im neuen Zustand oder ``None``, wenn keine Tür nah genug liegt.
+        """
+        return self._change_door(
+            x,
+            y,
+            tolerance,
+            lambda door: dataclasses.replace(door, open=False, secret=not door.secret),
+        )
+
     def _change_door(
         self, x: float, y: float, tolerance: float, change: Callable[[Wall], Wall]
     ) -> Wall | None:
@@ -136,6 +202,7 @@ class WallBoard:
         self._push()
         self._walls[index] = changed
         state = "offen" if changed.open else "verschlossen" if changed.locked else "zu"
+        state += ", geheim" if changed.secret else ""
         logger.info("Tür jetzt %s.", state)
         self._notify()
         return changed

@@ -7,6 +7,7 @@ grenzt, plus eine Tür quer durch jedes Türfeld.
 Alle Koordinaten sind Kartenpixel.
 """
 
+import dataclasses
 import math
 from dataclasses import dataclass
 
@@ -29,6 +30,7 @@ class Wall:
         door: Ob es eine Tür ist.
         open: Ob die Tür offen steht (nur bei Türen); offene Türen lassen Sicht durch.
         locked: Ob die geschlossene Tür verschlossen ist (Schlüssel oder Rätsel nötig).
+        secret: Ob es eine Geheimtür ist: Die Spieler sehen sie erst, wenn sie aufgeht.
     """
 
     x0: float
@@ -38,16 +40,21 @@ class Wall:
     door: bool = False
     open: bool = False
     locked: bool = False
+    secret: bool = False
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
 
         Raises:
             ValueError: Keine endlichen Zahlen, kürzer als :data:`MIN_WALL_LENGTH`,
-                offen/verschlossen ohne Tür oder offen und verschlossen zugleich.
+                offen/verschlossen/geheim ohne Tür, offen und verschlossen
+                oder offen und geheim zugleich.
         """
-        if (self.open or self.locked) and not self.door:
-            msg = "Nur Türen können offen oder verschlossen sein."
+        if (self.open or self.locked or self.secret) and not self.door:
+            msg = "Nur Türen können offen, verschlossen oder geheim sein."
+            raise ValueError(msg)
+        if self.open and self.secret:
+            msg = "Eine offene Tür ist nicht mehr geheim."
             raise ValueError(msg)
         if self.open and self.locked:
             msg = "Eine offene Tür kann nicht verschlossen sein."
@@ -75,6 +82,54 @@ class Wall:
         share = ((x - self.x0) * dx + (y - self.y0) * dy) / (dx * dx + dy * dy)
         share = min(1.0, max(0.0, share))
         return math.hypot(x - (self.x0 + share * dx), y - (self.y0 + share * dy))
+
+
+def project_onto(wall: Wall, x: float, y: float) -> tuple[float, float]:
+    """Nächster Punkt auf der Wandstrecke."""
+    dx, dy = wall.x1 - wall.x0, wall.y1 - wall.y0
+    share = ((x - wall.x0) * dx + (y - wall.y0) * dy) / (dx * dx + dy * dy)
+    share = min(1.0, max(0.0, share))
+    return wall.x0 + share * dx, wall.y0 + share * dy
+
+
+def cut_out(wall: Wall, door: Wall, tolerance: float) -> tuple[Wall, ...]:
+    """Schneidet aus einer Wand die Lücke für eine Tür.
+
+    Geschnitten wird nur, wenn die Tür auf der Wand liegt, also beide Türenden
+    höchstens ``tolerance`` von der (verlängerten) Wandlinie entfernt sind.
+    Reste, die kürzer als :data:`MIN_WALL_LENGTH` wären, fallen weg.
+
+    Returns:
+        Was von der Wand übrig bleibt; unverändert, wenn nichts zu schneiden ist.
+    """
+    length = wall.length
+    ux, uy = (wall.x1 - wall.x0) / length, (wall.y1 - wall.y0) / length
+
+    def along(x: float, y: float) -> float:
+        return (x - wall.x0) * ux + (y - wall.y0) * uy
+
+    def beside(x: float, y: float) -> float:
+        return abs((x - wall.x0) * uy - (y - wall.y0) * ux)
+
+    ends = ((door.x0, door.y0), (door.x1, door.y1))
+    if any(beside(x, y) > tolerance for x, y in ends):
+        return (wall,)
+    start, end = sorted(along(x, y) for x, y in ends)
+    start, end = max(0.0, start), min(length, end)
+    if end - start < MIN_WALL_LENGTH:
+        return (wall,)
+
+    def piece(a: float, b: float) -> Wall:
+        return dataclasses.replace(
+            wall,
+            x0=wall.x0 + a * ux,
+            y0=wall.y0 + a * uy,
+            x1=wall.x0 + b * ux,
+            y1=wall.y0 + b * uy,
+        )
+
+    spans = ((0.0, start), (end, length))
+    return tuple(piece(a, b) for a, b in spans if b - a >= MIN_WALL_LENGTH)
 
 
 def snap_to_corner(x: float, y: float, grid: GridSpec) -> tuple[float, float]:

@@ -6,7 +6,7 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialogButtonBox
 from pytestqt.qtbot import QtBot
 
 from mapcaster.app import Workspace, start_ui
@@ -29,6 +29,7 @@ from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.map_view import CIRCLE_CORNERS, MapView, token_label, token_shape
 from mapcaster.ui.qt_images import QtImageSizeReader
+from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 
 MAP_COLOR = QColor("#3cb44a")
 RED = "#c0392b"
@@ -476,3 +477,53 @@ def test_new_objects_do_not_stack(
 
     positions = {(token.x, token.y) for token in t.tokens.tokens}
     assert len(positions) == 4
+
+
+def test_edit_selected_token_resizes_and_snaps(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch)
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    assert not t.panel.edit_action.isEnabled()
+    t.panel.add_action.trigger()
+    token = t.tokens.tokens[0]
+    answers: list[TokenValues | None] = [
+        TokenValues("Oger 1", 2.0, "#1e9e57"),
+        None,
+        TokenValues("", 1.0, "#1e9e57"),
+    ]
+    monkeypatch.setattr(DmWindow, "ask_token_values", lambda *_a: answers.pop(0))
+
+    t.panel.edit_action.trigger()
+    changed = t.tokens.tokens[0]
+    assert (changed.name, changed.size, changed.color) == ("Oger 1", 2.0, "#1e9e57")
+    assert changed.token_id == token.token_id
+    t.panel.edit_action.trigger()  # abgebrochen
+    assert t.tokens.tokens[0] == changed
+    t.panel.edit_action.trigger()  # ungültig
+    assert "Name" in messages.errors[-1]
+    assert t.tokens.tokens[0] == changed
+
+    t.tokens.select(None)
+    t.panel.edit_requested.emit()  # nichts ausgewählt: nichts passiert
+    assert answers == []
+
+
+def test_token_dialog_shows_and_returns_values(qtbot: QtBot) -> None:
+    dialog = TokenDialog(Token(1, "Ork 1", 0, 0, size=2.0, color="#123456"))
+    qtbot.addWidget(dialog)
+    assert dialog.values() == TokenValues("Ork 1", 2.0, "#123456")  # eigene Farbe bleibt
+
+    ok = dialog.buttons.button(QDialogButtonBox.StandardButton.Ok)
+    dialog.name_edit.setText("  ")
+    assert not ok.isEnabled()
+    dialog.name_edit.setText(" Ork 2 ")
+    dialog.size_box.setCurrentIndex(1)
+    dialog.color_box.setCurrentIndex(0)
+    assert ok.isEnabled()
+    assert dialog.values() == TokenValues("Ork 2", 1.0, "#c0392b")

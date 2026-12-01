@@ -6,7 +6,7 @@ import pytest
 
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.tile_map import Prop, Terrain, TileMap
-from mapcaster.domain.wall import Wall, snap_to_corner, walls_from_tile_map
+from mapcaster.domain.wall import Wall, cut_out, project_onto, snap_to_corner, walls_from_tile_map
 
 
 @pytest.mark.parametrize(
@@ -121,3 +121,46 @@ def test_separate_doors_stay_separate() -> None:
     doors = [wall for wall in walls_from_tile_map(corridor, 100) if wall.door]
 
     assert len(doors) == 2
+
+
+def test_secret_only_for_closed_doors() -> None:
+    assert Wall(0, 0, 10, 0, door=True, locked=True, secret=True).blocks_sight
+    with pytest.raises(ValueError, match="Nur Türen"):
+        Wall(0, 0, 10, 0, secret=True)
+    with pytest.raises(ValueError, match="nicht mehr geheim"):
+        Wall(0, 0, 10, 0, door=True, open=True, secret=True)
+
+
+@pytest.mark.parametrize(
+    ("door", "rest"),
+    [
+        ((40, 0, 60, 0), [(0, 0, 40, 0), (60, 0, 100, 0)]),
+        ((60, 0.5, 40, -0.5), [(0, 0, 40, 0), (60, 0, 100, 0)]),  # rückwärts, fast genau
+        ((0, 0, 30, 0), [(30, 0, 100, 0)]),
+        ((-20, 0, 30, 0), [(30, 0, 100, 0)]),  # ragt über das Wandende hinaus
+        ((-5, 0, 105, 0), []),
+        ((99, 0, 140, 0), [(0, 0, 100, 0)]),  # berührt nur das Ende
+        ((150, 0, 180, 0), [(0, 0, 100, 0)]),  # daneben
+        ((40, 5, 60, 5), [(0, 0, 100, 0)]),  # parallel
+        ((50, -10, 50, 10), [(0, 0, 100, 0)]),  # quer
+    ],
+)
+def test_cut_out(
+    door: tuple[float, float, float, float], rest: list[tuple[float, float, float, float]]
+) -> None:
+    pieces = cut_out(Wall(0, 0, 100, 0), Wall(*door, door=True), 1.0)
+
+    assert [(w.x0, w.y0, w.x1, w.y1) for w in pieces] == [pytest.approx(r) for r in rest]
+
+
+def test_cut_out_of_a_slanted_wall() -> None:
+    pieces = cut_out(Wall(0, 0, 300, 400), Wall(60, 80, 120, 160, door=True), 1.0)
+
+    assert [w.length for w in pieces] == pytest.approx([100, 300])
+
+
+def test_project_onto_stays_on_the_wall() -> None:
+    wall = Wall(0, 0, 100, 0)
+
+    assert project_onto(wall, 30, 8) == (30, 0)
+    assert project_onto(wall, 150, 8) == (100, 0)

@@ -130,7 +130,7 @@ def _fog(cells: bytes) -> str:
         (lambda d: d["fog"].update(columns=5000), "zu groß"),
         (lambda d: d.update(tokens={}), "Liste"),
         (lambda d: d.update(walls={}), "Liste"),
-        (lambda d: d["walls"].append([1, 2, 3]), "5 bis 7 Werte"),
+        (lambda d: d["walls"].append([1, 2, 3]), "5 bis 8 Werte"),
         (lambda d: d["walls"].append([0, 0, 1, 0, False]), "kürzer"),
         (lambda d: d["walls"].append([0, 0, 10, "0", False]), "Zahl erwartet"),
         (lambda d: d["walls"].append([0, 0, 10, 0, False, "ja"]), "Ja/Nein"),
@@ -217,3 +217,26 @@ def test_tokens_from_0_8_0_without_kind_load_as_figures(tmp_path: Path, map_file
     tokens = load_scene(path).tokens
 
     assert all(t.kind is TokenKind.FIGURE and t.notes == "" for t in tokens)
+
+
+def test_secret_doors_survive_and_other_walls_keep_the_old_format(
+    tmp_path: Path, map_file: Path
+) -> None:
+    path, data = _saved(tmp_path, map_file)
+    data["walls"] = [
+        [0, 0, 100, 0, False, False, False],
+        [0, 50, 100, 50, True, False, True, True],
+    ]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+    save_scene(path, scene)
+
+    assert scene.walls == (
+        Wall(0, 0, 100, 0),
+        Wall(0, 50, 100, 50, door=True, locked=True, secret=True),
+    )
+    assert load_scene(path).walls == scene.walls
+    saved = json.loads(path.read_text(encoding="utf-8"))["walls"]
+    # Ohne Geheimtür bleibt es bei sieben Werten (lesbar für ältere Versionen).
+    assert [len(values) for values in saved] == [7, 8]

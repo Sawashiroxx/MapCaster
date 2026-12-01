@@ -80,6 +80,13 @@ def _relative(map_path: Path, base_dir: Path) -> str | None:
         return None
 
 
+def _wall_values(wall: Wall) -> list[float | bool]:
+    values = [wall.x0, wall.y0, wall.x1, wall.y1, wall.door, wall.open, wall.locked]
+    # Nur bei Geheimtüren ein achter Wert: So bleiben Szenen ohne Geheimtüren
+    # auch für ältere Versionen lesbar.
+    return [*values, True] if wall.secret else values
+
+
 def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
     fog = scene.fog
     return {
@@ -120,10 +127,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
         ],
         # Kompakt als [x0, y0, x1, y1, Tür, offen, verschlossen]:
         # Baukasten-Karten haben Tausende Wände.
-        "walls": [
-            [wall.x0, wall.y0, wall.x1, wall.y1, wall.door, wall.open, wall.locked]
-            for wall in scene.walls
-        ],
+        "walls": [_wall_values(wall) for wall in scene.walls],
     }
 
 
@@ -195,8 +199,9 @@ def _tokens(data: object) -> tuple[Token, ...]:
 
 
 MAX_WALLS_IN_FILE = 20_000
-# 0.7.0 speicherte 5 Werte, 0.8.0 sechs (+ offen), seit 0.9.0 sieben (+ verschlossen).
-WALL_FIELDS = (5, 6, 7)
+# 0.7.0 speicherte 5 Werte, 0.8.0 sechs (+ offen), 0.9.0 sieben (+ verschlossen),
+# seit 0.11.0 bei Geheimtüren acht.
+WALL_FIELDS = (5, 6, 7, 8)
 
 
 def _walls(data: object) -> tuple[Wall, ...]:
@@ -209,14 +214,12 @@ def _walls(data: object) -> tuple[Wall, ...]:
     walls: list[Wall] = []
     for item in data:
         if not isinstance(item, list) or len(item) not in WALL_FIELDS:
-            msg = f"Wand braucht 5 bis 7 Werte, bekommen: {item!r}"
+            msg = f"Wand braucht 5 bis 8 Werte, bekommen: {item!r}"
             raise ValueError(msg)
         x0, y0, x1, y1, door, *rest = item
-        # Fehlende Werte (ältere Szenen): offen = nein, verschlossen = nein.
-        is_open, locked = ([_flag(value) for value in rest] + [False, False])[:2]
-        walls.append(
-            Wall(_number(x0), _number(y0), _number(x1), _number(y1), _flag(door), is_open, locked)
-        )
+        # Fehlende Werte (ältere Szenen): offen, verschlossen, geheim = nein.
+        flags = [_flag(value) for value in (door, *rest)] + [False] * (4 - 1 - len(rest))
+        walls.append(Wall(_number(x0), _number(y0), _number(x1), _number(y1), *flags))
     return tuple(walls)
 
 

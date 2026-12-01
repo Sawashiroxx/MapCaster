@@ -238,14 +238,24 @@ def _connect_walls(
     def refresh(walls: tuple[Wall, ...]) -> None:
         shown = walls if panel.visible_action.isChecked() else ()
         dm_window.map_view.set_walls(shown)
-        # Spieler sehen nur Türen (zu, offen, verschlossen), keine Wandlinien.
-        beamer_window.map_view.set_walls(tuple(wall for wall in walls if wall.door))
+        # Spieler sehen nur Türen (zu, offen, verschlossen), keine Wandlinien
+        # und keine Geheimtüren.
+        beamer_window.map_view.set_walls(
+            tuple(wall for wall in walls if wall.door and not wall.secret)
+        )
         panel.show_count(len(walls), can_undo=board.can_undo)
 
     def on_drawn(x0: float, y0: float, x1: float, y1: float) -> None:
         grid = table.state.grid if table.state.show_grid else None
         try:
             board.draw(x0, y0, x1, y1, grid)
+        except WallError as error:
+            dm_window.show_error(str(error))
+
+    def on_door_drawn(x0: float, y0: float, x1: float, y1: float, tolerance: float) -> None:
+        grid = table.state.grid if table.state.show_grid else None
+        try:
+            board.draw_door((x0, y0, x1, y1), grid, tolerance)
         except WallError as error:
             dm_window.show_error(str(error))
 
@@ -257,6 +267,8 @@ def _connect_walls(
     dm_window.map_view.wall_erase_at.connect(board.erase_near)
     dm_window.map_view.door_toggle_at.connect(board.toggle_door_near)
     dm_window.map_view.lock_toggle_at.connect(board.toggle_lock_near)
+    dm_window.map_view.secret_toggle_at.connect(board.toggle_secret_near)
+    dm_window.map_view.door_drawn.connect(on_door_drawn)
 
 
 def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
