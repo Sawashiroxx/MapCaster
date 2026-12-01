@@ -4,6 +4,7 @@ import logging
 
 import pytest
 
+from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import UnknownThemeError, get_theme
@@ -78,26 +79,41 @@ def test_set_check_for_updates_saves_and_keeps_rest() -> None:
     assert store.saved == [service.current]
 
 
-def test_set_beamer_pixels_per_inch_saves() -> None:
+def test_profiles_are_saved_per_device() -> None:
     store = FakeStore()
     service = SettingsService(AppSettings(theme="pergament"), store)
+    tv = DisplayProfile(41.5, 180, 60)
 
-    service.set_beamer_pixels_per_inch(41.5)
+    service.set_profile("TV", tv)
+    service.set_profile("Beamer", DisplayProfile(80))
 
-    assert service.current.beamer_pixels_per_inch == 41.5
+    assert service.profile("TV") == tv
+    assert service.profile("Beamer").pixels_per_inch == 80
+    assert service.profile("unbekannt") == DisplayProfile()
     assert service.current.theme == "pergament"
-    assert store.saved == [service.current]
+    assert store.saved[-1] == service.current
 
 
-def test_invalid_pixels_per_inch_changes_nothing() -> None:
-    store = FakeStore()
-    service = SettingsService(AppSettings(), store)
+def test_old_calibration_goes_to_the_first_device_only() -> None:
+    service = SettingsService(AppSettings(beamer_pixels_per_inch=40), FakeStore())
 
-    with pytest.raises(ValueError, match="unplausibel"):
-        service.set_beamer_pixels_per_inch(0.1)
+    service.adopt_calibration("Beamer")
+    service.adopt_calibration("TV")
 
+    assert service.profile("Beamer").pixels_per_inch == 40
+    assert service.profile("TV").pixels_per_inch is None
     assert service.current.beamer_pixels_per_inch is None
-    assert store.saved == []
+
+
+def test_old_calibration_does_not_replace_a_newer_one() -> None:
+    service = SettingsService(
+        AppSettings(beamer_pixels_per_inch=40, display_profiles={"TV": DisplayProfile(99)}),
+        FakeStore(),
+    )
+
+    service.adopt_calibration("TV")
+
+    assert service.profile("TV").pixels_per_inch == 99
 
 
 def test_beamer_display_is_saved_and_can_be_automatic_again() -> None:

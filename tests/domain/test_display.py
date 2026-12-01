@@ -73,3 +73,13 @@ def test_preferred_display_alone_stays_in_window_mode() -> None:
 def test_display_rejects_invalid_size(width: int, height: int) -> None:
     with pytest.raises(ValueError, match="Ungültige Bildschirmgröße"):
         Display(name="X", x=0, y=0, width=width, height=height, is_primary=False)
+
+
+def test_profile_key_prefers_the_device_over_the_port() -> None:
+    tv = Display("DISPLAY2", 0, 0, 1920, 1080, is_primary=False, device="Acme TV 42")
+    moved = Display("DISPLAY3", 900, 0, 1920, 1080, is_primary=True, device="Acme TV 42")
+    scaled = Display("DISPLAY2", 0, 0, 1536, 864, is_primary=False, device="Acme TV 42")
+
+    assert tv.profile_key == moved.profile_key
+    assert tv.profile_key != scaled.profile_key
+    assert BEAMER.profile_key == "HDMI-1 1280x800"

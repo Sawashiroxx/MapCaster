@@ -440,12 +440,14 @@ def test_calibration_flow_saves_and_unlocks_true_scale(
 
     assert calibrating_while_asked == [True]
     assert not beamer.is_calibrating
-    assert service.current.beamer_pixels_per_inch == pytest.approx(100)
+    (profile,) = service.current.display_profiles.values()
+    assert profile.pixels_per_inch == pytest.approx(100)
     assert dm.grid_panel.true_scale_action.isEnabled()
     assert messages and "100.0" in messages[0]
     # Gespeichert, also auch nach einem Neustart da.
     reloaded = JsonSettingsRepository(tmp_path / "s.json").load()
-    assert reloaded.beamer_pixels_per_inch == pytest.approx(100)
+    (profile,) = reloaded.display_profiles.values()
+    assert profile.pixels_per_inch == pytest.approx(100)
 
 
 def test_cancelled_calibration_changes_nothing(
@@ -459,7 +461,7 @@ def test_cancelled_calibration_changes_nothing(
     dm.grid_panel.calibrate_action.trigger()
 
     assert not beamer.is_calibrating
-    assert service.current.beamer_pixels_per_inch is None
+    assert service.current.display_profiles == {}
     assert not dm.grid_panel.true_scale_action.isEnabled()
     assert messages == []
 
@@ -475,7 +477,7 @@ def test_implausible_calibration_shows_error(
     dm.grid_panel.calibrate_action.trigger()
 
     assert not beamer.is_calibrating
-    assert service.current.beamer_pixels_per_inch is None
+    assert service.current.display_profiles == {}
     assert len(messages) == 1
     assert messages[0].startswith("FEHLER")
 

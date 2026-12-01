@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings import AppSettings
 
 
@@ -88,3 +89,9 @@ def test_pixels_per_inch_accepts_numbers(value: float) -> None:
 def test_pixels_per_inch_rejects_implausible(value: float) -> None:
     with pytest.raises(ValueError, match="unplausibel"):
         AppSettings(beamer_pixels_per_inch=value)
+
+
+@pytest.mark.parametrize("profiles", [5, {"TV": 5}, {5: DisplayProfile()}])
+def test_display_profiles_must_map_devices_to_profiles(profiles: Any) -> None:
+    with pytest.raises(TypeError, match="display_profiles"):
+        AppSettings(display_profiles=profiles)

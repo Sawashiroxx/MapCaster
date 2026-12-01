@@ -5,6 +5,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Fläche "Tisch": **Überblick** (U) zeigt die ganze Karte, der Nebel bleibt und ein Rahmen zeigt, wo die Gruppe ist. **Schwarz** (B) schaltet den Tisch sofort dunkel. Dazu ein Regler für die Helligkeit.
+- Bild drehen (90, 180, 270 Grad) unter *Beamer → Bild drehen*, z. B. für einen Fernseher im Tisch.
+- Jedes Gerät (Beamer, Fernseher) merkt sich Kalibrierung, Drehung und Helligkeit selbst.
+
+### Geändert
+
+- Die bisherige Kalibrierung übernimmt das erste Gerät im Vollbild. Weitere Geräte müssen einmal kalibriert werden, auch nach einer anderen Auflösung oder Skalierung.
+- Wird das Gerät kurz abgesteckt, bleibt der echte Maßstab danach eingeschaltet.
+
 ## [0.11.1] - 2026-12-01
 
 ### Behoben
@@ -236,7 +249,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.12.0
 [0.11.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.1
 [0.11.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.0
 [0.10.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.10.0

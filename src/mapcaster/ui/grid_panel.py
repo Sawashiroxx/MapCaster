@@ -140,7 +140,10 @@ class GridPanel(Card):
         """
         available = pixels_per_inch is not None
         if not available:
+            # Ohne Meldung: Der Wunsch bleibt gemerkt, bis wieder kalibriert ist.
+            self.true_scale_action.blockSignals(True)
             self.true_scale_action.setChecked(False)
+            self.true_scale_action.blockSignals(False)
         self.true_scale_action.setEnabled(available)
         self.true_scale_action.setToolTip(
             TRUE_SCALE_TOOLTIP if available else NOT_CALIBRATED_TOOLTIP

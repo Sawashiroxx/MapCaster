@@ -118,13 +118,17 @@ class TableView:
             raise NotCalibratedError(msg)
         self._set(dataclasses.replace(self._state, true_scale=enabled))
 
-    def set_pixels_per_inch(self, value: float) -> None:
-        """Übernimmt eine neue Kalibrierung.
+    def set_pixels_per_inch(self, value: float | None) -> None:
+        """Übernimmt die Kalibrierung des aktuellen Geräts.
+
+        Bei ``None`` (nicht kalibriert) zeigt der Tisch die ganze Karte. Der
+        Wunsch "echter Maßstab" bleibt gemerkt, z. B. wenn das Kabel nur kurz ab ist.
 
         Raises:
             ValueError: Wert unplausibel. Dann ändert sich nichts.
         """
-        check_pixels_per_inch(value)
+        if value is not None:
+            check_pixels_per_inch(value)
         self._set(dataclasses.replace(self._state, pixels_per_inch=value))
 
     def calibrate(self, line_px: float, measured_cm: float) -> float:

@@ -4,6 +4,7 @@ import dataclasses
 import logging
 from typing import Protocol
 
+from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.themes import Theme, get_theme
 
@@ -66,17 +67,34 @@ class SettingsService:
         self._settings = dataclasses.replace(self._settings, beamer_display_name=name)
         self._save(f"Beamer-Bildschirm: {name or 'automatisch'}")
 
-    def set_beamer_pixels_per_inch(self, value: float) -> None:
-        """Speichert das Ergebnis der Beamer-Kalibrierung.
+    def profile(self, key: str) -> DisplayProfile:
+        """Einstellungen eines Tisch-Geräts; unbekannte Geräte haben die Standardwerte."""
+        return self._settings.display_profiles.get(key, DisplayProfile())
+
+    def set_profile(self, key: str, profile: DisplayProfile) -> None:
+        """Speichert die Einstellungen eines Tisch-Geräts.
 
         Args:
-            value: Beamerpixel pro Zoll auf dem Tisch.
-
-        Raises:
-            ValueError: Wert unplausibel (siehe :class:`AppSettings`). Dann ändert sich nichts.
+            key: Schlüssel des Geräts (``Display.profile_key``).
+            profile: Die neuen Werte.
         """
-        self._settings = dataclasses.replace(self._settings, beamer_pixels_per_inch=value)
-        self._save(f"Kalibrierung: {value:.2f} Pixel pro Zoll")
+        profiles = {**self._settings.display_profiles, key: profile}
+        self._settings = dataclasses.replace(self._settings, display_profiles=profiles)
+        self._save(f"Tisch-Gerät {key}: {profile}")
+
+    def adopt_calibration(self, key: str) -> None:
+        """Übergibt die Kalibrierung aus der Zeit vor den Geräteprofilen an ein Gerät.
+
+        Nur beim ersten Gerät; hat es schon eine eigene Kalibrierung, bleibt sie.
+        """
+        old = self._settings.beamer_pixels_per_inch
+        if old is None:
+            return
+        profile = self.profile(key)
+        if profile.pixels_per_inch is None:
+            profile = dataclasses.replace(profile, pixels_per_inch=old)
+        self._settings = dataclasses.replace(self._settings, beamer_pixels_per_inch=None)
+        self.set_profile(key, profile)
 
     def change_theme(self, theme_id: str) -> Theme:
         """Wechselt das Theme und speichert die Wahl.

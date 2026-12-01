@@ -41,6 +41,12 @@ class BeamerWindow(QWidget):
         self._pages = QStackedWidget()
         self._pages.addWidget(self.map_view)
         self._pages.addWidget(self.calibration)
+        self._blackout_page = QWidget()
+        self._blackout_page.setObjectName(OBJECT_NAME)
+        self._blackout_page.setAutoFillBackground(True)
+        self._pages.addWidget(self._blackout_page)
+        self._blackout = False
+        self._calibrating = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._pages)
@@ -59,12 +65,31 @@ class BeamerWindow(QWidget):
         Returns:
             Länge der Linie in Beamerpixeln.
         """
-        self._pages.setCurrentWidget(self.calibration)
+        self._calibrating = True
+        self._show_page()
         return self.calibration.start()
 
     def hide_calibration(self) -> None:
-        """Zurück zur Karte."""
-        self._pages.setCurrentWidget(self.map_view)
+        """Zurück zur Karte (oder zum Schwarzbild)."""
+        self._calibrating = False
+        self._show_page()
+
+    def set_blackout(self, enabled: bool) -> None:
+        """Tisch schwarz (``True``) oder wieder die Karte. Die Messlinie geht vor."""
+        self._blackout = enabled
+        self._show_page()
+
+    def _show_page(self) -> None:
+        if self._calibrating:
+            page: QWidget = self.calibration
+        else:
+            page = self._blackout_page if self._blackout else self.map_view
+        self._pages.setCurrentWidget(page)
+
+    @property
+    def is_blackout(self) -> bool:
+        """Ob der Tisch gerade schwarz ist."""
+        return self._pages.currentWidget() is self._blackout_page
 
     @property
     def is_calibrating(self) -> bool:

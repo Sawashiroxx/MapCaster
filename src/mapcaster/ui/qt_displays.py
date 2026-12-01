@@ -19,6 +19,7 @@ def to_display(screen: QScreen, *, is_primary: bool) -> Display:
         Die Qt-freie Beschreibung des Bildschirms.
     """
     geometry = screen.geometry()
+    parts = (screen.manufacturer(), screen.model(), screen.serialNumber())
     return Display(
         name=screen.name(),
         x=geometry.x(),
@@ -26,6 +27,7 @@ def to_display(screen: QScreen, *, is_primary: bool) -> Display:
         width=geometry.width(),
         height=geometry.height(),
         is_primary=is_primary,
+        device=" ".join(part.strip() for part in parts if part.strip()),
     )
 
 

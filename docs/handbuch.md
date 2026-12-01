@@ -167,6 +167,20 @@ In die Felder tippen und mit Enter bestätigen. Danach wirken die Tasten `1` bis
 
 Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. Wenn nicht, nachmessen und neu kalibrieren.
 
+## Was der Tisch zeigt
+
+Die Fläche **Tisch** steht ganz oben in der Seitenleiste:
+
+- **Überblick** (Taste `U`): Der Tisch zeigt die ganze Karte, z. B. wenn die Gruppe wissen will, wo sie ist. Der Nebel bleibt, Unentdecktes also schwarz. Im echten Maßstab zeigt ein Rahmen den Ausschnitt, in dem ihr gerade spielt. Nochmal drücken: zurück.
+- **Schwarz** (Taste `B`): Der Tisch ist sofort dunkel. Nochmal drücken: zurück.
+- **Helligkeit**: dunkelt das Bild ab.
+
+### Fernseher im Tisch
+
+Ein Fernseher funktioniert wie ein Beamer. Sitzt die Gruppe auf der anderen Seite, dreht **Beamer → Bild drehen** das Bild um 90, 180 oder 270 Grad.
+
+MapCaster merkt sich Kalibrierung, Drehung und Helligkeit **für jedes Gerät einzeln**. Jedes Gerät kalibrierst du einmal. Änderst du Auflösung oder Windows-Skalierung, zählt es als neues Gerät.
+
 ## Karte im DM-Fenster vergrößern
 
 - **Mausrad** über der Karte: vergrößern und verkleinern, genau dort, wo die Maus steht. Auch mit `Strg` und `+` oder `-`.
@@ -243,7 +257,7 @@ MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. 
 
 Beamer vergessen oder Kabel gewackelt? Steck ihn einfach an: Das Beamer-Fenster zieht von selbst um. Ist das Beamer-Fenster weg (z. B. nach Alt+F4), holt **Beamer → Beamer-Fenster zeigen** (Taste `F9`) es zurück.
 
-Nach dem Wechsel auf einen anderen Beamer bitte neu kalibrieren, sonst stimmt der echte Maßstab nicht.
+Jedes Gerät hat seine eigene Kalibrierung. Ein neues Gerät musst du einmal kalibrieren, vorher gibt es dort keinen echten Maßstab.
 
 Ist die Datei `settings.json` kaputt (z. B. Tippfehler beim Bearbeiten), startet MapCaster mit den Standardwerten und hebt die kaputte Datei als `settings.json.kaputt` im selben Ordner auf. Dort kannst du deine Einträge nachschauen und den Fehler korrigieren.
 
