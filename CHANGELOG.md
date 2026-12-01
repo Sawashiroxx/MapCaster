@@ -5,6 +5,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-01
+
+### Behoben
+
+- Automatisches Update: MapCaster lud das Update, schloss sich, und dann passierte nichts. Das Update-Skript lief nie an (keine `update.log`), weil es ohne Konsole gestartet wurde. Jetzt startet es mit versteckter Konsole, und MapCaster schließt sich erst, wenn das Skript wirklich läuft. Läuft es nicht an, bleibt MapCaster offen und zeigt eine Fehlermeldung.
+
+> Wer 0.5.2 oder älter hat, muss 0.5.3 **einmal von Hand** herunterladen und entpacken. Ab 0.5.3 laufen Updates wieder von selbst.
+
 ## [0.5.2] - 2026-12-01
 
 ### Entfernt
