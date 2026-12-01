@@ -5,6 +5,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Monster, Fallen und Rätsel: Fläche "Figuren & Objekte" mit Art (Figur, Monster, Falle, Rätsel), eigener Form auf der Karte (rund, Achteck, Dreieck mit "!", Raute mit "?") und Notizen nur für den DM. Fallen und Rätsel starten versteckt.
+- Vorlagen: eingebaute Monster (Ratte bis Riese), Fallen (Fallgrube, Giftpfeile, Netz, Feuerrune, einstürzende Decke) und Rätsel (Hebel, Statue, verschlossene Tür, Geheimtür). Eigene Vorlagen speichern und löschen (`vorlagen.json`).
+- Türen für die Spieler: Auf dem Beamer sind Türen zu sehen (zu, offen aufgeschwenkt, verschlossen mit Schloss), im Nebel nicht.
+- Verschlossene Türen: Werkzeug "Schloss" (L) in der Fläche "Wände".
+
+### Geändert
+
+- Offene Türen im DM-Fenster deutlicher: grün mit aufgeschwenktem Türblatt und Bogen; geschlossene kräftig orange.
+- Nebeneinanderliegende Türfelder aus dem Baukasten ergeben eine Tür (vorher je Feld eine halbe).
+- Beispielkarte und "Auf den Tisch" ohne gemalte Türen, damit eine offene Tür nicht doppelt erscheint; der PNG-Export enthält sie weiter.
+- Notizfelder folgen dem Theme.
+
 ## [0.8.0] - 2026-12-01
 
 ### Hinzugefügt

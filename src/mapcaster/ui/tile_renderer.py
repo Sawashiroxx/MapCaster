@@ -52,13 +52,18 @@ ROCK_TILE = 6
 _NEIGHBOURS = ((-1, 0), (1, 0), (0, -1), (0, 1))
 
 
-def render_tile_map(tile_map: TileMap, cell_px: int, seed: int = DEFAULT_SEED) -> QImage:
+def render_tile_map(
+    tile_map: TileMap, cell_px: int, seed: int = DEFAULT_SEED, *, doors: bool = True
+) -> QImage:
     """Malt die ganze Karte.
 
     Args:
         tile_map: Die Karte.
         cell_px: Pixel pro Feld (100 für die fertige Karte, kleiner als Vorschau).
         seed: Startwert für die Zufallsdetails.
+        doors: Türen ins Bild malen. Auf dem Tisch zeichnet MapCaster Türen
+            selbst darüber (offen, zu, verschlossen); dort ``False``, sonst
+            sähen Spieler unter einer offenen Tür noch die gemalte geschlossene.
 
     Returns:
         Bild mit ``columns * cell_px`` x ``rows * cell_px`` Pixeln.
@@ -80,8 +85,9 @@ def render_tile_map(tile_map: TileMap, cell_px: int, seed: int = DEFAULT_SEED) -
     for (column, row), prop in sorted(tile_map.props().items()):
         area = _cell_area(column, row, cell_px)
         if prop is Prop.DOOR:
-            way = tile_map.is_open(column - 1, row) and tile_map.is_open(column + 1, row)
-            _door(painter, area, horizontal_way=way)
+            if doors:
+                way = tile_map.is_open(column - 1, row) and tile_map.is_open(column + 1, row)
+                _door(painter, area, horizontal_way=way)
         else:
             _PROP_PAINTERS[prop](painter, area, _cell_rng(seed + 1, column, row))
     _torch_light(painter, tile_map, cell_px, open_region)

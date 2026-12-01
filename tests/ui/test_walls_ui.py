@@ -16,13 +16,26 @@ from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableView
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.application.wall_board import WallBoard
+from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.token import Token
 from mapcaster.domain.version import Version
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.dm_window import DmWindow
-from mapcaster.ui.map_view import DOOR_COLOR, WALL_COLOR, WALL_DOOR, WALL_DRAW, WALL_ERASE, MapView
+from mapcaster.ui.fog_image import fog_to_image
+from mapcaster.ui.map_view import (
+    DOOR_COLOR,
+    DOOR_WOOD,
+    LOCK_COLOR,
+    OPEN_DOOR_COLOR,
+    WALL_COLOR,
+    WALL_DOOR,
+    WALL_DRAW,
+    WALL_ERASE,
+    WALL_LOCK,
+    MapView,
+)
 from mapcaster.ui.qt_images import QtImageSizeReader
 from mapcaster.ui.sample_map import sample_map_path
 
@@ -244,19 +257,21 @@ def test_door_tool_emits_toggle(qtbot: QtBot) -> None:
     assert toggled == [pytest.approx((100, 200, 25))]
 
 
-def test_open_door_is_drawn_dotted(qtbot: QtBot) -> None:
+def test_open_door_is_green_with_swung_leaf(qtbot: QtBot) -> None:
     view = _view(qtbot)
-    closed = (Wall(0, 500, 1000, 500, door=True),)
-    opened = (Wall(0, 500, 1000, 500, door=True, open=True),)
+    # Tür waagrecht auf y=500 von x=0 bis 200 (Fenster: y=200, x=0..80).
+    closed = (Wall(0, 500, 200, 500, door=True),)
+    opened = (Wall(0, 500, 200, 500, door=True, open=True),)
 
     view.set_walls(closed)
-    closed_pixels = [view.grab().toImage().pixelColor(x, 200) for x in range(0, 60)]
-    view.set_walls(opened)
-    open_pixels = [view.grab().toImage().pixelColor(x, 200) for x in range(0, 60)]
+    image = view.grab().toImage()
+    assert image.pixelColor(40, 200) == DOOR_COLOR
 
-    assert all(p == DOOR_COLOR for p in closed_pixels[5:55])
-    assert DOOR_COLOR in open_pixels
-    assert MAP_COLOR in open_pixels  # Lücken der gepunkteten Linie
+    view.set_walls(opened)
+    image = view.grab().toImage()
+    # Türblatt steht von der Angel (0, 500) senkrecht nach unten (y wächst).
+    assert image.pixelColor(1, 240) == OPEN_DOOR_COLOR
+    assert image.pixelColor(40, 200) != DOOR_COLOR
 
 
 def test_door_tool_in_panel_toggles_doors(
@@ -272,3 +287,87 @@ def test_door_tool_in_panel_toggles_doors(
     t.dm.map_view.door_toggle_at.emit(100.0, 102.0, 10.0)
 
     assert t.walls.walls[0].open
+
+
+def test_lock_tool_emits_toggle(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_wall_tool(WALL_LOCK)
+    with qtbot.waitExposed(view):
+        view.show()
+    toggled: list[tuple[float, float, float]] = []
+    view.lock_toggle_at.connect(lambda x, y, t: toggled.append((x, y, t)))
+
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(40, 80)
+    )
+
+    assert toggled == [pytest.approx((100, 200, 25))]
+
+
+def test_players_see_doors_but_not_walls(qtbot: QtBot) -> None:
+    beamer = MapView()
+    qtbot.addWidget(beamer)
+    beamer.resize(400, 400)
+    pixmap = QPixmap(1000, 1000)
+    pixmap.fill(MAP_COLOR)
+    beamer.set_pixmap(pixmap)
+    # Waagrechte Tür y=500 von x=400..600 (Fenster y=200, x=160..240) und eine Wand.
+    beamer.set_walls((Wall(0, 300, 1000, 300), Wall(400, 500, 600, 500, door=True)))
+    image = beamer.grab().toImage()
+
+    assert image.pixelColor(200, 200) == DOOR_WOOD
+    assert image.pixelColor(100, 120) == MAP_COLOR  # Wandlinie unsichtbar
+
+
+def test_players_see_open_door_swung_and_lock(qtbot: QtBot) -> None:
+    beamer = MapView()
+    qtbot.addWidget(beamer)
+    beamer.resize(400, 400)
+    pixmap = QPixmap(1000, 1000)
+    pixmap.fill(MAP_COLOR)
+    beamer.set_pixmap(pixmap)
+
+    beamer.set_walls((Wall(400, 500, 600, 500, door=True, open=True),))
+    opened = beamer.grab().toImage()
+    beamer.set_walls((Wall(400, 500, 600, 500, door=True, locked=True),))
+    locked = beamer.grab().toImage()
+
+    assert opened.pixelColor(220, 200) == MAP_COLOR  # Durchgang frei
+    assert opened.pixelColor(160, 230) == DOOR_WOOD  # Türblatt nach unten geschwenkt
+    assert locked.pixelColor(200, 205) == LOCK_COLOR  # Schloss in der Mitte
+
+
+def test_fog_hides_doors_from_players(qtbot: QtBot) -> None:
+    beamer = MapView()
+    qtbot.addWidget(beamer)
+    beamer.resize(400, 400)
+    pixmap = QPixmap(1000, 1000)
+    pixmap.fill(MAP_COLOR)
+    beamer.set_pixmap(pixmap)
+    beamer.set_walls((Wall(400, 500, 600, 500, door=True),))
+    fog = FogLayer(1000, 1000)
+    beamer.set_fog(fog_to_image(fog), fog.cell_size)
+
+    assert beamer.grab().toImage().pixelColor(200, 200) == QColor("black")
+
+
+def test_lock_tool_in_panel(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.walls.restore([Wall(0, 100, 200, 100, door=True)])
+
+    t.panel.lock_action.trigger()
+    assert t.panel.lock_action.shortcut().toString() == "L"
+    t.dm.map_view.lock_toggle_at.emit(100.0, 100.0, 10.0)
+
+    assert t.walls.walls[0].locked
+    assert t.beamer.map_view._walls == t.walls.walls  # Spieler bekommen die Tür
+
+
+def test_dm_sees_lock_on_closed_door(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_walls((Wall(400, 500, 600, 500, door=True, locked=True),))
+
+    assert view.grab().toImage().pixelColor(200, 205) == LOCK_COLOR

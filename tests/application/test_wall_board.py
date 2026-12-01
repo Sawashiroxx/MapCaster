@@ -114,3 +114,17 @@ def test_toggle_without_doors() -> None:
     board.draw(0, 0, 100, 0, None)
 
     assert board.toggle_door_near(50, 0, 10) is None
+
+
+def test_lock_and_unlock_doors() -> None:
+    board, _ = _board()
+    board.restore([Wall(0, 50, 100, 50, door=True, open=True)])
+
+    locked = board.toggle_lock_near(50, 50, 10)
+    assert locked == Wall(0, 50, 100, 50, door=True, locked=True)  # zu und verschlossen
+    opened = board.toggle_door_near(50, 50, 10)
+    assert opened == Wall(0, 50, 100, 50, door=True, open=True)  # Öffnen schließt auf
+    board.toggle_lock_near(50, 50, 10)
+    unlocked = board.toggle_lock_near(50, 50, 10)
+    assert unlocked == Wall(0, 50, 100, 50, door=True)
+    assert board.toggle_lock_near(500, 500, 10) is None

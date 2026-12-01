@@ -1,15 +1,28 @@
-"""Fläche "Figuren" in der Seitenleiste des DM-Fensters.
+"""Fläche "Figuren & Objekte" in der Seitenleiste des DM-Fensters.
 
-Neue Figuren anlegen (Name, Größe, Farbe) und die ausgewählte Figur
-verstecken oder entfernen. Verschoben wird direkt auf der Karte. Die Fläche
-entscheidet nichts selbst, sie meldet per Signal.
+Figuren, Monster, Fallen und Rätsel anlegen, aus Vorlagen oder frei. Eigene
+Vorlagen speichern und löschen. Das ausgewählte Objekt verstecken, seine
+Notizen bearbeiten oder es entfernen. Verschoben wird direkt auf der Karte.
+Die Fläche entscheidet nichts selbst, sie meldet per Signal.
 """
+
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPixmap
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QGridLayout,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QWidget,
+)
 
-from mapcaster.domain.token import MAX_NAME_LENGTH, Token, next_name
+from mapcaster.domain.token import MAX_NAME_LENGTH, MAX_NOTES_LENGTH, Token, TokenKind, next_name
+from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.ui.card import Card
 
 # (Anzeige, Felder) in der Reihenfolge der D&D-Größenklassen.
@@ -30,9 +43,14 @@ TOKEN_COLOR_CHOICES: tuple[tuple[str, str], ...] = (
     ("Grau", "#6b7280"),
 )
 DEFAULT_TOKEN_NAME = "Held 1"
+FREE_TEMPLATE_TEXT = "(frei)"
+CUSTOM_MARK = "★ "
 REMOVE_SHORTCUT = "Del"
 HIDE_SHORTCUT = "H"
-NO_SELECTION_TEXT = "Keine Figur ausgewählt. Klicke eine auf der Karte an."
+NO_SELECTION_TEXT = "Nichts ausgewählt. Klicke ein Objekt auf der Karte an."
+NOTES_HEIGHT = 54
+
+TemplateSource = Callable[[TokenKind], Sequence[TokenTemplate]]
 
 
 def _color_icon(color: str) -> QIcon:
@@ -42,28 +60,57 @@ def _color_icon(color: str) -> QIcon:
 
 
 class TokenPanel(Card):
-    """Figuren anlegen und die ausgewählte Figur bearbeiten.
+    """Objekte anlegen, Vorlagen verwalten, Ausgewähltes bearbeiten.
 
     Signals:
-        add_requested: Neue Figur mit Name, Größe (Felder) und Farbe (``#rrggbb``).
-        hide_toggled: Ausgewählte Figur vor den Spielern verstecken (``True``) oder zeigen.
-        remove_requested: Ausgewählte Figur entfernen.
+        add_requested: Neues Objekt nach diesen Werten (:class:`TokenTemplate`).
+        save_template_requested: Aktuelle Werte als eigene Vorlage (:class:`TokenTemplate`).
+        delete_template_requested: Diese eigene Vorlage löschen (:class:`TokenTemplate`).
+        hide_toggled: Ausgewähltes vor den Spielern verstecken (``True``) oder zeigen.
+        edit_notes_requested: Notizen des Ausgewählten bearbeiten.
+        remove_requested: Ausgewähltes entfernen.
     """
 
-    add_requested = Signal(str, float, str)
+    add_requested = Signal(object)
+    save_template_requested = Signal(object)
+    delete_template_requested = Signal(object)
     hide_toggled = Signal(bool)
+    edit_notes_requested = Signal()
     remove_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Baut die Fläche auf; ohne Auswahl sind Verstecken und Entfernen gesperrt."""
-        super().__init__("Figuren", parent)
+        """Baut die Fläche auf; Vorlagen kommen über :meth:`set_template_source`."""
+        super().__init__("Figuren & Objekte", parent)
+        self._templates: TemplateSource = lambda _kind: ()
+        self._create_form()
+        self._create_buttons()
+        self._create_selection()
+        self._on_kind_changed()
+        self.show_selection(None)
+
+    # --- Aufbau ------------------------------------------------------------------
+
+    def _create_form(self) -> None:
         form = QFormLayout()
         form.setSpacing(6)
+        self.kind_box = QComboBox()
+        self.kind_box.setObjectName("token_kind")
+        for kind in TokenKind:
+            self.kind_box.addItem(kind.label, kind)
+        self.kind_box.currentIndexChanged.connect(self._on_kind_changed)
+        form.addRow("Art", self.kind_box)
+
+        self.template_box = QComboBox()
+        self.template_box.setObjectName("token_template")
+        self.template_box.setToolTip("Fertige Werte übernehmen; ★ = eigene Vorlage")
+        self.template_box.activated.connect(self._on_template_chosen)
+        form.addRow("Vorlage", self.template_box)
+
         self.name_edit = QLineEdit(DEFAULT_TOKEN_NAME)
         self.name_edit.setObjectName("token_name")
         self.name_edit.setMaxLength(MAX_NAME_LENGTH)
         self.name_edit.setPlaceholderText("z. B. Goblin 1")
-        # Enter im Namensfeld setzt die Figur; danach gehen Tasten wieder an die Karte.
+        # Enter im Namensfeld setzt das Objekt; danach gehen Tasten wieder an die Karte.
         self.name_edit.returnPressed.connect(self._request_add)
         form.addRow("Name", self.name_edit)
 
@@ -79,13 +126,39 @@ class TokenPanel(Card):
         for text, color in TOKEN_COLOR_CHOICES:
             self.color_box.addItem(_color_icon(color), text, color)
         form.addRow("Farbe", self.color_box)
+
+        self.notes_edit = QPlainTextEdit()
+        self.notes_edit.setObjectName("token_notes")
+        self.notes_edit.setPlaceholderText("Notizen nur für dich (Werte, Lösung …)")
+        self.notes_edit.setFixedHeight(NOTES_HEIGHT)
+        self.notes_edit.setTabChangesFocus(True)
+        form.addRow("Notizen", self.notes_edit)
+
+        self.hidden_check = QCheckBox("Versteckt setzen")
+        self.hidden_check.setToolTip("Spieler sehen das Objekt erst, wenn du es zeigst")
+        form.addRow("", self.hidden_check)
         self.body.addLayout(form)
 
-        self.add_action = QAction("Figur setzen", self)
-        self.add_action.setToolTip("Setzt die Figur in die Mitte des Beamer-Bilds")
+    def _create_buttons(self) -> None:
+        self.add_action = QAction("Setzen", self)
+        self.add_action.setToolTip("Setzt das Objekt in die Mitte des Beamer-Bilds")
         self.add_action.triggered.connect(self._request_add)
-        self.body.addWidget(self.button_for(self.add_action))
+        self.save_template_action = QAction("Als Vorlage", self)
+        self.save_template_action.setToolTip("Aktuelle Werte als eigene Vorlage speichern")
+        self.save_template_action.triggered.connect(
+            lambda: self.save_template_requested.emit(self.current_template())
+        )
+        self.delete_template_action = QAction("Vorlage löschen", self)
+        self.delete_template_action.setToolTip("Gewählte eigene Vorlage löschen")
+        self.delete_template_action.triggered.connect(self._request_delete_template)
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        grid.addWidget(self.button_for(self.add_action), 0, 0, 1, 2)
+        grid.addWidget(self.button_for(self.save_template_action), 1, 0)
+        grid.addWidget(self.button_for(self.delete_template_action), 1, 1)
+        self.body.addLayout(grid)
 
+    def _create_selection(self) -> None:
         self.selection_label = QLabel(NO_SELECTION_TEXT)
         self.selection_label.setObjectName("cardHint")
         self.selection_label.setWordWrap(True)
@@ -94,36 +167,127 @@ class TokenPanel(Card):
         self.hide_action = QAction("Vor Spielern verstecken", self)
         self.hide_action.setCheckable(True)
         self.hide_action.setShortcut(QKeySequence(HIDE_SHORTCUT))
-        self.hide_action.setToolTip(f"Spieler sehen die Figur nicht (Taste {HIDE_SHORTCUT})")
+        self.hide_action.setToolTip(f"Spieler sehen es nicht (Taste {HIDE_SHORTCUT})")
         self.hide_action.toggled.connect(self.hide_toggled.emit)
+        self.notes_action = QAction("Notizen …", self)
+        self.notes_action.setToolTip("Notizen des ausgewählten Objekts bearbeiten")
+        self.notes_action.triggered.connect(self.edit_notes_requested.emit)
         self.remove_action = QAction("Entfernen", self)
         self.remove_action.setShortcut(QKeySequence(REMOVE_SHORTCUT))
-        self.remove_action.setToolTip("Figur von der Karte nehmen (Entf)")
+        self.remove_action.setToolTip("Von der Karte nehmen (Entf)")
         self.remove_action.triggered.connect(self.remove_requested.emit)
-        self.body.addWidget(self.button_for(self.hide_action))
-        self.body.addWidget(self.button_for(self.remove_action))
-        self.show_selection(None)
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        grid.addWidget(self.button_for(self.hide_action), 0, 0, 1, 2)
+        grid.addWidget(self.button_for(self.notes_action), 1, 0)
+        grid.addWidget(self.button_for(self.remove_action), 1, 1)
+        self.body.addLayout(grid)
+
+    # --- Vorlagen ----------------------------------------------------------------
+
+    def set_template_source(self, source: TemplateSource) -> None:
+        """Woher die Vorlagen einer Art kommen; die erste Vorlage wird gleich übernommen."""
+        self._templates = source
+        self._on_kind_changed()
+
+    @property
+    def current_kind(self) -> TokenKind:
+        """Gewählte Art."""
+        return TokenKind(self.kind_box.currentData())
+
+    def refresh_templates(self, select: TokenTemplate | None = None) -> None:
+        """Füllt die Vorlagen der gewählten Art neu (z. B. nach dem Speichern)."""
+        self.template_box.clear()
+        self.template_box.addItem(FREE_TEMPLATE_TEXT, None)
+        for template in self._templates(self.current_kind):
+            prefix = "" if template.builtin else CUSTOM_MARK
+            self.template_box.addItem(prefix + template.name, template)
+        if select is not None:
+            for index in range(self.template_box.count()):
+                if self.template_box.itemData(index) == select:
+                    self.template_box.setCurrentIndex(index)
+        self._update_template_buttons()
+
+    def _chosen_template(self) -> TokenTemplate | None:
+        data = self.template_box.currentData()
+        return data if isinstance(data, TokenTemplate) else None
+
+    def _update_template_buttons(self) -> None:
+        chosen = self._chosen_template()
+        self.delete_template_action.setEnabled(chosen is not None and not chosen.builtin)
+
+    def _on_kind_changed(self) -> None:
+        kind = self.current_kind
+        self.hidden_check.setChecked(kind.hidden_by_default)
+        self.refresh_templates()
+        first = self.template_box.itemData(1) if self.template_box.count() > 1 else None
+        if isinstance(first, TokenTemplate):
+            self.template_box.setCurrentIndex(1)
+            self._apply(first)
+
+    def _on_template_chosen(self, _index: int) -> None:
+        chosen = self._chosen_template()
+        if chosen is not None:
+            self._apply(chosen)
+        self._update_template_buttons()
+
+    def _apply(self, template: TokenTemplate) -> None:
+        self.name_edit.setText(template.name)
+        self.size_box.setCurrentIndex(self.size_box.findData(template.size))
+        color = self.color_box.findData(template.color)
+        if color < 0:
+            # Eigene Farbe aus einer Vorlagendatei: als zusätzlicher Eintrag.
+            self.color_box.addItem(_color_icon(template.color), template.color, template.color)
+            color = self.color_box.count() - 1
+        self.color_box.setCurrentIndex(color)
+        self.notes_edit.setPlainText(template.notes)
+        self.hidden_check.setChecked(template.hidden)
+
+    def current_template(self) -> TokenTemplate | None:
+        """Die eingestellten Werte als Vorlage, oder ``None`` bei ungültigen Werten."""
+        name = self.name_edit.text().strip() or DEFAULT_TOKEN_NAME
+        notes = self.notes_edit.toPlainText()[:MAX_NOTES_LENGTH]
+        try:
+            return TokenTemplate(
+                name,
+                self.current_kind,
+                float(self.size_box.currentData()),
+                str(self.color_box.currentData()),
+                notes,
+                self.hidden_check.isChecked(),
+            )
+        except ValueError:
+            return None
 
     def _request_add(self) -> None:
-        name = self.name_edit.text().strip() or DEFAULT_TOKEN_NAME
-        self.add_requested.emit(
-            name, float(self.size_box.currentData()), str(self.color_box.currentData())
-        )
-        # Für die nächste Figur gleich weiterzählen: "Goblin 1" -> "Goblin 2".
-        self.name_edit.setText(next_name(name))
+        template = self.current_template()
+        self.add_requested.emit(template)
+        if template is not None:
+            # Für das nächste gleich weiterzählen: "Goblin 1" -> "Goblin 2".
+            self.name_edit.setText(next_name(template.name))
         self.name_edit.clearFocus()
 
+    def _request_delete_template(self) -> None:
+        chosen = self._chosen_template()
+        if chosen is not None and not chosen.builtin:
+            self.delete_template_requested.emit(chosen)
+
+    # --- Auswahl -----------------------------------------------------------------
+
     def show_selection(self, token: Token | None) -> None:
-        """Zeigt die ausgewählte Figur, ohne dabei Signale auszulösen."""
+        """Zeigt das ausgewählte Objekt, ohne dabei Signale auszulösen."""
         self.hide_action.blockSignals(True)
         try:
             self.hide_action.setChecked(token is not None and token.hidden)
         finally:
             self.hide_action.blockSignals(False)
-        self.hide_action.setEnabled(token is not None)
-        self.remove_action.setEnabled(token is not None)
+        for action in (self.hide_action, self.notes_action, self.remove_action):
+            action.setEnabled(token is not None)
         if token is None:
             self.selection_label.setText(NO_SELECTION_TEXT)
-        else:
-            state = "versteckt" if token.hidden else "für Spieler sichtbar"
-            self.selection_label.setText(f"Ausgewählt: {token.name} ({state})")
+            return
+        state = "versteckt" if token.hidden else "für Spieler sichtbar"
+        text = f"Ausgewählt: {token.name} ({token.kind.label}, {state})"
+        if token.notes:
+            text += f"\n{token.notes}"
+        self.selection_label.setText(text)

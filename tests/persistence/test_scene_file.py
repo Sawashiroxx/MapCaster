@@ -13,7 +13,7 @@ import pytest
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
-from mapcaster.domain.token import Token
+from mapcaster.domain.token import Token, TokenKind
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
 
@@ -29,7 +29,11 @@ def _scene(map_path: Path) -> Scene:
         true_scale=False,
         center=(150.0, 99.5),
         fog=fog.snapshot(),
-        walls=(Wall(0, 0, 100, 0), Wall(50, 0, 50, 100, door=True, open=True)),
+        walls=(
+            Wall(0, 0, 100, 0),
+            Wall(50, 0, 50, 100, door=True, open=True),
+            Wall(80, 0, 80, 100, door=True, locked=True),
+        ),
         tokens=(
             Token(1, "Goblin 1", 10.5, 20, 1.0, "#1e9e57", hidden=True),
             Token(3, "Oger", 5, 5, 2.0),
@@ -126,11 +130,14 @@ def _fog(cells: bytes) -> str:
         (lambda d: d["fog"].update(columns=5000), "zu groß"),
         (lambda d: d.update(tokens={}), "Liste"),
         (lambda d: d.update(walls={}), "Liste"),
-        (lambda d: d["walls"].append([1, 2, 3]), "5 oder 6 Werte"),
+        (lambda d: d["walls"].append([1, 2, 3]), "5 bis 7 Werte"),
         (lambda d: d["walls"].append([0, 0, 1, 0, False]), "kürzer"),
         (lambda d: d["walls"].append([0, 0, 10, "0", False]), "Zahl erwartet"),
         (lambda d: d["walls"].append([0, 0, 10, 0, False, "ja"]), "Ja/Nein"),
         (lambda d: d["walls"].append([0, 0, 10, 0, False, True]), "Nur Türen"),
+        (lambda d: d["walls"].append([0, 0, 10, 0, True, True, True]), "offene Tür"),
+        (lambda d: d["tokens"][0].update(kind="drache"), "drache"),
+        (lambda d: d["tokens"][0].update(notes=5), "Text erwartet"),
         (lambda d: d.update(walls=[[0, 0, 10, 0, False]] * 20_001), "Mehr als 20000"),
         (lambda d: d["tokens"][0].update(name=5), "Text erwartet"),
         (lambda d: d["tokens"][0].update(color="gelb"), "Farbe"),
@@ -198,3 +205,15 @@ def test_walls_from_0_7_0_without_open_flag_load_closed(tmp_path: Path, map_file
     walls = load_scene(path).walls
 
     assert walls == (Wall(0, 0, 100, 0), Wall(0, 50, 100, 50, door=True))
+
+
+def test_tokens_from_0_8_0_without_kind_load_as_figures(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    for token in data["tokens"]:
+        del token["kind"]
+        del token["notes"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    tokens = load_scene(path).tokens
+
+    assert all(t.kind is TokenKind.FIGURE and t.notes == "" for t in tokens)

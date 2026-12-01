@@ -153,3 +153,18 @@ def test_restore_rejects_duplicates_and_too_many() -> None:
         board.restore(Token(n, "A", 0, 0) for n in range(MAX_TOKENS + 1))
     with pytest.raises(TokenError, match="Erst eine Karte"):
         TokenBoard().restore(())
+
+
+def test_set_notes() -> None:
+    board, seen = _board()
+    token = _add(board)
+    count = len(seen)
+
+    board.set_notes(token.token_id, "Trägt den Schlüssel")
+    board.set_notes(token.token_id, "Trägt den Schlüssel")  # gleich: keine Meldung
+    board.set_notes(99, "egal")
+
+    assert board.tokens[0].notes == "Trägt den Schlüssel"
+    assert len(seen) == count + 1
+    with pytest.raises(TokenError, match="Notizen"):
+        board.set_notes(token.token_id, "x" * 501)

@@ -11,7 +11,8 @@ from dataclasses import dataclass
 
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token, snap_to_grid
+from mapcaster.domain.token import Token, TokenKind, snap_to_grid
+from mapcaster.domain.token_template import TokenTemplate
 
 logger = logging.getLogger(__name__)
 
@@ -79,19 +80,28 @@ class TokenBoard:
         self._notify()
 
     def add(self, name: str, *, size: float, color: str, x: float, y: float) -> Token:
-        """Setzt ein neues Token und wählt es aus.
+        """Setzt eine einfache Figur und wählt sie aus (Kurzform von :meth:`place`).
 
         Raises:
             TokenError: Keine Karte geladen, zu viele Token oder ungültige Werte.
+        """
+        try:
+            template = TokenTemplate(name, TokenKind.FIGURE, size, color)
+        except ValueError as error:
+            raise TokenError(str(error)) from error
+        return self.place(template, x, y)
+
+    def place(self, template: TokenTemplate, x: float, y: float) -> Token:
+        """Setzt ein Token nach einer Vorlage (Figur, Monster, Falle, Rätsel) und wählt es aus.
+
+        Raises:
+            TokenError: Keine Karte geladen oder zu viele Token.
         """
         size_px = self._require_map()
         if len(self._tokens) >= MAX_TOKENS:
             msg = f"Mehr als {MAX_TOKENS} Figuren pro Karte gehen nicht."
             raise TokenError(msg)
-        try:
-            token = Token(self._next_id, name.strip(), *self._clamp(x, y, size_px), size, color)
-        except ValueError as error:
-            raise TokenError(str(error)) from error
+        token = template.to_token(self._next_id, *self._clamp(x, y, size_px))
         self._tokens[token.token_id] = token
         self._next_id += 1
         self._selected = token.token_id
@@ -132,6 +142,21 @@ class TokenBoard:
         if token is not None and token.hidden != hidden:
             self._tokens[token_id] = dataclasses.replace(token, hidden=hidden)
             self._notify()
+
+    def set_notes(self, token_id: int, notes: str) -> None:
+        """Ändert die Notizen eines Tokens.
+
+        Raises:
+            TokenError: Notizen zu lang. Dann bleibt der alte Text.
+        """
+        token = self._tokens.get(token_id)
+        if token is None or token.notes == notes:
+            return
+        try:
+            self._tokens[token_id] = dataclasses.replace(token, notes=notes)
+        except ValueError as error:
+            raise TokenError(str(error)) from error
+        self._notify()
 
     def remove(self, token_id: int) -> None:
         """Nimmt ein Token von der Karte."""

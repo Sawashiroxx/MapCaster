@@ -1,0 +1,110 @@
+"""Eigene Vorlagen (Monster, Fallen, Rätsel) als Datei ``vorlagen.json``."""
+
+import json
+import logging
+import os
+from pathlib import Path
+from typing import Any
+
+from mapcaster.application.template_library import MAX_CUSTOM_TEMPLATES, TemplateError
+from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token_template import TokenTemplate
+
+logger = logging.getLogger(__name__)
+
+FORMAT_NAME = "mapcaster-vorlagen"
+FORMAT_VERSION = 1
+
+
+class JsonTemplateRepository:
+    """Liest und schreibt die eigenen Vorlagen als JSON (UTF-8)."""
+
+    def __init__(self, path: Path) -> None:
+        """Merkt sich den Pfad; die Datei entsteht beim ersten Speichern."""
+        self.path = path
+
+    def load(self) -> tuple[TokenTemplate, ...]:
+        """Lädt die eigenen Vorlagen; fehlt die Datei, gibt es keine.
+
+        Raises:
+            TemplateError: Datei kaputt, falsches Format oder ungültige Werte.
+        """
+        if not self.path.is_file():
+            return ()
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            return _from_dict(data)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            msg = f"'{self.path.name}' lässt sich nicht lesen: {error}"
+            raise TemplateError(msg) from error
+        except (KeyError, TypeError, ValueError) as error:
+            msg = f"'{self.path.name}' enthält ungültige Vorlagen ({error})."
+            raise TemplateError(msg) from error
+
+    def save(self, templates: tuple[TokenTemplate, ...]) -> None:
+        """Speichert über eine Zwischendatei, damit ein Absturz die alte heil lässt.
+
+        Raises:
+            TemplateError: Wenn nicht geschrieben werden kann.
+        """
+        data = {
+            "format": FORMAT_NAME,
+            "version": FORMAT_VERSION,
+            "templates": [
+                {
+                    "name": t.name,
+                    "kind": t.kind.value,
+                    "size": t.size,
+                    "color": t.color,
+                    "notes": t.notes,
+                    "hidden": t.hidden,
+                }
+                for t in templates
+            ],
+        }
+        temporary = self.path.with_name(self.path.name + ".tmp")
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            temporary.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8")
+            os.replace(temporary, self.path)
+        except OSError as error:
+            msg = f"Vorlagen konnten nicht gespeichert werden: {error}"
+            raise TemplateError(msg) from error
+        logger.info("%d eigene Vorlagen gespeichert: %s", len(templates), self.path)
+
+
+def _typed[T](value: object, kind: type[T], what: str) -> T:
+    # bool ist auch int: Zahlen dürfen keine Wahrheitswerte sein.
+    if isinstance(value, bool) and kind is not bool:
+        msg = f"{what} hat den falschen Typ: {value!r}"
+        raise TypeError(msg)
+    if kind is float and isinstance(value, int):
+        return float(value)  # type: ignore[return-value]
+    if not isinstance(value, kind):
+        msg = f"{what} hat den falschen Typ: {value!r}"
+        raise TypeError(msg)
+    return value
+
+
+def _from_dict(data: Any) -> tuple[TokenTemplate, ...]:
+    if not isinstance(data, dict) or data.get("format") != FORMAT_NAME:
+        msg = "Kein MapCaster-Vorlagenformat."
+        raise ValueError(msg)
+    if data.get("version") != FORMAT_VERSION:
+        msg = f"Vorlagen-Version {data.get('version')!r} wird nicht unterstützt."
+        raise ValueError(msg)
+    items = _typed(data["templates"], list, "Vorlagen")
+    if len(items) > MAX_CUSTOM_TEMPLATES:
+        msg = f"Mehr als {MAX_CUSTOM_TEMPLATES} Vorlagen."
+        raise ValueError(msg)
+    return tuple(
+        TokenTemplate(
+            name=_typed(item["name"], str, "Name"),
+            kind=TokenKind(_typed(item["kind"], str, "Art")),
+            size=_typed(item["size"], float, "Größe"),
+            color=_typed(item["color"], str, "Farbe"),
+            notes=_typed(item["notes"], str, "Notizen"),
+            hidden=_typed(item["hidden"], bool, "Versteckt"),
+        )
+        for item in items
+    )

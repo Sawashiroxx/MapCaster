@@ -1,0 +1,114 @@
+"""Anwendungsfall: Vorlagen für Monster, Fallen und Rätsel verwalten.
+
+Eingebaute Vorlagen sind fest. Eigene Vorlagen legt der DM an; sie werden
+über ein :class:`TemplateRepository` gespeichert (Datei in der
+Persistenzschicht). Eine eigene Vorlage mit gleichem Namen und gleicher Art
+ersetzt die alte.
+"""
+
+import logging
+from typing import Protocol
+
+from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token_template import BUILTIN_TEMPLATES, TokenTemplate
+
+logger = logging.getLogger(__name__)
+
+# Mehr eigene Vorlagen sind unübersichtlich und deuten auf eine kaputte Datei.
+MAX_CUSTOM_TEMPLATES = 200
+
+
+class TemplateError(Exception):
+    """Vorlagen ließen sich nicht lesen oder speichern. Meldung für den Nutzer."""
+
+
+class TemplateRepository(Protocol):
+    """Speicherort der eigenen Vorlagen."""
+
+    def load(self) -> tuple[TokenTemplate, ...]:
+        """Lädt die eigenen Vorlagen (leer, wenn es noch keine gibt).
+
+        Raises:
+            TemplateError: Datei kaputt oder nicht lesbar.
+        """
+        ...
+
+    def save(self, templates: tuple[TokenTemplate, ...]) -> None:
+        """Speichert die eigenen Vorlagen.
+
+        Raises:
+            TemplateError: Datei nicht schreibbar.
+        """
+        ...
+
+
+class TemplateLibrary:
+    """Eingebaute und eigene Vorlagen."""
+
+    def __init__(self, repository: TemplateRepository | None = None) -> None:
+        """Lädt die eigenen Vorlagen. Ist die Datei kaputt, gibt es vorerst keine.
+
+        Args:
+            repository: Speicherort; ``None`` = eigene Vorlagen nur im Speicher.
+        """
+        self._repository = repository
+        self._custom: list[TokenTemplate] = []
+        if repository is not None:
+            try:
+                self._custom = list(repository.load())
+            except TemplateError:
+                logger.exception("Eigene Vorlagen nicht lesbar, starte ohne.")
+
+    def templates(self, kind: TokenKind) -> tuple[TokenTemplate, ...]:
+        """Alle Vorlagen einer Art: eingebaute zuerst, dann eigene."""
+        return tuple(t for t in (*BUILTIN_TEMPLATES, *self._custom) if t.kind is kind)
+
+    @property
+    def custom(self) -> tuple[TokenTemplate, ...]:
+        """Nur die eigenen Vorlagen."""
+        return tuple(self._custom)
+
+    def save_custom(self, template: TokenTemplate) -> TokenTemplate:
+        """Legt eine eigene Vorlage an oder ersetzt die gleichnamige derselben Art.
+
+        Raises:
+            TemplateError: Zu viele Vorlagen oder Speichern fehlgeschlagen.
+                Dann bleibt der alte Stand.
+        """
+        own = TokenTemplate(
+            template.name.strip(),
+            template.kind,
+            template.size,
+            template.color,
+            template.notes,
+            template.hidden,
+            builtin=False,
+        )
+        updated = [t for t in self._custom if (t.name, t.kind) != (own.name, own.kind)]
+        if len(updated) >= MAX_CUSTOM_TEMPLATES:
+            msg = f"Mehr als {MAX_CUSTOM_TEMPLATES} eigene Vorlagen gehen nicht."
+            raise TemplateError(msg)
+        updated.append(own)
+        self._store(updated)
+        logger.info("Eigene Vorlage gespeichert: %s (%s)", own.name, own.kind.label)
+        return own
+
+    def remove_custom(self, template: TokenTemplate) -> bool:
+        """Löscht eine eigene Vorlage. Eingebaute bleiben.
+
+        Returns:
+            ``True``, wenn etwas gelöscht wurde.
+
+        Raises:
+            TemplateError: Speichern fehlgeschlagen. Dann bleibt der alte Stand.
+        """
+        updated = [t for t in self._custom if (t.name, t.kind) != (template.name, template.kind)]
+        if len(updated) == len(self._custom):
+            return False
+        self._store(updated)
+        return True
+
+    def _store(self, updated: list[TokenTemplate]) -> None:
+        if self._repository is not None:
+            self._repository.save(tuple(updated))
+        self._custom = updated

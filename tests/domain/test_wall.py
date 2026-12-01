@@ -89,5 +89,35 @@ def test_other_props_make_no_walls() -> None:
 def test_only_doors_can_be_open() -> None:
     with pytest.raises(ValueError, match="Nur Türen"):
         Wall(0, 0, 10, 0, open=True)
+    with pytest.raises(ValueError, match="Nur Türen"):
+        Wall(0, 0, 10, 0, locked=True)
+    with pytest.raises(ValueError, match="offene Tür"):
+        Wall(0, 0, 10, 0, door=True, open=True, locked=True)
     assert Wall(0, 0, 10, 0, door=True, open=True).blocks_sight is False
     assert Wall(0, 0, 10, 0, door=True).blocks_sight
+
+
+def test_neighbouring_door_cells_become_one_door() -> None:
+    # Zwei Felder breiter Gang, beide Felder mit Tür: eine 2 Felder lange Tür.
+    tile_map = TileMap(6, 5)
+    for column in range(6):
+        tile_map.set_terrain(column, 1, Terrain.STONE)
+        tile_map.set_terrain(column, 2, Terrain.STONE)
+    tile_map.set_prop(3, 1, Prop.DOOR)
+    tile_map.set_prop(3, 2, Prop.DOOR)
+
+    doors = [wall for wall in walls_from_tile_map(tile_map, 100) if wall.door]
+
+    assert doors == [Wall(350, 100, 350, 300, door=True)]
+
+
+def test_separate_doors_stay_separate() -> None:
+    corridor = TileMap(7, 4)
+    for column in range(7):
+        corridor.set_terrain(column, 1, Terrain.STONE)
+    corridor.set_prop(1, 1, Prop.DOOR)
+    corridor.set_prop(5, 1, Prop.DOOR)
+
+    doors = [wall for wall in walls_from_tile_map(corridor, 100) if wall.door]
+
+    assert len(doors) == 2

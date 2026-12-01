@@ -87,20 +87,46 @@ class WallBoard:
     def toggle_door_near(self, x: float, y: float, tolerance: float) -> Wall | None:
         """Öffnet oder schließt die Tür, die dem Punkt am nächsten ist.
 
+        Eine verschlossene Tür wird beim Öffnen aufgeschlossen.
+
         Returns:
             Die Tür im neuen Zustand oder ``None``, wenn keine Tür nah genug liegt.
         """
+        return self._change_door(
+            x,
+            y,
+            tolerance,
+            lambda door: dataclasses.replace(door, open=not door.open, locked=False),
+        )
+
+    def toggle_lock_near(self, x: float, y: float, tolerance: float) -> Wall | None:
+        """Verschließt die Tür am Punkt oder schließt sie auf. Eine offene Tür wird dabei zu.
+
+        Returns:
+            Die Tür im neuen Zustand oder ``None``, wenn keine Tür nah genug liegt.
+        """
+        return self._change_door(
+            x,
+            y,
+            tolerance,
+            lambda door: dataclasses.replace(door, open=False, locked=not door.locked),
+        )
+
+    def _change_door(
+        self, x: float, y: float, tolerance: float, change: Callable[[Wall], Wall]
+    ) -> Wall | None:
         doors = [(index, wall) for index, wall in enumerate(self._walls) if wall.door]
         if not doors:
             return None
         index, door = min(doors, key=lambda item: item[1].distance_to(x, y))
         if door.distance_to(x, y) > tolerance:
             return None
-        toggled = dataclasses.replace(door, open=not door.open)
-        self._walls[index] = toggled
-        logger.info("Tür %s.", "geöffnet" if toggled.open else "geschlossen")
+        changed = change(door)
+        self._walls[index] = changed
+        state = "offen" if changed.open else "verschlossen" if changed.locked else "zu"
+        logger.info("Tür jetzt %s.", state)
         self._notify()
-        return toggled
+        return changed
 
     def remove_last(self) -> None:
         """Nimmt die zuletzt gezeichnete Wand weg (Rückgängig)."""

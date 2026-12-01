@@ -14,17 +14,20 @@ from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableView
+from mapcaster.application.template_library import TemplateError, TemplateLibrary
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.application.token_board import TokenBoard
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token
+from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
+from mapcaster.persistence.template_file import JsonTemplateRepository
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
-from mapcaster.ui.map_view import MapView
+from mapcaster.ui.map_view import CIRCLE_CORNERS, MapView, token_label, token_shape
 from mapcaster.ui.qt_images import QtImageSizeReader
 
 MAP_COLOR = QColor("#3cb44a")
@@ -133,6 +136,7 @@ class Table:
     def __init__(self, qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
         self.tokens = TokenBoard()
         self.table = TableView()
+        self.templates = TemplateLibrary(JsonTemplateRepository(tmp_path / "vorlagen.json"))
         service = SettingsService(
             AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
         )
@@ -141,7 +145,7 @@ class Table:
             service,
             MapSession(QtImageSizeReader()),
             _NoUpdates(),
-            Workspace(table=self.table, tokens=self.tokens),
+            Workspace(table=self.table, tokens=self.tokens, templates=self.templates),
         )
         qtbot.addWidget(self.dm)
         qtbot.addWidget(self.beamer)
@@ -230,11 +234,11 @@ def test_add_error_is_shown(
     monkeypatch.setattr(DmWindow, "show_error", lambda _w, m: errors.append(m))
     t = Table(qtbot, qapp, tmp_path)
     t.dm.map_file_chosen.emit(str(map_file))
-    t.panel.color_box.setItemData(0, "kaputt")
+    t.panel.color_box.setItemData(t.panel.color_box.currentIndex(), "kaputt")
 
     t.panel.add_action.trigger()
 
-    assert "Farbe" in errors[0]
+    assert "ungültig" in errors[0]
     assert t.tokens.tokens == ()
 
 
@@ -271,3 +275,173 @@ def test_token_panel_is_in_dm_window(qtbot: QtBot) -> None:
 
     assert window.token_panel.hide_action.shortcut().toString() == "H"
     assert window.token_panel.remove_action.shortcut().toString() == "Del"
+
+
+class Messages:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, answers: list[bool] | None = None) -> None:
+        self.errors: list[str] = []
+        self.infos: list[str] = []
+        self.texts: list[str | None] = []
+        pending = list(answers or [])
+        monkeypatch.setattr(DmWindow, "show_error", lambda _w, m: self.errors.append(m))
+        monkeypatch.setattr(DmWindow, "show_info", lambda _w, m: self.infos.append(m))
+        monkeypatch.setattr(DmWindow, "ask_yes_no", lambda *_a: pending.pop(0))
+        monkeypatch.setattr(DmWindow, "ask_text", lambda *_a: self.texts.pop(0))
+
+
+def test_kind_change_applies_first_template(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    panel = t.panel
+    assert panel.template_box.currentText() == "Held 1"
+
+    panel.kind_box.setCurrentIndex(panel.kind_box.findData(TokenKind.TRAP))
+
+    assert panel.template_box.currentText() == "Fallgrube"
+    assert panel.name_edit.text() == "Fallgrube"
+    assert "SG 15" in panel.notes_edit.toPlainText()
+    assert panel.hidden_check.isChecked()
+    assert not panel.delete_template_action.isEnabled()  # eingebaut
+
+
+def test_choosing_template_fills_fields(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    panel = t.panel
+    panel.kind_box.setCurrentIndex(panel.kind_box.findData(TokenKind.MONSTER))
+    index = panel.template_box.findText("Oger 1")
+
+    panel.template_box.setCurrentIndex(index)
+    panel.template_box.activated.emit(index)
+
+    assert panel.size_box.currentData() == 2.0
+    assert panel.color_box.currentData() == "#c0392b"
+    panel.template_box.setCurrentIndex(0)
+    panel.template_box.activated.emit(0)  # "(frei)" lässt die Felder in Ruhe
+    assert panel.name_edit.text() == "Oger 1"
+
+
+def test_place_trap_hidden_with_notes(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.panel.kind_box.setCurrentIndex(t.panel.kind_box.findData(TokenKind.TRAP))
+
+    t.panel.add_action.trigger()
+
+    trap = t.tokens.tokens[0]
+    assert (trap.kind, trap.hidden, trap.name) == (TokenKind.TRAP, True, "Fallgrube")
+    assert "SG 15" in trap.notes
+    assert "Falle, versteckt" in t.panel.selection_label.text()
+    assert "SG 15" in t.panel.selection_label.text()
+
+
+def test_own_template_save_reload_delete(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch, answers=[False, True])
+    t = Table(qtbot, qapp, tmp_path)
+    panel = t.panel
+    panel.kind_box.setCurrentIndex(panel.kind_box.findData(TokenKind.PUZZLE))
+    panel.name_edit.setText("Glockenspiel")
+    panel.notes_edit.setPlainText("Töne: C-E-G")
+
+    panel.save_template_action.trigger()
+
+    assert "Glockenspiel" in messages.infos[0]
+    assert panel.template_box.currentText() == "★ Glockenspiel"
+    assert panel.delete_template_action.isEnabled()
+    # Neu gestartet: Die eigene Vorlage ist noch da.
+    again = Table(qtbot, qapp, tmp_path)
+    again.panel.kind_box.setCurrentIndex(again.panel.kind_box.findData(TokenKind.PUZZLE))
+    assert again.panel.template_box.findText("★ Glockenspiel") > 0
+
+    panel.delete_template_action.trigger()  # abgelehnt
+    assert t.templates.custom
+    panel.delete_template_action.trigger()  # bestätigt
+    assert t.templates.custom == ()
+    assert panel.template_box.findText("★ Glockenspiel") < 0
+
+
+def test_template_errors_are_shown(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch, answers=[True])
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.panel.color_box.setItemData(t.panel.color_box.currentIndex(), "kaputt")
+    t.panel.save_template_action.trigger()
+    assert "ungültig" in messages.errors[-1]
+
+    def broken(*_args: object) -> None:
+        raise TemplateError("Platte voll")
+
+    t.panel.color_box.setItemData(t.panel.color_box.currentIndex(), "#c0392b")
+    monkeypatch.setattr(t.templates, "save_custom", broken)
+    t.panel.save_template_action.trigger()
+    assert "Platte voll" in messages.errors[-1]
+
+    monkeypatch.setattr(t.templates, "remove_custom", broken)
+    t.panel.delete_template_requested.emit(TokenTemplate("X", TokenKind.MONSTER))
+    assert "Platte voll" in messages.errors[-1]
+
+
+def test_own_color_from_template_file_is_added(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.templates.save_custom(TokenTemplate("Eisgeist", TokenKind.MONSTER, 1.0, "#00ffff"))
+    panel = t.panel
+    panel.kind_box.setCurrentIndex(panel.kind_box.findData(TokenKind.MONSTER))
+    index = panel.template_box.findText("★ Eisgeist")
+
+    panel.template_box.setCurrentIndex(index)
+    panel.template_box.activated.emit(index)
+
+    assert panel.color_box.currentData() == "#00ffff"
+
+
+def test_edit_notes_of_selected(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch)
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.panel.add_action.trigger()
+
+    messages.texts = ["Hat den Schlüssel", None, "x" * 600]
+    t.panel.notes_action.trigger()
+    assert t.tokens.tokens[0].notes == "Hat den Schlüssel"
+    t.panel.notes_action.trigger()  # abgebrochen
+    assert t.tokens.tokens[0].notes == "Hat den Schlüssel"
+    t.panel.notes_action.trigger()  # zu lang
+    assert "Notizen" in messages.errors[-1]
+
+    t.tokens.select(None)
+    t.panel.edit_notes_requested.emit()  # nichts ausgewählt: nichts passiert
+    assert messages.texts == []
+
+
+def test_shapes_and_labels_per_kind() -> None:
+    def shape(kind: TokenKind) -> int:
+        return token_shape(Token(1, "Goblin 3", 0, 0, kind=kind), 10).size()
+
+    assert shape(TokenKind.FIGURE) == CIRCLE_CORNERS
+    assert shape(TokenKind.MONSTER) == 8
+    assert shape(TokenKind.TRAP) == 3
+    assert shape(TokenKind.PUZZLE) == 4
+    assert token_label(Token(1, "Goblin 3", 0, 0, kind=TokenKind.MONSTER)) == "G3"
+    assert token_label(Token(1, "Fallgrube", 0, 0, kind=TokenKind.TRAP)) == "!"
+    assert token_label(Token(1, "Statue", 0, 0, kind=TokenKind.PUZZLE)) == "?"

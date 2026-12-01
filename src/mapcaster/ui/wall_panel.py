@@ -10,11 +10,12 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
 
 from mapcaster.ui.card import Card
-from mapcaster.ui.map_view import WALL_DOOR, WALL_DRAW, WALL_ERASE
+from mapcaster.ui.map_view import WALL_DOOR, WALL_DRAW, WALL_ERASE, WALL_LOCK
 
 DRAW_SHORTCUT = "W"
 ERASE_SHORTCUT = "E"
 DOOR_SHORTCUT = "T"
+LOCK_SHORTCUT = "L"
 HINT_TEXT = (
     "Ziehen zeichnet eine Wand. Mit eingeblendetem Raster rasten die Enden "
     "an den Linien ein. Spieler sehen Wände nicht."
@@ -25,7 +26,7 @@ class WallPanel(Card):
     """Wand-Werkzeuge.
 
     Signals:
-        tool_changed: ``"draw"``, ``"erase"``, ``"door"`` oder ``""`` (kein Wand-Werkzeug).
+        tool_changed: ``"draw"``, ``"erase"``, ``"door"``, ``"lock"`` oder ``""`` (keins).
         undo_requested: Letzte Wand zurücknehmen.
         clear_requested: Alle Wände löschen (schon bestätigt).
         visibility_toggled: Wände im DM-Fenster zeigen (``True``) oder ausblenden.
@@ -48,6 +49,10 @@ class WallPanel(Card):
         self.door_action.setToolTip(
             f"Tür anklicken: öffnen oder schließen (Taste {DOOR_SHORTCUT}, nochmal: aus)"
         )
+        self.lock_action = self._tool("Schloss", WALL_LOCK, LOCK_SHORTCUT)
+        self.lock_action.setToolTip(
+            f"Tür anklicken: verschließen oder aufschließen (Taste {LOCK_SHORTCUT}, nochmal: aus)"
+        )
         self._group.triggered.connect(self._on_tool)
 
         self.undo_action = QAction("Letzte zurück", self)
@@ -65,7 +70,8 @@ class WallPanel(Card):
         grid.setSpacing(6)
         grid.addWidget(self.button_for(self.draw_action), 0, 0)
         grid.addWidget(self.button_for(self.erase_action), 0, 1)
-        grid.addWidget(self.button_for(self.door_action), 1, 0, 1, 2)
+        grid.addWidget(self.button_for(self.door_action), 1, 0)
+        grid.addWidget(self.button_for(self.lock_action), 1, 1)
         grid.addWidget(self.button_for(self.undo_action), 2, 0)
         grid.addWidget(self.button_for(self.clear_action), 2, 1)
         self.body.addLayout(grid)

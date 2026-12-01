@@ -1,0 +1,113 @@
+"""Vorlagen für Token: fertige Monster, Fallen und Rätsel zum schnellen Setzen.
+
+Eingebaute Vorlagen decken typische Fälle ab. Eigene Vorlagen legt der DM
+selbst an (aus den gerade eingestellten Werten); sie werden gespeichert.
+Werte in den Notizen folgen den üblichen D&D-5e-Größenordnungen (SG 10 leicht,
+15 mittel, 20 schwer) und sind als Vorschlag gedacht.
+"""
+
+from dataclasses import dataclass
+
+from mapcaster.domain.token import Token, TokenKind
+
+RED, GREEN, GREY, PURPLE, YELLOW, BLUE = (
+    "#c0392b",
+    "#1e9e57",
+    "#6b7280",
+    "#8e44ad",
+    "#d4a017",
+    "#2e6fd8",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class TokenTemplate:
+    """Vorlage für ein Token (ohne Position und Nummer).
+
+    Attributes:
+        name: Name, den das Token bekommt (wird beim Setzen hochgezählt).
+        kind: Art des Tokens.
+        size: Größe in Rasterfeldern.
+        color: Farbe ``#rrggbb``.
+        notes: Notizen für den DM.
+        hidden: Ob das Token versteckt gesetzt wird.
+        builtin: Eingebaut (nicht löschbar) oder vom DM angelegt.
+    """
+
+    name: str
+    kind: TokenKind
+    size: float = 1.0
+    color: str = RED
+    notes: str = ""
+    hidden: bool = False
+    builtin: bool = False
+
+    def __post_init__(self) -> None:
+        """Prüft die Werte mit denselben Regeln wie ein Token.
+
+        Raises:
+            ValueError: Ungültiger Name, Größe, Farbe, Art oder Notizen.
+        """
+        self.to_token(0, 0.0, 0.0)
+
+    def to_token(self, token_id: int, x: float, y: float) -> Token:
+        """Token aus der Vorlage an einer Stelle."""
+        return Token(
+            token_id,
+            self.name.strip(),
+            x,
+            y,
+            self.size,
+            self.color,
+            self.hidden,
+            self.kind,
+            self.notes,
+        )
+
+
+def _monster(name: str, size: float = 1.0, notes: str = "") -> TokenTemplate:
+    return TokenTemplate(name, TokenKind.MONSTER, size, RED, notes, builtin=True)
+
+
+def _trap(name: str, notes: str) -> TokenTemplate:
+    return TokenTemplate(name, TokenKind.TRAP, 1.0, YELLOW, notes, hidden=True, builtin=True)
+
+
+def _puzzle(name: str, notes: str) -> TokenTemplate:
+    return TokenTemplate(name, TokenKind.PUZZLE, 1.0, PURPLE, notes, hidden=True, builtin=True)
+
+
+BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
+    TokenTemplate("Held 1", TokenKind.FIGURE, 1.0, BLUE, builtin=True),
+    TokenTemplate("NSC 1", TokenKind.FIGURE, 1.0, GREEN, builtin=True),
+    _monster("Ratte 1", 0.5),
+    _monster("Goblin 1"),
+    _monster("Kobold 1"),
+    _monster("Ork 1"),
+    _monster("Skelett 1", notes="Verwundbar gegen Wuchtschaden"),
+    _monster("Zombie 1"),
+    _monster("Wolf 1"),
+    _monster("Riesenspinne 1", 2.0),
+    _monster("Oger 1", 2.0),
+    _monster("Troll 1", 2.0, "Regeneriert, außer nach Feuer- oder Säureschaden"),
+    _monster("Junger Drache 1", 2.0),
+    _monster("Riese 1", 3.0),
+    _trap("Fallgrube", "Wahrnehmung SG 15 zum Entdecken. Geschicklichkeit SG 15, sonst Sturz."),
+    _trap(
+        "Giftpfeile",
+        "Druckplatte. Wahrnehmung SG 15. Treffer: Giftschaden, Konstitution SG 13.",
+    ),
+    _trap("Fallendes Netz", "Stolperdraht. Wahrnehmung SG 10. Gefangen bis Stärke SG 10."),
+    _trap(
+        "Feuerrune",
+        "Arkane Kunde SG 15 zum Erkennen. Geschicklichkeit SG 13 halbiert Feuerschaden.",
+    ),
+    _trap(
+        "Einstürzende Decke",
+        "Wahrnehmung SG 10 (Risse). Geschicklichkeit SG 15 halbiert Wuchtschaden.",
+    ),
+    _puzzle("Hebelrätsel", "Lösung:"),
+    _puzzle("Sprechende Statue", "Rätselfrage:\nAntwort:"),
+    _puzzle("Verschlossene Tür", "Schloss knacken SG 15 oder Lösung:"),
+    _puzzle("Geheimtür", "Wahrnehmung SG 15 zum Finden. Öffnet durch:"),
+)
