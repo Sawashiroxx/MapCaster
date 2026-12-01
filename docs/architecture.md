@@ -38,6 +38,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
 | `builder_setup.py` | Teil des Startpunkts: verbindet den Karten-Baukasten | alles | – |
 | `scene_setup.py` | Teil des Startpunkts: Szenen speichern/öffnen, Auto-Speichern, Fortsetzen | alles | – |
+| `token_setup.py` | Teil des Startpunkts: Figuren, Monster, Fallen, Rätsel und Vorlagen | alles | – |
 | `benchmark.py` | Leistungstest (`--leistungstest`): zeichnet Karte, Licht mit echter Sichtberechnung und Wasser, misst die Zeit pro Bild | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
@@ -85,7 +86,9 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 3. `tile_renderer.render_tile_map` (UI): malt Feld für Feld. Jedes Feld hat einen festen Zufall aus Startwert und Position, deshalb ändert Malen nur das betroffene Feld. Derselbe Zeichner erzeugt auch die Beispielkarte (`packaging/make_sample_map.py`).
 4. `BuilderWindow` und `BuilderCanvas` (UI) melden Dateiwünsche per Signal. `builder_setup.py` (Composition Root, wie `app.py`) verbindet sie mit `persistence/tile_map_file.py` und der `MapSession`. "Auf den Tisch" rendert mit 100 px pro Feld in den Temp-Ordner und lädt die Karte wie jede andere.
 
-### Figuren (Token)
+### Figuren, Monster, Fallen, Rätsel (Token)
+
+0. `Token.kind` (`TokenKind`: Figur, Monster, Falle, Rätsel) bestimmt die Form auf der Karte (rund, Achteck, Dreieck, Raute) und ob neue Objekte versteckt starten; `Token.notes` sind Notizen nur für den DM (höchstens 500 Zeichen). `TokenTemplate` (Domäne) ist ein Token ohne Position; `BUILTIN_TEMPLATES` liefert typische Monster, Fallen und Rätsel. `TemplateLibrary` (Anwendung) verwaltet eingebaute und eigene Vorlagen, gespeichert über `persistence/template_file.py` in `vorlagen.json` (Zwischendatei + `os.replace`, typgeprüft, höchstens 200). `token_setup.py` (Composition Root) verbindet Fläche, Ansichten, `TokenBoard` und Vorlagen.
 
 1. `Token` (Domäne): Nummer, Name, Mitte in Kartenpixeln, Größe in Rasterfeldern (½ bis 4), Farbe, versteckt. Radius = Größe x Feldgröße / 2, damit eine mittlere Figur im echten Maßstab 1 Zoll misst. `snap_to_grid()` rastet ungerade Größen in Feldmitten, gerade auf Linienkreuzungen ein.
 2. `TokenBoard` (Anwendung): setzt, wählt, verschiebt (bleibt auf der Karte, gezogene Figur kommt nach oben), versteckt, entfernt; höchstens 200 Figuren. Neue Karte räumt ab, Szenen spielen ihre Figuren mit `restore()` zurück.
@@ -99,7 +102,7 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 3. `MapView` zeichnet Wände nur im DM-Fenster. Ist ein Wand-Werkzeug aktiv, gehen Mausklicks nur an die Wände, nicht an Nebel oder Figuren. Die Lösch-Toleranz sind 10 Bildschirmpixel, umgerechnet in Kartenpixel.
 4. `builder_setup.py` übernimmt die Wände bei "Auf den Tisch" und beim Öffnen der Beispielkarte (aus `beispielkarte.mcmap`).
 
-5. Türen haben einen Zustand (`Wall.open`). Werkzeug "Tür auf/zu" schaltet die nächste Tür um (`WallBoard.toggle_door_near`). Szenen speichern ihn als sechsten Wert; Szenen aus 0.7.0 mit fünf Werten laden mit geschlossenen Türen.
+5. Türen haben einen Zustand (`Wall.open`, `Wall.locked`; offen und verschlossen schließen sich aus). Werkzeug "Schloss" verschließt/öffnet (`toggle_lock_near`). Die Spieler sehen Türen auf dem Beamer (unter dem Nebel): Holzbalken, offen um 90 Grad um die Angel geschwenkt, verschlossen mit Schloss. Damit sie nicht doppelt erscheinen, rendert der Baukasten Karten für den Tisch ohne gemalte Türen (`render_tile_map(doors=False)`), ebenso die Beispielkarte; nebeneinanderliegende Türfelder werden zu einer Tür zusammengefasst. Tür-Zustand: Werkzeug "Tür auf/zu" schaltet die nächste Tür um (`WallBoard.toggle_door_near`). Szenen speichern offen und verschlossen als sechsten und siebten Wert; ältere Szenen mit fünf oder sechs Werten laden weiter (fehlende Werte = nein).
 6. `domain/visibility.py`: `visibility_polygon()` berechnet, was ein Punkt bis zu einem Radius sieht. Strahlen zu allen Wandenden in Reichweite und knapp daneben, dazu 64 Strahlen für den Kreisrand; offene Türen werden übersprungen. `polygon_contains()` prüft Punkte. Noch nicht angezeigt; Grundlage für Licht und dafür, dass sich der Nebel um Figuren selbst lichtet.
 
 Wände sind heute nur Daten; Sicht und Licht bauen darauf auf. Gezeichnet werden die Effekte vorerst mit QPainter (ADR 0011, gemessen mit `MapCaster.exe --leistungstest`, Code in `benchmark.py`).

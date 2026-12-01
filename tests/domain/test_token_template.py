@@ -1,0 +1,43 @@
+"""Tests für Token-Arten und Vorlagen."""
+
+import pytest
+
+from mapcaster.domain.token import MAX_NOTES_LENGTH, Token, TokenKind
+from mapcaster.domain.token_template import BUILTIN_TEMPLATES, TokenTemplate
+
+
+def test_kinds_have_labels_and_defaults() -> None:
+    assert [kind.label for kind in TokenKind] == ["Figur", "Monster", "Falle", "Rätsel"]
+    assert TokenKind.TRAP.hidden_by_default
+    assert TokenKind.PUZZLE.hidden_by_default
+    assert not TokenKind.MONSTER.hidden_by_default
+
+
+def test_token_rejects_bad_kind_and_long_notes() -> None:
+    with pytest.raises(ValueError, match="Art"):
+        Token(1, "X", 0, 0, kind="drache")  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Notizen"):
+        Token(1, "X", 0, 0, notes="x" * (MAX_NOTES_LENGTH + 1))
+
+
+def test_every_kind_has_builtin_templates_and_they_are_valid() -> None:
+    for kind in TokenKind:
+        assert any(t.kind is kind for t in BUILTIN_TEMPLATES)
+    assert all(t.builtin for t in BUILTIN_TEMPLATES)
+    traps = [t for t in BUILTIN_TEMPLATES if t.kind is TokenKind.TRAP]
+    assert all(t.hidden and t.notes for t in traps)
+
+
+def test_template_validates_like_a_token() -> None:
+    with pytest.raises(ValueError, match="Name"):
+        TokenTemplate("", TokenKind.MONSTER)
+    with pytest.raises(ValueError, match="Farbe"):
+        TokenTemplate("Ork", TokenKind.MONSTER, color="rot")
+
+
+def test_to_token_copies_everything_and_trims_name() -> None:
+    template = TokenTemplate(" Oger 1 ", TokenKind.MONSTER, 2.0, "#c0392b", "Stark", hidden=True)
+
+    token = template.to_token(7, 100, 200)
+
+    assert token == Token(7, "Oger 1", 100, 200, 2.0, "#c0392b", True, TokenKind.MONSTER, "Stark")

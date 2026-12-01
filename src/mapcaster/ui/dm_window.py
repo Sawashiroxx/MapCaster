@@ -219,6 +219,11 @@ class DmWindow(QMainWindow):
         if self.ask_yes_no("Alles verdecken", "Die ganze Karte wieder verdecken?"):
             self.hide_all_requested.emit()
 
+    def ask_text(self, title: str, label: str, text: str) -> str | None:
+        """Mehrzeiliger Text, z. B. Notizen. ``None``, wenn abgebrochen wurde."""
+        value, accepted = QInputDialog.getMultiLineText(self, title, label, text)
+        return value if accepted else None
+
     def ask_calibration_cm(self) -> float | None:
         """Fragt die gemessene Länge der Kalibrierlinie ab.
 

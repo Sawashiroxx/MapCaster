@@ -85,34 +85,52 @@ Links im MapCaster-Fenster ist die Seitenleiste. Ganz oben liegt die Fläche **N
 - **Rückgängig: Strg+Z** (oder *Bearbeiten → Rückgängig*). Nimmt den letzten Schritt zurück: einen ganzen Pinselstrich, ein Rechteck oder "Alles auf/zu". Bis zu 30 Schritte. Ist gerade ein Wand-Werkzeug gewählt, nimmt Strg+Z stattdessen die letzte Wand zurück.
 - Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
-## Figuren (Token)
+## Figuren, Monster, Fallen und Rätsel
 
-In der Fläche **Figuren** legst du Helden, Monster und NSCs an:
+In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht oder liegt:
 
-1. **Name** eintippen (z. B. "Goblin 1"), **Größe** und **Farbe** wählen.
-2. **Figur setzen** (oder Enter im Namensfeld). Die Figur erscheint in der Mitte dessen, was der Beamer zeigt. Der Name zählt gleich weiter: nach "Goblin 1" steht "Goblin 2" bereit.
-3. **Verschieben:** Figur im DM-Fenster mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet sie beim Loslassen im Feld ein (große Figuren auf den Linien).
-4. **Auswählen:** Figur anklicken. Dann:
-   - **Vor Spielern verstecken** (Taste H): Die Spieler sehen sie nicht, du siehst sie gestrichelt und blass. Gut für Hinterhalte.
-   - **Entfernen** (Entf): Figur von der Karte nehmen.
+| Art | Form | Gedacht für |
+|---|---|---|
+| Figur | rund | Helden, NSCs |
+| Monster | achteckig | Gegner |
+| Falle | Dreieck mit "!" | Fallgruben, Druckplatten, Runen |
+| Rätsel | Raute mit "?" | Hebel, sprechende Statuen, Geheimtüren |
+
+1. **Art** wählen. MapCaster übernimmt gleich die erste passende **Vorlage**.
+2. **Vorlage** wählen, z. B. "Oger 1" oder "Fallgrube". Name, Größe, Farbe, Notizen und "Versteckt setzen" werden ausgefüllt. Mit **(frei)** füllst du alles selbst aus.
+3. Bei Bedarf anpassen. **Notizen** sind nur für dich (Schwierigkeit, Lösung, wer den Schlüssel hat). Die Spieler sehen sie nie.
+4. **Setzen** (oder Enter im Namensfeld). Das Objekt erscheint in der Mitte dessen, was der Beamer zeigt, oder auf dem nächsten freien Feld daneben, falls dort schon etwas steht. Der Name zählt gleich weiter: nach "Goblin 1" steht "Goblin 2" bereit.
+5. **Verschieben:** im DM-Fenster mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet es beim Loslassen im Feld ein (große Objekte auf den Linien).
+6. **Auswählen:** Objekt anklicken. Darunter stehen dann seine Notizen, und du kannst:
+   - **Vor Spielern verstecken** (Taste H): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel werden von Anfang an versteckt gesetzt. Haben die Spieler eine Falle entdeckt, schaltest du sie hier sichtbar.
+   - **Notizen …**: Notizen des Objekts ändern.
+   - **Entfernen** (Entf): von der Karte nehmen.
+
+**Eigene Vorlagen:** Werte einstellen und **Als Vorlage** klicken. Die Vorlage steht danach mit ★ in der Liste, auch nach einem Neustart. Gibt es schon eine eigene Vorlage mit gleichem Namen und gleicher Art, wird sie ersetzt. **Vorlage löschen** entfernt die gewählte eigene Vorlage. Die eingebauten bleiben.
 
 Gut zu wissen:
 
-- Auf dem Tisch steht in der Figur der Anfangsbuchstabe und die Nummer ("G3" für "Goblin 3"). So unterscheiden die Spieler gleiche Gegner.
-- Figuren im Nebel sehen die Spieler nicht. Du siehst sie immer.
-- Die Größe folgt dem Raster: Eine mittelgroße Figur ist genau ein Feld groß, im echten Maßstab also 1 Zoll, wie eine Miniatur.
-- Figuren werden mit der Szene gesichert. Eine neue Karte fängt ohne Figuren an.
+- Auf dem Tisch steht in Figuren und Monstern der Anfangsbuchstabe und die Nummer ("G3" für "Goblin 3"). So unterscheiden die Spieler gleiche Gegner.
+- Objekte im Nebel sehen die Spieler nicht. Du siehst sie immer.
+- Die Größe folgt dem Raster: Ein mittelgroßes Objekt ist genau ein Feld groß, im echten Maßstab also 1 Zoll, wie eine Miniatur.
+- Objekte werden mit der Szene gesichert, samt Notizen. Eine neue Karte fängt ohne Objekte an.
+- Die Werte in den eingebauten Vorlagen (SG 15 usw.) sind Vorschläge in der üblichen D&D-Größenordnung. Pass sie an deine Gruppe an.
 
 ## Wände
 
-Wände sieht nur der DM (pink, Türen orange). Sie sind die Grundlage für Sicht und Licht, die in einer der nächsten Versionen kommen. Heute kannst du sie schon vorbereiten.
+Wandlinien sieht nur der DM (pink). Sie sind die Grundlage für Sicht und Licht, die in einer der nächsten Versionen kommen.
 
-- **Beispielkarte und Baukasten-Karten** ("Auf den Tisch") bringen ihre Wände automatisch mit.
+**Türen sehen auch die Spieler** (außer im Nebel): geschlossen als Holztür, offen mit aufgeschwenktem Türblatt, verschlossen mit goldenem Schloss. So wissen sie, dass sie einen Schlüssel oder eine Lösung brauchen. Im DM-Fenster sind geschlossene Türen orange, offene grün mit Türblatt und Bogen.
+
+- **Beispielkarte und Baukasten-Karten** ("Auf den Tisch") bringen ihre Wände und Türen automatisch mit. Eine Tür über einen zwei Felder breiten Gang ist dabei eine Tür. Im Kartenbild selbst sind keine Türen gemalt, die zeichnet MapCaster darüber. Beim Export als PNG aus dem Baukasten sind sie im Bild.
 - **Bildkarten** zeichnest du selbst nach:
   1. **Wand ziehen** (Taste W) wählen.
   2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
   3. **Letzte zurück** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
-- **Tür auf/zu** (Taste T): Tür anklicken öffnet sie, nochmal klicken schließt sie. Offene Türen sind orange gepunktet. Später lassen offene Türen Licht und Sicht durch, geschlossene nicht.
+- **Tür auf/zu** (Taste T): Tür anklicken öffnet sie, nochmal klicken schließt sie. Eine verschlossene Tür wird beim Öffnen aufgeschlossen.
+- **Schloss** (Taste L): Tür anklicken verschließt sie (eine offene Tür geht dabei zu), nochmal klicken schließt sie auf.
+- Später lassen offene Türen Licht und Sicht durch, geschlossene nicht.
+- Geheimtüren: Setze vorerst ein Rätsel "Geheimtür" (versteckt) an die Stelle.
 - Solange ein Wand-Werkzeug aktiv ist, malst du keinen Nebel und verschiebst keine Figuren. Nochmal auf das Werkzeug klicken (oder ein Nebel-Werkzeug wählen) schaltet es ab.
 - **Wände anzeigen** blendet sie im DM-Fenster aus, ohne sie zu löschen.
 - Wände werden mit der Szene gesichert.

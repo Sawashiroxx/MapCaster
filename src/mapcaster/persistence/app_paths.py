@@ -14,6 +14,7 @@ APP_NAME = "MapCaster"
 SETTINGS_FILE_NAME = "settings.json"
 LOG_FILE_NAME = "mapcaster.log"
 AUTOSAVE_FILE_NAME = "zuletzt.mcscene"
+TEMPLATES_FILE_NAME = "vorlagen.json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +38,11 @@ class AppPaths:
     def autosave_file(self) -> Path:
         """Automatisch gespeicherte letzte Szene."""
         return self.config_dir / AUTOSAVE_FILE_NAME
+
+    @property
+    def templates_file(self) -> Path:
+        """Eigene Vorlagen für Monster, Fallen und Rätsel."""
+        return self.config_dir / TEMPLATES_FILE_NAME
 
     @property
     def log_file(self) -> Path:

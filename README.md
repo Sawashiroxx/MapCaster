@@ -2,15 +2,15 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.8.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren (Token), Wände, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.9.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
 - **DM-Fenster** auf dem Laptop: Hier steuert der Spielleiter alles.
 - **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
 - Alles läuft auf **einem Rechner**, ohne Server und ohne Cloud. Internet braucht es nur für die Update-Suche.
-- **Figuren**: Helden und Monster setzen, ziehen, im Raster einrasten, vor den Spielern verstecken.
-- **Wände**: für Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Grundlage für Licht und Sicht.
+- **Figuren, Monster, Fallen, Rätsel**: aus Vorlagen oder frei setzen, eigene Vorlagen speichern, Notizen nur für den DM, ziehen, einrasten, vor den Spielern verstecken.
+- **Wände und Türen**: für Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Türen offen, zu oder verschlossen; die Spieler sehen sie auf dem Tisch.
 - **Szenen**: Karte, Nebel, Figuren, Wände, Raster und Ausschnitt werden automatisch gesichert; beim nächsten Start geht es dort weiter. Eigene Szenen über *Datei → Szene speichern/öffnen*.
 - **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*). Ohne Internet: `MapCaster.exe --install-update <ZIP>` (siehe Handbuch).
 - **Leistungstest**: `MapCaster.exe --leistungstest` misst, ob der Rechner Licht und Animationen schafft (siehe Handbuch).
@@ -138,6 +138,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.6.0 | Szenen speichern/laden, Auto-Speichern, Figuren (Token), Update ohne Internet |
 | 0.7.0 | Wände |
 | 0.8.0 | Nebel rückgängig, Türen auf/zu, Sichtberechnung, Leistungstest |
+| 0.9.0 | Monster, Fallen, Rätsel mit Vorlagen; Türen für Spieler sichtbar, verschlossene Türen |
 | … | Licht und Sicht, Animationen |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | später | Kamera erkennt Figuren auf dem Tisch |

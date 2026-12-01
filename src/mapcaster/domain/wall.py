@@ -28,6 +28,7 @@ class Wall:
         y1: Ende senkrecht.
         door: Ob es eine Tür ist.
         open: Ob die Tür offen steht (nur bei Türen); offene Türen lassen Sicht durch.
+        locked: Ob die geschlossene Tür verschlossen ist (Schlüssel oder Rätsel nötig).
     """
 
     x0: float
@@ -36,16 +37,20 @@ class Wall:
     y1: float
     door: bool = False
     open: bool = False
+    locked: bool = False
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
 
         Raises:
-            ValueError: Keine endlichen Zahlen, kürzer als :data:`MIN_WALL_LENGTH`
-                oder eine offene Wand, die keine Tür ist.
+            ValueError: Keine endlichen Zahlen, kürzer als :data:`MIN_WALL_LENGTH`,
+                offen/verschlossen ohne Tür oder offen und verschlossen zugleich.
         """
-        if self.open and not self.door:
-            msg = "Nur Türen können offen sein."
+        if (self.open or self.locked) and not self.door:
+            msg = "Nur Türen können offen oder verschlossen sein."
+            raise ValueError(msg)
+        if self.open and self.locked:
+            msg = "Eine offene Tür kann nicht verschlossen sein."
             raise ValueError(msg)
         if not all(math.isfinite(v) for v in (self.x0, self.y0, self.x1, self.y1)):
             msg = "Wandpunkte müssen endliche Zahlen sein."
@@ -118,15 +123,40 @@ def walls_from_tile_map(tile_map: TileMap, cell_px: float) -> tuple[Wall, ...]:
                     Wall(column * cell_px, start * cell_px, column * cell_px, row * cell_px)
                 )
                 start = None
-    for (column, row), prop in sorted(tile_map.props().items()):
-        if prop is not Prop.DOOR:
-            continue
-        center_x, center_y = (column + 0.5) * cell_px, (row + 0.5) * cell_px
-        if tile_map.is_open(column - 1, row) and tile_map.is_open(column + 1, row):
-            # Weg führt waagrecht durch: Tür steht senkrecht.
-            walls.append(Wall(center_x, row * cell_px, center_x, (row + 1) * cell_px, door=True))
-        else:
-            walls.append(
-                Wall(column * cell_px, center_y, (column + 1) * cell_px, center_y, door=True)
-            )
+    walls.extend(_doors_from_tile_map(tile_map, cell_px))
     return tuple(walls)
+
+
+def _doors_from_tile_map(tile_map: TileMap, cell_px: float) -> list[Wall]:
+    """Türen quer durch die Türfelder; nebeneinanderliegende Türfelder sind eine Tür.
+
+    Ein zwei Felder breiter Gang mit zwei Türfeldern bekommt so eine 2 Felder
+    breite Tür, die beim Öffnen als Ganzes aufschwenkt.
+    """
+    doors = {cell for cell, prop in tile_map.props().items() if prop is Prop.DOOR}
+
+    def standing(column: int, row: int) -> bool:
+        # Weg führt waagrecht durch: Tür steht senkrecht.
+        return tile_map.is_open(column - 1, row) and tile_map.is_open(column + 1, row)
+
+    result: list[Wall] = []
+    done: set[tuple[int, int]] = set()
+    for column, row in sorted(doors):
+        if (column, row) in done:
+            continue
+        vertical = standing(column, row)
+        step = (0, 1) if vertical else (1, 0)
+        run = [(column, row)]
+        while True:
+            nxt = (run[-1][0] + step[0], run[-1][1] + step[1])
+            if nxt not in doors or nxt in done or standing(*nxt) != vertical:
+                break
+            run.append(nxt)
+        done.update(run)
+        if vertical:
+            x = (column + 0.5) * cell_px
+            result.append(Wall(x, row * cell_px, x, (run[-1][1] + 1) * cell_px, door=True))
+        else:
+            y = (row + 0.5) * cell_px
+            result.append(Wall(column * cell_px, y, (run[-1][0] + 1) * cell_px, y, door=True))
+    return result

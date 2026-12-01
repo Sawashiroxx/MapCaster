@@ -1,0 +1,78 @@
+"""Tests für die Datei der eigenen Vorlagen."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from mapcaster.application.template_library import TemplateError
+from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token_template import TokenTemplate
+from mapcaster.persistence.template_file import JsonTemplateRepository
+
+TRAP = TokenTemplate("Säurebecken", TokenKind.TRAP, 1.0, "#1e9e57", "SG 12\\nÄtzend", True)
+GIANT = TokenTemplate("Frostriese", TokenKind.MONSTER, 3.0, "#2e6fd8")
+
+
+def test_missing_file_means_no_templates(tmp_path: Path) -> None:
+    assert JsonTemplateRepository(tmp_path / "vorlagen.json").load() == ()
+
+
+def test_round_trip(tmp_path: Path) -> None:
+    repository = JsonTemplateRepository(tmp_path / "neu" / "vorlagen.json")
+
+    repository.save((TRAP, GIANT))
+
+    assert repository.load() == (TRAP, GIANT)
+    assert not list((tmp_path / "neu").glob("*.tmp"))
+
+
+def _saved(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
+    path = tmp_path / "vorlagen.json"
+    JsonTemplateRepository(path).save((TRAP,))
+    return path, json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda d: d.update(format="x"), "Kein MapCaster"),
+        (lambda d: d.update(version=2), "Version 2"),
+        (lambda d: d.update(templates={}), "falschen Typ"),
+        (lambda d: d["templates"][0].update(kind="drache"), "drache"),
+        (lambda d: d["templates"][0].update(size=True), "falschen Typ"),
+        (lambda d: d["templates"][0].update(size="1"), "falschen Typ"),
+        (lambda d: d["templates"][0].update(hidden=1), "falschen Typ"),
+        (lambda d: d["templates"][0].update(color="grün"), "Farbe"),
+        (lambda d: d["templates"][0].pop("notes"), "notes"),
+        (lambda d: d.update(templates=[d["templates"][0]] * 201), "Mehr als 200"),
+    ],
+)
+def test_invalid_files_are_rejected(tmp_path: Path, change: Any, message: str) -> None:
+    path, data = _saved(tmp_path)
+    change(data)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(TemplateError, match=message):
+        JsonTemplateRepository(path).load()
+
+
+def test_integer_size_is_accepted(tmp_path: Path) -> None:
+    path, data = _saved(tmp_path)
+    data["templates"][0]["size"] = 2
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert JsonTemplateRepository(path).load()[0].size == 2.0
+
+
+def test_unreadable_and_unwritable(tmp_path: Path) -> None:
+    broken = tmp_path / "vorlagen.json"
+    broken.write_text("{", encoding="utf-8")
+    with pytest.raises(TemplateError, match="nicht lesen"):
+        JsonTemplateRepository(broken).load()
+
+    blocker = tmp_path / "datei"
+    blocker.write_text("kein Ordner")
+    with pytest.raises(TemplateError, match="nicht gespeichert"):
+        JsonTemplateRepository(blocker / "vorlagen.json").save((TRAP,))

@@ -1,5 +1,6 @@
 """Tests für das Setzen und Bewegen von Figuren."""
 
+import math
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,8 @@ import pytest
 from mapcaster.application.token_board import MAX_TOKENS, TokenBoard, TokenError, TokenState
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token
+from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token_template import TokenTemplate
 
 MAP = BattleMap(Path("gruft.png"), 1000, 800)
 
@@ -153,3 +155,62 @@ def test_restore_rejects_duplicates_and_too_many() -> None:
         board.restore(Token(n, "A", 0, 0) for n in range(MAX_TOKENS + 1))
     with pytest.raises(TokenError, match="Erst eine Karte"):
         TokenBoard().restore(())
+
+
+def test_set_notes() -> None:
+    board, seen = _board()
+    token = _add(board)
+    count = len(seen)
+
+    board.set_notes(token.token_id, "Trägt den Schlüssel")
+    board.set_notes(token.token_id, "Trägt den Schlüssel")  # gleich: keine Meldung
+    board.set_notes(99, "egal")
+
+    assert board.tokens[0].notes == "Trägt den Schlüssel"
+    assert len(seen) == count + 1
+    with pytest.raises(TokenError, match="Notizen"):
+        board.set_notes(token.token_id, "x" * 501)
+
+
+def test_free_spot_avoids_stacking() -> None:
+    board, _ = _board()
+    grid = GridSpec(100)
+    small = TokenTemplate("Goblin", TokenKind.MONSTER)
+
+    spots = []
+    for _ in range(3):
+        x, y = board.free_spot(500, 400, small, grid)
+        board.place(small, x, y)
+        spots.append((x, y))
+
+    assert spots[0] == (500, 400)
+    assert len(set(spots)) == 3
+    assert all(abs(x - 500) <= 100 and abs(y - 400) <= 100 for x, y in spots)
+
+
+def test_free_spot_keeps_big_tokens_apart_and_on_map() -> None:
+    board, _ = _board()
+    grid = GridSpec(100)
+    ogre = TokenTemplate("Oger", TokenKind.MONSTER, 2.0)
+    board.place(ogre, 0, 0)
+
+    x, y = board.free_spot(0, 0, ogre, grid)
+
+    assert (x, y) != (0, 0)
+    assert 0 <= x <= 1000 and 0 <= y <= 800
+    assert math.hypot(x, y) >= 200
+
+
+def test_free_spot_gives_up_when_everything_is_full() -> None:
+    board = TokenBoard()
+    board.start_new_map(BattleMap(Path("klein.png"), 100, 100))
+    giant = TokenTemplate("Riese", TokenKind.MONSTER, 4.0)
+    board.place(giant, 50, 50)
+
+    assert board.free_spot(50, 50, giant, GridSpec(100)) == (50, 50)
+
+
+def test_free_spot_without_map_uses_wish_position() -> None:
+    goblin = TokenTemplate("Goblin", TokenKind.MONSTER)
+
+    assert TokenBoard().free_spot(30, 40, goblin, GridSpec(100)) == (30, 40)

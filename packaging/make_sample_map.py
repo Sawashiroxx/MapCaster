@@ -103,7 +103,8 @@ def main() -> int:
     """
     _app = QGuiApplication(sys.argv[:1])
     tile_map = build()
-    if not render_tile_map(tile_map, CELL_PX).save(str(OUTPUT)):
+    # Ohne gemalte Türen: MapCaster legt die Türen der Beispielkarte als Overlay darüber.
+    if not render_tile_map(tile_map, CELL_PX, doors=False).save(str(OUTPUT)):
         sys.stderr.write(f"Konnte {OUTPUT} nicht speichern.\n")
         return 1
     OUTPUT_PROJECT.write_text(

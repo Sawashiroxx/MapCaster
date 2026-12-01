@@ -130,7 +130,9 @@ def create_builder_window(
             return
         try:
             with _busy():
-                if not render_tile_map(builder.tile_map, EXPORT_CELL_PX).save(str(target)):
+                # Ohne gemalte Türen: Auf dem Tisch kommen sie als Overlay (offen/zu).
+                table_image = render_tile_map(builder.tile_map, EXPORT_CELL_PX, doors=False)
+                if not table_image.save(str(target)):
                     window.show_error("Karte konnte nicht vorbereitet werden.")
                     return
                 session.load_map(target)

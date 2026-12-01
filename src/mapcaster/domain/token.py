@@ -1,4 +1,8 @@
-"""Token: Figuren auf der Karte (Helden, Monster, NSCs).
+"""Token: alles, was auf der Karte steht oder liegt.
+
+Figuren (Helden, NSCs), Monster, Fallen und Rätsel. Fallen und Rätsel sind
+Merkzeichen für den DM: Sie haben Notizen (z. B. "Wahrnehmung SG 15") und
+sind anfangs vor den Spielern versteckt.
 
 Ein Token sitzt mit seiner Mitte auf einem Kartenpunkt. Seine Größe wird in
 Rasterfeldern angegeben, wie in D&D: mittelgroß = 1 Feld, groß = 2 x 2,
@@ -8,13 +12,42 @@ riesig = 3 x 3. Auf dem Tisch ist ein Feld 1 Zoll, passend zu Miniaturen.
 import math
 import re
 from dataclasses import dataclass
+from enum import StrEnum
 
 from mapcaster.domain.grid import GridSpec
 
 MAX_NAME_LENGTH = 24
 # Größen in Feldern, wie sie in D&D vorkommen (winzig bis gigantisch).
 TOKEN_SIZES: tuple[float, ...] = (0.5, 1.0, 2.0, 3.0, 4.0)
+MAX_NOTES_LENGTH = 500
 _COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
+
+
+class TokenKind(StrEnum):
+    """Was ein Token darstellt; bestimmt die Form auf der Karte."""
+
+    FIGURE = "figur"
+    MONSTER = "monster"
+    TRAP = "falle"
+    PUZZLE = "raetsel"
+
+    @property
+    def label(self) -> str:
+        """Anzeigename."""
+        return _KIND_LABELS[self]
+
+    @property
+    def hidden_by_default(self) -> bool:
+        """Fallen und Rätsel sollen die Spieler erst sehen, wenn sie sie finden."""
+        return self in {TokenKind.TRAP, TokenKind.PUZZLE}
+
+
+_KIND_LABELS = {
+    TokenKind.FIGURE: "Figur",
+    TokenKind.MONSTER: "Monster",
+    TokenKind.TRAP: "Falle",
+    TokenKind.PUZZLE: "Rätsel",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +62,8 @@ class Token:
         size: Durchmesser in Rasterfeldern (siehe :data:`TOKEN_SIZES`).
         color: Farbe als ``#rrggbb`` (klein geschrieben).
         hidden: Für die Spieler unsichtbar (z. B. Monster im Hinterhalt).
+        kind: Figur, Monster, Falle oder Rätsel.
+        notes: Notizen für den DM (Werte, Lösung, Auslöser); Spieler sehen sie nie.
     """
 
     token_id: int
@@ -38,14 +73,23 @@ class Token:
     size: float = 1.0
     color: str = "#c0392b"
     hidden: bool = False
+    kind: TokenKind = TokenKind.FIGURE
+    notes: str = ""
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
 
         Raises:
             ValueError: Leerer oder zu langer Name, unbekannte Größe,
-                ungültige Farbe, Position keine endliche Zahl, Nummer negativ.
+                ungültige Farbe, Position keine endliche Zahl, Nummer negativ,
+                unbekannte Art oder zu lange Notizen.
         """
+        if not isinstance(self.kind, TokenKind):
+            msg = f"Unbekannte Art {self.kind!r}."
+            raise ValueError(msg)
+        if len(self.notes) > MAX_NOTES_LENGTH:
+            msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
+            raise ValueError(msg)
         if self.token_id < 0:
             msg = "Token-Nummer darf nicht negativ sein."
             raise ValueError(msg)

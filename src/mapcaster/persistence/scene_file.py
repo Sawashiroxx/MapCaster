@@ -19,7 +19,7 @@ from typing import Any
 from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
-from mapcaster.domain.token import Token
+from mapcaster.domain.token import Token, TokenKind
 from mapcaster.domain.wall import Wall
 
 logger = logging.getLogger(__name__)
@@ -114,12 +114,16 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 "size": token.size,
                 "color": token.color,
                 "hidden": token.hidden,
+                "kind": token.kind.value,
+                "notes": token.notes,
             }
             for token in scene.tokens
         ],
-        # Kompakt als [x0, y0, x1, y1, Tür, offen]: Baukasten-Karten haben Tausende Wände.
+        # Kompakt als [x0, y0, x1, y1, Tür, offen, verschlossen]:
+        # Baukasten-Karten haben Tausende Wände.
         "walls": [
-            [wall.x0, wall.y0, wall.x1, wall.y1, wall.door, wall.open] for wall in scene.walls
+            [wall.x0, wall.y0, wall.x1, wall.y1, wall.door, wall.open, wall.locked]
+            for wall in scene.walls
         ],
     }
 
@@ -183,14 +187,17 @@ def _tokens(data: object) -> tuple[Token, ...]:
             size=_number(item["size"]),
             color=_text(item["color"]),
             hidden=_flag(item["hidden"]),
+            # Szenen aus 0.6.0 bis 0.8.0 kennen nur Figuren ohne Notizen.
+            kind=TokenKind(_text(item.get("kind", TokenKind.FIGURE.value))),
+            notes=_text(item.get("notes", "")),
         )
         for item in data
     )
 
 
 MAX_WALLS_IN_FILE = 20_000
-# 0.7.0 speicherte 5 Werte (ohne "offen"), seit 0.8.0 sind es 6.
-WALL_FIELDS = (5, 6)
+# 0.7.0 speicherte 5 Werte, 0.8.0 sechs (+ offen), seit 0.9.0 sieben (+ verschlossen).
+WALL_FIELDS = (5, 6, 7)
 
 
 def _walls(data: object) -> tuple[Wall, ...]:
@@ -203,11 +210,14 @@ def _walls(data: object) -> tuple[Wall, ...]:
     walls: list[Wall] = []
     for item in data:
         if not isinstance(item, list) or len(item) not in WALL_FIELDS:
-            msg = f"Wand braucht 5 oder 6 Werte, bekommen: {item!r}"
+            msg = f"Wand braucht 5 bis 7 Werte, bekommen: {item!r}"
             raise ValueError(msg)
         x0, y0, x1, y1, door, *rest = item
-        is_open = _flag(rest[0]) if rest else False
-        walls.append(Wall(_number(x0), _number(y0), _number(x1), _number(y1), _flag(door), is_open))
+        # Fehlende Werte (ältere Szenen): offen = nein, verschlossen = nein.
+        is_open, locked = ([_flag(value) for value in rest] + [False, False])[:2]
+        walls.append(
+            Wall(_number(x0), _number(y0), _number(x1), _number(y1), _flag(door), is_open, locked)
+        )
     return tuple(walls)
 
 

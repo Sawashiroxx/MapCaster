@@ -21,22 +21,24 @@ from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableState, TableView
+from mapcaster.application.template_library import TemplateLibrary
 from mapcaster.application.themes import THEMES
-from mapcaster.application.token_board import TokenBoard, TokenError, TokenState
+from mapcaster.application.token_board import TokenBoard
 from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.benchmark import run_with_dialogs
 from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
-from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.wall import Wall
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
+from mapcaster.persistence.template_file import JsonTemplateRepository
 from mapcaster.scene_setup import connect_scenes
+from mapcaster.token_setup import connect_tokens
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
@@ -83,7 +85,8 @@ class Workspace:
     Attributes:
         fog: Bearbeitet den Nebel.
         table: Raster, Maßstab und Beamer-Ausschnitt.
-        tokens: Figuren auf der Karte.
+        tokens: Figuren, Monster, Fallen und Rätsel auf der Karte.
+        templates: Vorlagen dafür (eingebaut und eigene).
         walls: Wände der Karte.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
@@ -91,6 +94,7 @@ class Workspace:
     fog: FogEditor = field(default_factory=FogEditor)
     table: TableView = field(default_factory=TableView)
     tokens: TokenBoard = field(default_factory=TokenBoard)
+    templates: TemplateLibrary = field(default_factory=TemplateLibrary)
     walls: WallBoard = field(default_factory=WallBoard)
     autosave_file: Path | None = None
 
@@ -136,8 +140,8 @@ def start_ui(
     connect_builder(dm_window, session, tools.walls)
     _connect_fog(dm_window, beamer_window, fog)
     _connect_table(dm_window, beamer_window, table, service)
-    _connect_tokens(dm_window, beamer_window, tools.tokens, table)
-    _connect_walls(dm_window, tools.walls, table)
+    connect_tokens(dm_window, beamer_window, tools)
+    _connect_walls(dm_window, beamer_window, tools.walls, table)
     _connect_undo(dm_window, tools)
     connect_scenes(dm_window, session, tools)
 
@@ -206,66 +210,20 @@ def _connect_fog(dm_window: DmWindow, beamer_window: BeamerWindow, fog: FogEdito
     dm_window.map_view.set_brush_radius(fog.brush_radius)
 
 
-def _connect_tokens(
-    dm_window: DmWindow, beamer_window: BeamerWindow, board: TokenBoard, table: TableView
+def _connect_walls(
+    dm_window: DmWindow, beamer_window: BeamerWindow, board: WallBoard, table: TableView
 ) -> None:
-    """Figuren: anlegen, ziehen, einrasten, verstecken, entfernen."""
-    panel = dm_window.token_panel
+    """Wände nachzeichnen und löschen, Türen öffnen/schließen/verschließen.
 
-    def grid_for_snapping() -> GridSpec | None:
-        # Einrasten nur, wenn das Raster zu sehen ist; sonst frei setzen.
-        return table.state.grid if table.state.show_grid else None
-
-    def refresh(state: TokenState) -> None:
-        grid = table.state.grid
-        dm_window.map_view.set_tokens(state.tokens, grid, state.selected)
-        beamer_window.map_view.set_tokens(state.tokens, grid)
-        panel.show_selection(board.selected)
-
-    def on_add(name: str, size: float, color: str) -> None:
-        # In die Mitte dessen, was der Beamer gerade zeigt.
-        area = beamer_window.map_view.visible_map_area()
-        if area is None:
-            return
-        x, y = area.x + area.width / 2, area.y + area.height / 2
-        try:
-            token = board.add(name, size=size, color=color, x=x, y=y)
-        except TokenError as error:
-            dm_window.show_error(str(error))
-            return
-        board.drop(token.token_id, token.x, token.y, grid_for_snapping())
-
-    def on_pressed(token_id: int) -> None:
-        board.select(None if token_id < 0 else token_id)
-
-    def on_hide(hidden: bool) -> None:
-        if board.selected is not None:
-            board.set_hidden(board.selected.token_id, hidden)
-
-    def on_remove() -> None:
-        if board.selected is not None:
-            board.remove(board.selected.token_id)
-
-    board.add_listener(refresh)
-    # Neue Feldgröße: Figuren wachsen mit.
-    table.add_listener(lambda _state: refresh(board.state))
-    panel.add_requested.connect(on_add)
-    panel.hide_toggled.connect(on_hide)
-    panel.remove_requested.connect(on_remove)
-    dm_window.map_view.token_pressed.connect(on_pressed)
-    dm_window.map_view.token_dragged.connect(board.move)
-    dm_window.map_view.token_dropped.connect(
-        lambda token_id, x, y: board.drop(token_id, x, y, grid_for_snapping())
-    )
-
-
-def _connect_walls(dm_window: DmWindow, board: WallBoard, table: TableView) -> None:
-    """Wände nachzeichnen und löschen, Türen öffnen/schließen; nur der DM sieht sie."""
+    Wandlinien sieht nur der DM; Türen sehen auch die Spieler.
+    """
     panel = dm_window.wall_panel
 
     def refresh(walls: tuple[Wall, ...]) -> None:
         shown = walls if panel.visible_action.isChecked() else ()
         dm_window.map_view.set_walls(shown)
+        # Spieler sehen nur Türen (zu, offen, verschlossen), keine Wandlinien.
+        beamer_window.map_view.set_walls(tuple(wall for wall in walls if wall.door))
         panel.show_count(len(walls))
 
     def on_drawn(x0: float, y0: float, x1: float, y1: float) -> None:
@@ -282,6 +240,7 @@ def _connect_walls(dm_window: DmWindow, board: WallBoard, table: TableView) -> N
     dm_window.map_view.wall_drawn.connect(on_drawn)
     dm_window.map_view.wall_erase_at.connect(board.erase_near)
     dm_window.map_view.door_toggle_at.connect(board.toggle_door_near)
+    dm_window.map_view.lock_toggle_at.connect(board.toggle_lock_near)
 
 
 def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
@@ -450,7 +409,9 @@ def main(argv: list[str] | None = None) -> int:
         MapSession(QtImageSizeReader()),
         GitHubReleaseFeed(),
         Workspace(
-            table=TableView(settings.beamer_pixels_per_inch), autosave_file=paths.autosave_file
+            table=TableView(settings.beamer_pixels_per_inch),
+            templates=TemplateLibrary(JsonTemplateRepository(paths.templates_file)),
+            autosave_file=paths.autosave_file,
         ),
     )
     exit_code = app.exec()

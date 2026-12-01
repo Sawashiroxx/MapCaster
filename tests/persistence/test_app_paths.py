@@ -11,6 +11,7 @@ def test_files_are_inside_their_directories(tmp_path: Path) -> None:
     assert paths.settings_file == tmp_path / "cfg" / "settings.json"
     assert paths.log_file == tmp_path / "log" / "mapcaster.log"
     assert paths.autosave_file == tmp_path / "cfg" / "zuletzt.mcscene"
+    assert paths.templates_file == tmp_path / "cfg" / "vorlagen.json"
 
 
 def test_default_paths_contain_app_name() -> None:

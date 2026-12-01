@@ -16,6 +16,8 @@ Wie die Karte im Fenster liegt, steckt in einer
 sie als Transformation, deshalb wird alles in Kartenpixeln gezeichnet.
 """
 
+import math
+
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
@@ -27,6 +29,7 @@ from PySide6.QtGui import (
     QPaintEvent,
     QPen,
     QPixmap,
+    QPolygonF,
     QResizeEvent,
     QTransform,
 )
@@ -34,7 +37,7 @@ from PySide6.QtWidgets import QWidget
 
 from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token
+from mapcaster.domain.token import Token, TokenKind
 from mapcaster.domain.view_transform import ViewTransform
 from mapcaster.domain.wall import Wall
 
@@ -53,13 +56,89 @@ TOKEN_OUTLINE = QColor(20, 20, 20)
 TOKEN_SELECTED = QColor("#f5d76e")
 TOKEN_TEXT = QColor("white")
 HIDDEN_TOKEN_OPACITY = 0.45
+CIRCLE_CORNERS = 48
 WALL_COLOR = QColor("#ff4fd8")
-DOOR_COLOR = QColor("#ffb347")
+DOOR_COLOR = QColor("#ff8c1a")
+OPEN_DOOR_COLOR = QColor("#3ddc84")
 WALL_WIDTH = 3
+DOOR_WIDTH = 5
+DOOR_ARC_STEPS = 12
+# Türen für die Spieler (Beamer): Holztür, Dicke relativ zur Türbreite.
+DOOR_WOOD = QColor("#8b5a2b")
+DOOR_EDGE = QColor(30, 20, 12)
+DOOR_THICKNESS = 0.16
+LOCK_COLOR = QColor("#f5c542")
+LOCK_SIZE = 0.38
 WALL_DRAW = "draw"
 WALL_ERASE = "erase"
 WALL_DOOR = "door"
+WALL_LOCK = "lock"
 WALL_ERASE_TOLERANCE = 10.0
+
+
+def _cosmetic_pen(color: QColor, width: float, style: Qt.PenStyle = Qt.PenStyle.SolidLine) -> QPen:
+    """Stift mit fester Breite in Bildschirmpixeln, egal wie stark skaliert wird."""
+    pen = QPen(color, width, style)
+    pen.setCosmetic(True)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    return pen
+
+
+def token_shape(token: Token, radius: float) -> QPolygonF:
+    """Umriss nach Art: Figur rund, Monster achteckig, Falle Dreieck, Rätsel Raute.
+
+    So unterscheiden Spieler und DM die Arten auch ohne Farbe.
+    """
+    corners = {
+        TokenKind.FIGURE: (CIRCLE_CORNERS, 0.0),
+        TokenKind.MONSTER: (8, math.pi / 8),
+        TokenKind.TRAP: (3, -math.pi / 2),
+        TokenKind.PUZZLE: (4, -math.pi / 2),
+    }[token.kind]
+    count, start = corners
+    return QPolygonF(
+        [
+            QPointF(
+                token.x + radius * math.cos(start + 2 * math.pi * i / count),
+                token.y + radius * math.sin(start + 2 * math.pi * i / count),
+            )
+            for i in range(count)
+        ]
+    )
+
+
+def token_label(token: Token) -> str:
+    """Text im Objekt: Kürzel bei Figuren und Monstern, "!" bei Fallen, "?" bei Rätseln."""
+    if token.kind is TokenKind.TRAP:
+        return "!"
+    if token.kind is TokenKind.PUZZLE:
+        return "?"
+    return token.initials
+
+
+def _swung_end(wall: Wall) -> QPointF:
+    """Ende des Türblatts, um 90 Grad um die Angel (Anfang der Strecke) aufgeschwenkt."""
+    dx, dy = wall.x1 - wall.x0, wall.y1 - wall.y0
+    return QPointF(wall.x0 - dy, wall.y0 + dx)
+
+
+def _paint_lock(painter: QPainter, wall: Wall) -> None:
+    """Vorhängeschloss in der Türmitte: Bügel und Körper, gold mit dunklem Rand."""
+    size = wall.length * LOCK_SIZE
+    cx, cy = (wall.x0 + wall.x1) / 2, (wall.y0 + wall.y1) / 2
+    edge = QPen(DOOR_EDGE, size * 0.12)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
+    shackle = QPen(LOCK_COLOR, size * 0.16)
+    painter.setPen(shackle)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawArc(QRectF(cx - size * 0.3, cy - size * 0.62, size * 0.6, size * 0.7), 0, 180 * 16)
+    painter.setPen(edge)
+    painter.setBrush(QBrush(LOCK_COLOR))
+    painter.drawRoundedRect(
+        QRectF(cx - size / 2, cy - size * 0.25, size, size * 0.75), size * 0.12, size * 0.12
+    )
+    painter.restore()
 
 
 class MapView(QWidget):
@@ -77,6 +156,7 @@ class MapView(QWidget):
         wall_drawn: Wand von (x0, y0) nach (x1, y1) gezogen (Werkzeug "Wand ziehen").
         wall_erase_at: Wand nahe (x, y) löschen; dazu die Toleranz in Kartenpixeln.
         door_toggle_at: Tür nahe (x, y) öffnen/schließen; dazu die Toleranz.
+        lock_toggle_at: Tür nahe (x, y) ver-/aufschließen; dazu die Toleranz.
     """
 
     brush_started = Signal()
@@ -90,6 +170,7 @@ class MapView(QWidget):
     wall_drawn = Signal(float, float, float, float)
     wall_erase_at = Signal(float, float, float)
     door_toggle_at = Signal(float, float, float)
+    lock_toggle_at = Signal(float, float, float)
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
@@ -177,7 +258,7 @@ class MapView(QWidget):
         self.update()
 
     def set_wall_tool(self, tool: str | None) -> None:
-        """Wand-Werkzeug: :data:`WALL_DRAW`, :data:`WALL_ERASE`, :data:`WALL_DOOR` oder ``None``."""
+        """Wand-Werkzeug (:data:`WALL_DRAW`, ``_ERASE``, ``_DOOR``, ``_LOCK``) oder ``None``."""
         self._wall_tool = tool
         self._wall_start = None
         self.update()
@@ -355,6 +436,8 @@ class MapView(QWidget):
             self.wall_erase_at.emit(mapped[0], mapped[1], tolerance)
         elif self._wall_tool == WALL_DOOR:
             self.door_toggle_at.emit(mapped[0], mapped[1], tolerance)
+        elif self._wall_tool == WALL_LOCK:
+            self.lock_toggle_at.emit(mapped[0], mapped[1], tolerance)
         else:
             self._wall_start = position
             self._mouse = position
@@ -401,7 +484,8 @@ class MapView(QWidget):
         if self._grid is not None:
             self._paint_grid(painter, self._grid)
         if not self._interactive:
-            # Beamer: Token unter den Nebel, damit Spieler im Dunkeln nichts sehen.
+            # Beamer: Türen und Token unter den Nebel, damit Spieler im Dunkeln nichts sehen.
+            self._paint_player_doors(painter)
             self._paint_tokens(painter)
         if self._fog is not None:
             painter.setOpacity(self._fog_opacity)
@@ -432,17 +516,57 @@ class MapView(QWidget):
             painter.drawLine(QPointF(0, y), QPointF(map_width, y))
 
     def _paint_walls(self, painter: QPainter) -> None:
-        # Wände, geschlossene Türen, offene Türen (gestrichelt).
-        for door, is_open in ((False, False), (True, False), (True, True)):
-            pen = QPen(DOOR_COLOR if door else WALL_COLOR, WALL_WIDTH)
-            pen.setCosmetic(True)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            if is_open:
-                pen.setStyle(Qt.PenStyle.DotLine)
-            painter.setPen(pen)
-            for wall in self._walls:
-                if (wall.door, wall.open) == (door, is_open):
-                    painter.drawLine(QPointF(wall.x0, wall.y0), QPointF(wall.x1, wall.y1))
+        wall_pen = _cosmetic_pen(WALL_COLOR, WALL_WIDTH)
+        closed_pen = _cosmetic_pen(DOOR_COLOR, DOOR_WIDTH)
+        for wall in self._walls:
+            if wall.door and wall.open:
+                self._paint_open_door(painter, wall)
+                continue
+            painter.setPen(closed_pen if wall.door else wall_pen)
+            painter.drawLine(QPointF(wall.x0, wall.y0), QPointF(wall.x1, wall.y1))
+            if wall.locked:
+                _paint_lock(painter, wall)
+
+    def _paint_player_doors(self, painter: QPainter) -> None:
+        """Türen für die Spieler: Holzbalken, offen aufgeschwenkt, verschlossen mit Schloss."""
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
+        for wall in self._walls:
+            if not wall.door:
+                continue
+            thickness = wall.length * DOOR_THICKNESS
+            if wall.open:
+                end = _swung_end(wall)
+                start = QPointF(wall.x0, wall.y0)
+            else:
+                start, end = QPointF(wall.x0, wall.y0), QPointF(wall.x1, wall.y1)
+            for color, width in ((DOOR_EDGE, thickness * 1.4), (DOOR_WOOD, thickness)):
+                pen = QPen(color, width)
+                pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+                painter.setPen(pen)
+                painter.drawLine(start, end)
+            if wall.locked:
+                _paint_lock(painter, wall)
+
+    @staticmethod
+    def _paint_open_door(painter: QPainter, wall: Wall) -> None:
+        """Offene Tür wie im Bauplan: aufgeschwenktes Türblatt plus Bogen, in Grün.
+
+        Die Angel sitzt am Anfang der Strecke, das Blatt steht im rechten Winkel ab.
+        """
+        dx, dy = wall.x1 - wall.x0, wall.y1 - wall.y0
+        hinge = QPointF(wall.x0, wall.y0)
+        painter.setPen(_cosmetic_pen(OPEN_DOOR_COLOR, 1, Qt.PenStyle.DotLine))
+        painter.drawLine(hinge, QPointF(wall.x1, wall.y1))
+        swing = [
+            QPointF(
+                wall.x0 + dx * math.cos(step) - dy * math.sin(step),
+                wall.y0 + dy * math.cos(step) + dx * math.sin(step),
+            )
+            for step in (math.pi / 2 * i / DOOR_ARC_STEPS for i in range(DOOR_ARC_STEPS + 1))
+        ]
+        painter.drawPolyline(swing)
+        painter.setPen(_cosmetic_pen(OPEN_DOOR_COLOR, DOOR_WIDTH))
+        painter.drawLine(hinge, swing[-1])
 
     def _paint_tokens(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
@@ -458,15 +582,14 @@ class MapView(QWidget):
                 outline.setStyle(Qt.PenStyle.DashLine)
             painter.setPen(outline)
             painter.setBrush(QBrush(QColor(token.color)))
-            center = QPointF(token.x, token.y)
-            painter.drawEllipse(center, radius, radius)
+            painter.drawPolygon(token_shape(token, radius))
             font = QFont()
             font.setPixelSize(max(1, int(radius * 0.8)))
             font.setBold(True)
             painter.setFont(font)
             painter.setPen(TOKEN_TEXT)
             box = QRectF(token.x - radius, token.y - radius, 2 * radius, 2 * radius)
-            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token.initials)
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token_label(token))
         painter.setOpacity(1.0)
 
     def _paint_viewport(self, painter: QPainter, transform: ViewTransform) -> None:
