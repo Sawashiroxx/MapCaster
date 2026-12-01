@@ -10,8 +10,9 @@ Ein laufendes Programm kann seine eigene .exe unter Windows nicht
 
 Ausgetauscht werden nur die Dateien und Ordner, die im Update stecken
 (``MapCaster.exe``, ``_internal``, ``LICENSE.txt``). Eigene Dateien im
-Programmordner bleiben liegen. Scheitert der Austausch, wird der alte Stand
-zurückgeholt.
+Programmordner bleiben liegen. Gesperrte Dateien (Virenscanner, Suchindex)
+werden mehrmals versucht. Scheitert der Austausch trotzdem, wird jeder
+schon gemachte Schritt zurückgenommen und die alte Fassung neu gestartet.
 """
 
 import logging
@@ -40,6 +41,23 @@ param(
 )
 $ErrorActionPreference = "Stop"
 Start-Transcript -Path $Log -Append | Out-Null
+
+# Kurz nach dem Beenden halten Virenscanner oder Suchindex oft noch Dateien
+# fest. Darum jeden Schritt mehrmals versuchen (20 x 0,5 s).
+function Invoke-WithRetry([scriptblock]$Action, [string]$What) {
+    for ($attempt = 1; $attempt -le 20; $attempt++) {
+        try { & $Action; return }
+        catch {
+            if ($attempt -eq 20) { throw }
+            Write-Output "Versuch $attempt fehlgeschlagen ($What): $_"
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
+$renamed = @()   # alte Teile, die schon als .alt zur Seite gelegt wurden
+$placed = @()    # neue Teile, die schon im Programmordner liegen
+$exitCode = 0
 try {
     # Warten, bis MapCaster beendet ist (höchstens 60 Sekunden).
     $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
@@ -52,40 +70,64 @@ try {
         $old = Join-Path $Target $item.Name
         if (Test-Path -LiteralPath $old) {
             $backup = "$old.alt"
-            if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }
-            Rename-Item -LiteralPath $old -NewName ("$($item.Name).alt")
+            Invoke-WithRetry -What "alte Sicherung $($item.Name).alt entfernen" -Action {
+                if (Test-Path -LiteralPath $backup) {
+                    Remove-Item -LiteralPath $backup -Recurse -Force
+                }
+            }
+            Invoke-WithRetry -What "$($item.Name) zur Seite legen" -Action {
+                Rename-Item -LiteralPath $old -NewName ("$($item.Name).alt")
+            }
+            $renamed += $item.Name
         }
     }
-    try {
-        # 2. Neue Fassung hineinschieben.
-        foreach ($item in $items) {
+    # 2. Neue Fassung hineinschieben.
+    foreach ($item in $items) {
+        Invoke-WithRetry -What "$($item.Name) einsetzen" -Action {
             Move-Item -LiteralPath $item.FullName -Destination $Target
         }
-    } catch {
-        # Zurückrollen: Neues weg, Altes zurück.
-        foreach ($item in $items) {
-            $new = Join-Path $Target $item.Name
-            $backup = "$new.alt"
-            if (Test-Path -LiteralPath $backup) {
-                if (Test-Path -LiteralPath $new) { Remove-Item -LiteralPath $new -Recurse -Force }
-                Rename-Item -LiteralPath $backup -NewName $item.Name
-            }
-        }
-        throw
+        $placed += $item.Name
     }
-    # 3. Aufräumen.
-    foreach ($item in $items) {
-        $backup = Join-Path $Target "$($item.Name).alt"
-        if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }
+    # 3. Aufräumen. Bleibt eine .alt-Sicherung liegen, schadet das nicht.
+    foreach ($name in $renamed) {
+        $backup = Join-Path $Target "$name.alt"
+        try { Remove-Item -LiteralPath $backup -Recurse -Force }
+        catch { Write-Output "Sicherung $name.alt bleibt liegen: $_" }
     }
     Write-Output "Update erfolgreich eingespielt."
 } catch {
     Write-Output "Update fehlgeschlagen: $_"
-    exit 1
+    $exitCode = 1
+    # Zurückrollen: alles Neue weg, alles Alte zurück, in jedem Schritt.
+    foreach ($name in $placed) {
+        $new = Join-Path $Target $name
+        try {
+            Invoke-WithRetry -What "$name entfernen" -Action {
+                if (Test-Path -LiteralPath $new) { Remove-Item -LiteralPath $new -Recurse -Force }
+            }
+        } catch { Write-Output "Zurückrollen: $name ließ sich nicht entfernen: $_" }
+    }
+    foreach ($name in $renamed) {
+        $backup = Join-Path $Target "$name.alt"
+        try {
+            Invoke-WithRetry -What "$name zurückholen" -Action {
+                Rename-Item -LiteralPath $backup -NewName $name
+            }
+        } catch { Write-Output "Zurückrollen: $name.alt ließ sich nicht zurückholen: $_" }
+    }
 } finally {
-    if ($Restart) { Start-Process -FilePath $Restart }
+    # Neu starten, was jetzt da ist: die neue Fassung oder die zurückgeholte alte.
+    if ($Restart) {
+        if (Test-Path -LiteralPath $Restart) {
+            try { Start-Process -FilePath $Restart }
+            catch { Write-Output "Neustart fehlgeschlagen: $_" }
+        } else {
+            Write-Output "Neustart nicht möglich, $Restart fehlt."
+        }
+    }
     Stop-Transcript | Out-Null
 }
+exit $exitCode
 """
 
 

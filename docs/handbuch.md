@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.5.0. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.5.1. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 
@@ -128,7 +128,6 @@ Die Wahl gilt sofort und bleibt beim nächsten Start erhalten. Das Bild auf dem 
 
 Hast du MapCaster aus dem **Microsoft Store**, kümmert sich der Store um Updates. Im Menü *Hilfe* steht dann "Updates kommen über den Microsoft Store". Der Rest dieses Abschnitts gilt für die Version von GitHub (ZIP).
 
-
 MapCaster schaut beim Start nach, ob es eine neue Version gibt. Wenn ja, fragt es dich:
 
 - **Ja**: Das Update wird geladen und geprüft, MapCaster schließt sich kurz und startet in der neuen Version wieder. Eigene Dateien im MapCaster-Ordner bleiben liegen.
@@ -139,6 +138,8 @@ Selbst nachsehen: **Hilfe → Nach Updates suchen**. Abschalten: **Hilfe → Bei
 Ohne Internet passiert einfach nichts. MapCaster funktioniert trotzdem.
 
 Tipp: Lege den MapCaster-Ordner z. B. auf den Desktop oder in *Dokumente*. In *C:\Programme* darf MapCaster sich nicht selbst aktualisieren.
+
+Klappt ein Update nicht, startet die alte Version wieder und nichts geht verloren. Was passiert ist, steht in `update.log` im Ordner `%TEMP%\mapcaster-update-…` (in die Adresszeile des Explorers `%TEMP%` eingeben).
 
 ## Wenn das Bild auf dem falschen Bildschirm landet
 
