@@ -65,10 +65,6 @@ jobs:
         if: steps.check.outputs.build == 'true'
         shell: pwsh
         run: ./packaging/build-windows.ps1
-      - name: Store-Paket (MSIX) bauen
-        if: steps.check.outputs.build == 'true'
-        shell: pwsh
-        run: ./packaging/build-msix.ps1
       - name: ZIP und Release-Notizen erstellen
         if: steps.check.outputs.build == 'true'
         shell: pwsh
@@ -87,7 +83,6 @@ jobs:
             gh release delete $env:TAG --cleanup-tag --yes
             if ($LASTEXITCODE -ne 0) { throw "Altes Release $env:TAG konnte nicht entfernt werden." }
           }
-          # Die .msix ist nur zum Hochladen in den Microsoft Store (unsigniert).
-          gh release create $env:TAG "MapCaster-$env:VERSION-windows.zip" "dist/MapCaster-$env:VERSION-store-upload.msix" `
+          gh release create $env:TAG "MapCaster-$env:VERSION-windows.zip" `
             --target $env:GITHUB_SHA --title "MapCaster $env:VERSION" --notes-file notes.md
           if ($LASTEXITCODE -ne 0) { throw "Release konnte nicht veröffentlicht werden." }

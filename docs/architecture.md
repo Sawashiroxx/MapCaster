@@ -33,7 +33,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `domain` | Reine Logik: Bildschirmauswahl, Karte, Raster, Fog, Ansicht (Maßstab), Kalibrierung; später Token, Szene | nur Standardbibliothek | Qt, Dateien, andere Schichten |
 | `application` | Anwendungsfälle und Einstellungen; verbindet Domäne mit dem Rest | `domain` | Qt, Dateizugriff |
 | `persistence` | Dateien lesen/schreiben (JSON), Speicherorte | `application`, `domain`, `platformdirs` | Qt |
-| `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater, Erkennung des Store-Pakets | `application`, `domain`, Standardbibliothek | Qt, UI |
+| `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater | `application`, `domain`, Standardbibliothek | Qt, UI |
 | `ui` | Qt-Fenster, Übersetzung Qt ↔ Domäne, Update-Dialoge | `application`, `domain`, `infrastructure`, `PySide6` | Spiellogik |
 | `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
 | `builder_setup.py` | Teil des Startpunkts: verbindet den Karten-Baukasten | alles | – |
