@@ -8,7 +8,7 @@ import pytest
 from mapcaster.application.token_board import MAX_TOKENS, TokenBoard, TokenError, TokenState
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.token_template import TokenTemplate
 
 MAP = BattleMap(Path("gruft.png"), 1000, 800)
@@ -245,3 +245,16 @@ def test_edit_changes_name_size_and_color() -> None:
     with pytest.raises(TokenError, match="Name"):
         board.edit(token.token_id, name=" ", size=1.0, color="#2e6fd8")
     assert board.tokens[0] == changed
+
+
+def test_set_conditions() -> None:
+    board, seen = _board()
+    token = _add(board)
+
+    board.set_conditions(token.token_id, [Condition.PRONE, Condition.PRONE, Condition.DEAD])
+    assert board.tokens[0].conditions == (Condition.PRONE, Condition.DEAD)
+
+    count = len(seen)
+    board.set_conditions(token.token_id, (Condition.PRONE, Condition.DEAD))  # nichts Neues
+    board.set_conditions(99, ())  # unbekannt
+    assert len(seen) == count

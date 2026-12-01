@@ -19,7 +19,7 @@ from typing import Any
 from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
-from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.atomic_file import write_text_atomic
 
@@ -123,6 +123,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 "kind": token.kind.value,
                 "notes": token.notes,
                 "sight": token.sight,
+                "conditions": [condition.value for condition in token.conditions],
             }
             for token in scene.tokens
         ],
@@ -200,6 +201,8 @@ def _tokens(data: object) -> tuple[Token, ...]:
             notes=_text(item.get("notes", "")),
             # Seit 0.13.0.
             sight=_integer(item.get("sight", 0)),
+            # Seit 0.14.0.
+            conditions=tuple(Condition(_text(c)) for c in item.get("conditions", [])),
         )
         for item in data
     )

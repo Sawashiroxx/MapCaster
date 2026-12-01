@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token, TokenKind, snap_to_grid
+from mapcaster.domain.token import Condition, Token, TokenKind, snap_to_grid
 from mapcaster.domain.token_template import TokenTemplate
 
 logger = logging.getLogger(__name__)
@@ -211,6 +211,14 @@ class TokenBoard:
         if changed != token:
             self._tokens[token_id] = changed
             logger.info("Token %d geändert: '%s'.", token_id, changed.name)
+            self._notify()
+
+    def set_conditions(self, token_id: int, conditions: Iterable[Condition]) -> None:
+        """Setzt die Zustände eines Tokens."""
+        token = self._tokens.get(token_id)
+        wanted = tuple(dict.fromkeys(conditions))
+        if token is not None and token.conditions != wanted:
+            self._tokens[token_id] = dataclasses.replace(token, conditions=wanted)
             self._notify()
 
     def set_notes(self, token_id: int, notes: str) -> None:

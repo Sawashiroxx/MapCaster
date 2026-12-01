@@ -13,7 +13,7 @@ import pytest
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
-from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
 
@@ -283,3 +283,22 @@ def test_sight_survives_and_is_optional(tmp_path: Path, map_file: Path) -> None:
     assert load_scene(path).tokens == scene.tokens
     assert scene.tokens[0].sight == 8
     assert all(token.sight == 0 for token in scene.tokens[1:])
+
+
+def test_conditions_survive_are_optional_and_checked(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    data["tokens"][0]["conditions"] = ["vergiftet", "tot"]
+    for token in data["tokens"][1:]:
+        token.pop("conditions")
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+    save_scene(path, scene)
+    assert load_scene(path).tokens == scene.tokens
+    assert scene.tokens[0].conditions == (Condition.POISONED, Condition.DEAD)
+
+    for broken in (["fröhlich"], ["tot", "tot"], 5, [5]):
+        data["tokens"][0]["conditions"] = broken
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(SceneFileError):
+            load_scene(path)

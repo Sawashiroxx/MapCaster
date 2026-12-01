@@ -60,6 +60,11 @@ class SettingsService:
         self._settings = dataclasses.replace(self._settings, auto_reveal=enabled)
         self._save(f"Sicht der Figuren: {'an' if enabled else 'aus'}")
 
+    def set_show_combat(self, visible: bool) -> None:
+        """Merkt sich, ob die Kampf-Werkzeuge eingeblendet sind."""
+        self._settings = dataclasses.replace(self._settings, show_combat=visible)
+        self._save(f"Kampf-Werkzeuge: {'an' if visible else 'aus'}")
+
     def set_beamer_display_name(self, name: str | None) -> None:
         """Speichert, auf welchen Bildschirm das Beamer-Fenster gehört.
 

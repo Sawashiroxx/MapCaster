@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QImage,
     QMouseEvent,
     QPainter,
+    QPainterPath,
     QPaintEvent,
     QPen,
     QPixmap,
@@ -36,9 +37,10 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
+from mapcaster.domain.area import Area, AreaShape
 from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.view_transform import ViewTransform
 from mapcaster.domain.wall import Wall
 
@@ -87,6 +89,18 @@ PLAYER_MARGIN = 1
 # Auf dem Beamer wird der Nebel deshalb zweimal gemalt, dann ist Verdecktes schwarz.
 PLAYER_FOG_PASSES = 2
 FULL_BRIGHTNESS = 100
+# Kampf-Flächen: Farbe, Deckkraft der Füllung, Größen relativ zum Rasterfeld.
+AREA_COLOR = QColor("#ff7a1a")
+AREA_TEXT = QColor("white")
+AREA_FILL = 0.3
+AREA_LINE_WIDTH = 0.06
+AREA_TEXT_SIZE = 0.4
+# Abzeichen für Zustände: Größe relativ zur Figur, Winkel in Grad.
+CONDITION_COLOR = QColor("#f5c542")
+DEAD_COLOR = QColor("#d11f2f")
+CONDITION_SIZE = 0.34
+CONDITION_START = -135.0
+CONDITION_STEP = 50.0
 # Zoom im DM-Fenster, 1 = ganze Karte. Eine Raste am Mausrad sind 120 Einheiten.
 MAX_ZOOM = 16.0
 ZOOM_STEP = 1.25
@@ -158,6 +172,33 @@ def _paint_lock(painter: QPainter, wall: Wall) -> None:
     painter.restore()
 
 
+def _paint_conditions(painter: QPainter, token: Token, radius: float) -> None:
+    """Abzeichen rund um die Figur; "tot" ist ein Kreuz über der ganzen Figur."""
+    marks = [condition for condition in token.conditions if condition is not Condition.DEAD]
+    size = radius * CONDITION_SIZE
+    font = QFont()
+    font.setPixelSize(max(1, int(size * 1.1)))
+    font.setBold(True)
+    painter.setFont(font)
+    for index, condition in enumerate(marks):
+        angle = math.radians(CONDITION_START + index * CONDITION_STEP)
+        center = QPointF(token.x + radius * math.cos(angle), token.y + radius * math.sin(angle))
+        painter.setPen(QPen(TOKEN_OUTLINE, size * 0.15))
+        painter.setBrush(QBrush(CONDITION_COLOR))
+        painter.drawEllipse(center, size, size)
+        painter.setPen(TOKEN_OUTLINE)
+        box = QRectF(center.x() - size, center.y() - size, 2 * size, 2 * size)
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, condition.short)
+    if Condition.DEAD in token.conditions:
+        painter.setPen(QPen(DEAD_COLOR, radius * 0.2))
+        reach = radius * 0.7
+        for side in (-1, 1):
+            painter.drawLine(
+                QPointF(token.x - reach, token.y - side * reach),
+                QPointF(token.x + reach, token.y + side * reach),
+            )
+
+
 class MapView(QWidget):
     """Kartenbild mit Raster und Nebel.
 
@@ -176,6 +217,9 @@ class MapView(QWidget):
         lock_toggle_at: Tür nahe (x, y) ver-/aufschließen; dazu die Toleranz.
         secret_toggle_at: Tür nahe (x, y) geheim/normal; dazu die Toleranz.
         door_drawn: Tür von (x0, y0) nach (x1, y1) gezogen; dazu die Toleranz.
+        area_dragged: Kampf-Fläche wird von (x0, y0) nach (x1, y1) gezogen.
+        area_drawn: Kampf-Fläche fertig gezogen.
+        area_cancelled: Ziehen der Kampf-Fläche abgebrochen.
     """
 
     brush_started = Signal()
@@ -192,6 +236,9 @@ class MapView(QWidget):
     lock_toggle_at = Signal(float, float, float)
     secret_toggle_at = Signal(float, float, float)
     door_drawn = Signal(float, float, float, float, float)
+    area_dragged = Signal(float, float, float, float)
+    area_drawn = Signal(float, float, float, float)
+    area_cancelled = Signal()
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
@@ -219,6 +266,7 @@ class MapView(QWidget):
         self._brightness = 100
         self._tokens: tuple[Token, ...] = ()
         self._token_grid = GridSpec(100.0)
+        self._area_grid = GridSpec(100.0)
         self._selected_token: int | None = None
         self._dragged_token: int | None = None
         # Abstand vom Mauszeiger zur Token-Mitte: Das Token springt beim Anfassen nicht.
@@ -229,6 +277,9 @@ class MapView(QWidget):
         self._walls: tuple[Wall, ...] = ()
         self._wall_tool: str | None = None
         self._wall_start: QPointF | None = None
+        self._area_tool = False
+        self._area_start: QPointF | None = None
+        self._areas: tuple[Area, ...] = ()
         self._brush_mode = True
         self._brush_radius = 0.0
         self._mouse: QPointF | None = None
@@ -298,6 +349,23 @@ class MapView(QWidget):
         self._wall_tool = tool
         self._wall_start = None
         self.update()
+
+    def set_area_tool(self, enabled: bool) -> None:
+        """Linke Maustaste zieht Kampf-Flächen (``True``) oder nicht."""
+        self._area_tool = enabled
+        self._cancel_area()
+        self.update()
+
+    def set_areas(self, areas: tuple[Area, ...], grid: GridSpec) -> None:
+        """Kampf-Flächen anzeigen; ``grid`` bestimmt ihre Größe."""
+        self._areas = areas
+        self._area_grid = grid
+        self.update()
+
+    def _cancel_area(self) -> None:
+        if self._area_start is not None:
+            self._area_start = None
+            self.area_cancelled.emit()
 
     def token_at(self, x: float, y: float) -> int | None:
         """Nummer des obersten Tokens am Kartenpunkt oder ``None``."""
@@ -437,7 +505,13 @@ class MapView(QWidget):
     @property
     def _is_dragging(self) -> bool:
         """Ob gerade etwas gezogen wird; dann darf sich die Ansicht nicht ändern."""
-        started = (self._drag_start, self._wall_start, self._dragged_token, self._view_pan_last)
+        started = (
+            self._drag_start,
+            self._wall_start,
+            self._area_start,
+            self._dragged_token,
+            self._view_pan_last,
+        )
         return self._brushing or any(value is not None for value in started)
 
     def _zoom_at(self, point: QPointF, factor: float) -> None:
@@ -506,8 +580,7 @@ class MapView(QWidget):
             super().mousePressEvent(event)
             return
         mapped = self._to_map(position)
-        if self._wall_tool is not None:
-            self._press_wall_tool(position, mapped)
+        if self._press_tool(position, mapped):
             return
         hit = None if mapped is None else self.token_at(*mapped)
         self.token_pressed.emit(-1 if hit is None else hit)
@@ -536,9 +609,8 @@ class MapView(QWidget):
             return
         if self._pan_last is not None and event.buttons() & Qt.MouseButton.RightButton:
             self._emit_pan(position)
-        if self._wall_start is not None:
-            self._mouse = position
-            self.update()
+        if self._wall_start is not None or self._area_start is not None:
+            self._drag_tool(position)
             return
         if self._dragged_token is not None:
             self._token_moved = self._token_moved or position != self._token_press
@@ -562,8 +634,7 @@ class MapView(QWidget):
         if self._interactive and event.button() == Qt.MouseButton.RightButton:
             self._pan_last = None
             return
-        if self._wall_start is not None and event.button() == Qt.MouseButton.LeftButton:
-            self._finish_wall(self._wall_start, event.position())
+        if event.button() == Qt.MouseButton.LeftButton and self._finish_tool(event.position()):
             return
         if self._dragged_token is not None and event.button() == Qt.MouseButton.LeftButton:
             token_id, self._dragged_token = self._dragged_token, None
@@ -601,6 +672,7 @@ class MapView(QWidget):
             self._dragged_token = None
             self._drag_start = None
             self._wall_start = None
+            self._cancel_area()
             self._brushing = False
 
     def _starts_view_pan(self, event: QMouseEvent) -> bool:
@@ -629,17 +701,52 @@ class MapView(QWidget):
             return None
         return mapped[0] + self._drag_offset[0], mapped[1] + self._drag_offset[1]
 
+    def _press_tool(self, position: QPointF, mapped: tuple[float, float] | None) -> bool:
+        """Wand- oder Kampf-Werkzeug, falls eins aktiv ist."""
+        if self._wall_tool is not None:
+            self._press_wall_tool(position, mapped)
+            return True
+        if self._area_tool and mapped is not None:
+            self._area_start = position
+        return self._area_tool
+
+    def _drag_tool(self, position: QPointF) -> None:
+        self._mouse = position
+        ends = None if self._area_start is None else self._map_ends(self._area_start, position)
+        if ends is not None:
+            self.area_dragged.emit(*ends)
+        self.update()
+
+    def _finish_tool(self, position: QPointF) -> bool:
+        """Schließt eine gezogene Wand oder Fläche ab, falls es eine gibt."""
+        if self._wall_start is not None:
+            self._finish_wall(self._wall_start, position)
+            return True
+        if self._area_start is None:
+            return False
+        ends = self._map_ends(self._area_start, position)
+        self._area_start = None
+        if ends is not None:
+            self.area_drawn.emit(*ends)
+        return True
+
+    def _map_ends(self, start: QPointF, end: QPointF) -> tuple[float, float, float, float] | None:
+        transform = self.view_transform()
+        if transform is None:
+            return None
+        return (
+            *transform.to_map(start.x(), start.y()),
+            *transform.to_map(end.x(), end.y()),
+        )
+
     def _finish_wall(self, start_point: QPointF, end_point: QPointF) -> None:
         """Wand oder Tür fertig gezogen."""
         transform = self.view_transform()
         self._wall_start = None
         self.update()
-        if transform is None:
+        ends = self._map_ends(start_point, end_point)
+        if transform is None or ends is None:
             return
-        ends = (
-            *transform.to_map(start_point.x(), start_point.y()),
-            *transform.to_map(end_point.x(), end_point.y()),
-        )
         if self._wall_tool == WALL_DRAW_DOOR:
             self.door_drawn.emit(*ends, WALL_ERASE_TOLERANCE / transform.scale)
         else:
@@ -713,6 +820,7 @@ class MapView(QWidget):
         if not self._interactive:
             # Beamer: Türen und Token unter den Nebel, damit Spieler im Dunkeln nichts sehen.
             self._paint_player_doors(painter)
+            self._paint_areas(painter)
             self._paint_tokens(painter)
         if self._fog is not None:
             painter.setOpacity(self._fog_opacity)
@@ -724,6 +832,7 @@ class MapView(QWidget):
             painter.setOpacity(1.0)
         if self._interactive:
             self._paint_walls(painter)
+            self._paint_areas(painter)
             self._paint_tokens(painter)
         painter.setTransform(rotation)
 
@@ -842,7 +951,37 @@ class MapView(QWidget):
             painter.setPen(TOKEN_TEXT)
             box = QRectF(token.x - radius, token.y - radius, 2 * radius, 2 * radius)
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token_label(token))
+            _paint_conditions(painter, token, radius)
         painter.setOpacity(1.0)
+
+    def _paint_areas(self, painter: QPainter) -> None:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
+        cell = self._area_grid.cell_px
+        for area in self._areas:
+            points = [QPointF(x, y) for x, y in area.outline(self._area_grid)]
+            if not points:
+                continue
+            painter.setPen(QPen(AREA_COLOR, cell * AREA_LINE_WIDTH))
+            if area.shape is AreaShape.MEASURE:
+                painter.drawLine(points[0], points[1])
+            else:
+                fill = QColor(AREA_COLOR)
+                fill.setAlphaF(AREA_FILL)
+                painter.setBrush(QBrush(fill))
+                painter.drawPolygon(QPolygonF(points))
+            self._paint_area_text(painter, area)
+
+    def _paint_area_text(self, painter: QPainter, area: Area) -> None:
+        """Größe mit dunklem Rand, damit sie auf jeder Karte lesbar ist."""
+        cell = self._area_grid.cell_px
+        font = QFont()
+        font.setPixelSize(max(1, int(cell * AREA_TEXT_SIZE)))
+        font.setBold(True)
+        path = QPainterPath()
+        path.addText(area.x1 + cell / 4, area.y1 - cell / 4, font, area.text(self._area_grid))
+        painter.setBrush(QBrush(AREA_TEXT))
+        painter.strokePath(path, QPen(TOKEN_OUTLINE, cell * AREA_TEXT_SIZE / 6))
+        painter.fillPath(path, QBrush(AREA_TEXT))
 
     def _paint_viewport(self, painter: QPainter, transform: ViewTransform) -> None:
         if self._viewport is None:
@@ -860,7 +999,7 @@ class MapView(QWidget):
             color = DOOR_COLOR if self._wall_tool == WALL_DRAW_DOOR else WALL_COLOR
             painter.setPen(QPen(color, WALL_WIDTH, Qt.PenStyle.DashLine))
             painter.drawLine(self._wall_start, self._mouse)
-        elif self._wall_tool is not None:
+        elif self._wall_tool is not None or self._area_tool:
             return
         elif self._drag_start is not None and self._mouse is not None:
             painter.drawRect(QRectF(self._drag_start, self._mouse).normalized())

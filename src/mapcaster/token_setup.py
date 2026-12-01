@@ -39,6 +39,7 @@ class TokenController:
         panel.delete_template_requested.connect(self.delete_template)
         panel.edit_notes_requested.connect(self.edit_notes)
         panel.edit_requested.connect(self.edit_selected)
+        panel.conditions_requested.connect(self.edit_conditions)
         panel.hide_toggled.connect(self.hide_selected)
         panel.remove_requested.connect(self.remove_selected)
         view = dm_window.map_view
@@ -146,6 +147,15 @@ class TokenController:
         if values.size != selected.size:
             # Andere Größen rasten an anderen Stellen ein.
             self.drop(selected.token_id, selected.x, selected.y)
+
+    def edit_conditions(self) -> None:
+        """Zustände des ausgewählten Objekts ändern."""
+        selected = self._board.selected
+        if selected is None:
+            return
+        conditions = self._dm.ask_conditions(selected)
+        if conditions is not None:
+            self._board.set_conditions(selected.token_id, conditions)
 
     def hide_selected(self, hidden: bool) -> None:
         """Ausgewähltes vor den Spielern verstecken oder zeigen."""

@@ -31,6 +31,7 @@ class AppSettings:
             das erste Tisch-Gerät im Vollbild übernimmt den Wert.
         display_profiles: Kalibrierung, Drehung und Helligkeit je Gerät.
         auto_reveal: Nebel um Figuren mit Sichtweite lichten.
+        show_combat: Kampf-Werkzeuge einblenden.
     """
 
     log_level: str = "INFO"
@@ -40,6 +41,7 @@ class AppSettings:
     beamer_pixels_per_inch: float | None = None
     display_profiles: Mapping[str, DisplayProfile] = field(default_factory=dict)
     auto_reveal: bool = False
+    show_combat: bool = False
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -62,9 +64,10 @@ class AppSettings:
             msg = "check_for_updates muss true oder false sein."
             raise TypeError(msg)
 
-        if not isinstance(self.auto_reveal, bool):
-            msg = "auto_reveal muss true oder false sein."
-            raise TypeError(msg)
+        for name in ("auto_reveal", "show_combat"):
+            if not isinstance(getattr(self, name), bool):
+                msg = f"{name} muss true oder false sein."
+                raise TypeError(msg)
 
         profiles = self.display_profiles
         if not isinstance(profiles, Mapping) or not all(
