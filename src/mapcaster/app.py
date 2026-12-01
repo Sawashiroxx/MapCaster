@@ -25,6 +25,7 @@ from mapcaster.application.themes import THEMES
 from mapcaster.application.token_board import TokenBoard, TokenError, TokenState
 from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.application.wall_board import WallBoard, WallError
+from mapcaster.benchmark import run_with_dialogs
 from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
@@ -385,6 +386,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     # parse_known_args: Qt-eigene Schalter (z. B. -platform) bleiben erlaubt.
     parser = argparse.ArgumentParser(prog="MapCaster", add_help=False)
     parser.add_argument("--install-update", type=Path, metavar="ZIP")
+    parser.add_argument("--leistungstest", action="store_true")
     args, _qt_args = parser.parse_known_args(argv)
     return args
 
@@ -438,6 +440,8 @@ def main(argv: list[str] | None = None) -> int:
     # Gilt für alle Fenster, die kein eigenes Icon setzen.
     app.setWindowIcon(load_app_icon())
     init_style(app)
+    if args.leistungstest:
+        return run_with_dialogs(paths.log_dir)
 
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
     _windows = start_ui(

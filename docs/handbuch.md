@@ -188,6 +188,17 @@ Tipp: Lege den MapCaster-Ordner z. B. auf den Desktop oder in *Dokumente*. In *C
 
 Klappt ein Update nicht, bleibt MapCaster offen und zeigt eine Fehlermeldung, oder die alte Version startet wieder. Es geht nichts verloren. Was passiert ist, steht in `update.log` im Ordner `%TEMP%\mapcaster-update-…` (in die Adresszeile des Explorers `%TEMP%` eingeben).
 
+### Leistungstest
+
+Später kommen Licht, Schatten und Animationen. Ob dein Rechner das flüssig schafft, misst MapCaster selbst:
+
+1. Im MapCaster-Ordner in die Adresszeile des Explorers `cmd` tippen, Enter.
+2. Eingeben: `MapCaster.exe --leistungstest`, Enter.
+3. Etwa eine halbe Minute warten. Es öffnet sich kein Spielfenster, nur ein Fortschrittsbalken.
+4. Am Ende zeigt MapCaster, wo das Ergebnis liegt (`leistungstest.txt` im Log-Ordner). Unter **Details einblenden** steht es auch direkt. Für jede Auflösung steht dort "ok" oder "ZU LANGSAM".
+
+Am aussagekräftigsten ist der Test mit angeschlossenem Beamer, dann misst MapCaster auch dessen Auflösung.
+
 ### Update ohne Internet
 
 Hat der Rechner am Spieltisch kein Internet, lade die ZIP woanders herunter (z. B. auf einen USB-Stick). Dann im MapCaster-Ordner eine Eingabeaufforderung öffnen (in die Adresszeile des Explorers `cmd` tippen) und eingeben:

@@ -5,14 +5,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
 ### Hinzugefügt
 
+- Leistungstest: `MapCaster.exe --leistungstest` misst Karte, Licht mit Schatten und Wasser-Animation in den Auflösungen der angeschlossenen Bildschirme sowie in Full-HD und 4K und speichert das Ergebnis als `leistungstest.txt` im Log-Ordner.
 - Nebel rückgängig: Strg+Z bzw. *Bearbeiten → Rückgängig* nimmt den letzten Pinselstrich, das letzte Rechteck oder "Alles auf/zu" zurück (bis zu 30 Schritte). Bei gewähltem Wand-Werkzeug trifft Strg+Z die letzte Wand.
 - Türen öffnen und schließen: Werkzeug "Tür auf/zu" (T) in der Fläche "Wände". Offene Türen sind gepunktet und werden in Szenen gespeichert.
 
 ### Intern
 
 - Sichtberechnung (Sichtpolygon aus Wänden, offene Türen lassen durch) als Grundlage für Licht und automatisch aufdeckenden Nebel. Noch nicht sichtbar.
+- Messskript `packaging/benchmark_render.py` durch den eingebauten Leistungstest ersetzt.
 
 ## [0.7.0] - 2026-12-01
 
