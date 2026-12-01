@@ -49,6 +49,14 @@ _LETTER = {
 _FROM_LETTER = {letter: terrain for terrain, letter in _LETTER.items()}
 
 
+class Anchor(StrEnum):
+    """Wo beim Ändern der Größe Felder dazukommen oder wegfallen."""
+
+    RIGHT_BOTTOM = "rechts und unten"
+    LEFT_TOP = "links und oben"
+    AROUND = "ringsum"
+
+
 class TileMapError(ValueError):
     """Ungültige Größe, Position oder Datei."""
 
@@ -141,6 +149,46 @@ class TileMap:
         clone._props = dict(self._props)
         return clone
 
+    def resized(self, columns: int, rows: int, anchor: Anchor = Anchor.RIGHT_BOTTOM) -> TileMap:
+        """Die Karte in anderer Größe; neue Felder sind Fels, überstehende fallen weg.
+
+        Raises:
+            TileMapError: Ungültige Größe.
+        """
+        result = TileMap(columns, rows)
+        dx = _shift(columns - self.columns, anchor)
+        dy = _shift(rows - self.rows, anchor)
+        for row in range(self.rows):
+            for column in range(self.columns):
+                result.set_terrain(column + dx, row + dy, self.terrain(column, row))
+        for (column, row), prop in self._props.items():
+            result.set_prop(column + dx, row + dy, prop)
+        return result
+
+    def same_area(self, column: int, row: int) -> list[tuple[int, int]]:
+        """Zusammenhängende Felder mit demselben Untergrund (ohne schräge Nachbarn).
+
+        Türen gehören nicht dazu: Füllen bleibt im Raum. Nur das angeklickte
+        Feld selbst darf eine Tür haben.
+        """
+        if not self.contains(column, row):
+            return []
+        wanted = self.terrain(column, row)
+        found = {(column, row): None}
+        open_cells = [(column, row)]
+        while open_cells:
+            x, y = open_cells.pop()
+            for cell in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if (
+                    cell not in found
+                    and self.contains(*cell)
+                    and self.terrain(*cell) is wanted
+                    and self._props.get(cell) is not Prop.DOOR
+                ):
+                    found[cell] = None
+                    open_cells.append(cell)
+        return list(found)
+
     # --- Datei ------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
@@ -208,6 +256,12 @@ class TileMap:
             msg = f"Objekt {prop.value} liegt auf Fels oder außerhalb der Karte."
             raise TileMapError(msg)
         self.set_prop(column, row, prop)
+
+
+def _shift(difference: int, anchor: Anchor) -> int:
+    if anchor is Anchor.RIGHT_BOTTOM:
+        return 0
+    return difference if anchor is Anchor.LEFT_TOP else difference // 2
 
 
 def cells_between(start: tuple[int, int], end: tuple[int, int]) -> list[tuple[int, int]]:

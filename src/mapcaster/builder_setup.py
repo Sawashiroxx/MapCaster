@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 
 from mapcaster.application.map_builder import MapBuilder
@@ -31,6 +31,76 @@ logger = logging.getLogger(__name__)
 EXPORT_CELL_PX = 100
 TABLE_MAP_NAME = "baukasten-karte.png"
 
+# Automatische Sicherung, neben der gesicherten Szene im Einstellungsordner.
+AUTOSAVE_NAME = "baukasten.mcmap"
+PREVIOUS_NAME = "baukasten-verworfen.mcmap"
+AUTOSAVE_DELAY_MS = 2000
+
+
+class BuilderAutosave(QObject):
+    """Sichert die Karte im Bau, damit ein Absturz nichts kostet.
+
+    Gesichert wird nur, solange es Ungespeichertes gibt. Verworfenes bleibt
+    einmal als :data:`PREVIOUS_NAME` liegen.
+    """
+
+    def __init__(self, window: BuilderWindow, builder: MapBuilder, folder: Path) -> None:
+        """Verbindet Fenster und Baukasten; ``folder`` ist der Ordner der Sicherung."""
+        super().__init__(window)
+        self._window = window
+        self._builder = builder
+        self._file = folder / AUTOSAVE_NAME
+        self._previous = folder / PREVIOUS_NAME
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(AUTOSAVE_DELAY_MS)
+        self._timer.timeout.connect(self.save_now)
+        builder.add_listener(lambda _map: self._timer.start())
+        window.discarding.connect(lambda: self._save(self._previous))
+        window.settled.connect(self._clear)
+
+    def save_now(self) -> None:
+        """Sichert sofort, wenn es etwas Ungespeichertes gibt."""
+        self._timer.stop()
+        if self._window.is_dirty:
+            self._save(self._file)
+
+    def offer_restore(self) -> None:
+        """Fragt, ob eine gesicherte Karte von letztem Mal weitergebaut werden soll."""
+        if not self._file.is_file():
+            return
+        try:
+            tile_map = load_tile_map(self._file)
+        except TileMapFileError:
+            logger.exception("Gesicherte Baukasten-Karte ist nicht lesbar.")
+            self._set_aside()
+            return
+        if self._window.ask_yes_no(
+            "Letzte Karte", "Die letzte Karte wurde nicht gespeichert. Weiterbauen?"
+        ):
+            self._builder.load(tile_map)
+        else:
+            self._set_aside()
+
+    def _set_aside(self) -> None:
+        try:
+            self._file.replace(self._previous)
+        except OSError:
+            logger.exception("Gesicherte Baukasten-Karte konnte nicht umbenannt werden.")
+
+    def _save(self, path: Path) -> None:
+        try:
+            save_tile_map(path, self._builder.tile_map)
+        except TileMapFileError:
+            logger.exception("Baukasten-Karte konnte nicht gesichert werden.")
+
+    def _clear(self) -> None:
+        self._timer.stop()
+        try:
+            self._file.unlink(missing_ok=True)
+        except OSError:
+            logger.exception("Alte Sicherung des Baukastens konnte nicht entfernt werden.")
+
 
 @contextmanager
 def _busy() -> Iterator[None]:
@@ -48,11 +118,16 @@ def table_map_path() -> Path:
 
 
 def connect_builder(
-    dm_window: DmWindow, session: MapSession, walls: WallBoard, table: TableView
+    dm_window: DmWindow,
+    session: MapSession,
+    walls: WallBoard,
+    table: TableView,
+    autosave_folder: Path | None = None,
 ) -> None:
     """Öffnet den Baukasten über das Menü des DM-Fensters (ein Fenster, wird wiederverwendet).
 
     Baukasten-Karten und die Beispielkarte bringen Wände und Feldgröße gleich mit.
+    Ohne ``autosave_folder`` wird nicht automatisch gesichert.
     """
     windows: list[BuilderWindow] = []
 
@@ -74,12 +149,18 @@ def connect_builder(
     session.add_listener(sample_walls)
 
     def open_builder() -> None:
+        autosave: BuilderAutosave | None = None
         if not windows:
-            windows.append(create_builder_window(session, MapBuilder(), walls, table))
+            builder = MapBuilder()
+            windows.append(create_builder_window(session, builder, walls, table))
+            if autosave_folder is not None:
+                autosave = BuilderAutosave(windows[0], builder, autosave_folder)
         window = windows[0]
         window.show()
         window.raise_()
         window.activateWindow()
+        if autosave is not None:
+            autosave.offer_restore()
 
     def builder_may_quit() -> bool:
         # Ein offener Baukasten mit Änderungen fragt beim Beenden nach (über sein

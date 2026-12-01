@@ -8,7 +8,7 @@ from mapcaster.application.map_builder import (
     MAX_UNDO,
     MapBuilder,
 )
-from mapcaster.domain.tile_map import Prop, Terrain, TileMap, TileMapError
+from mapcaster.domain.tile_map import Anchor, Prop, Terrain, TileMap, TileMapError
 
 
 def _recording(builder: MapBuilder) -> list[TileMap]:
@@ -166,3 +166,70 @@ def test_painting_on_after_undo_is_a_step_of_its_own() -> None:
     assert builder.can_undo
     builder.undo()
     assert not builder.tile_map.is_open(2, 2)
+
+
+def _open_cells(builder: MapBuilder) -> set[tuple[int, int]]:
+    m = builder.tile_map
+    return {(c, r) for c in range(m.columns) for r in range(m.rows) if m.is_open(c, r)}
+
+
+def test_rectangle_is_one_step_in_any_direction() -> None:
+    builder = MapBuilder(6, 6)
+    seen = _recording(builder)
+
+    builder.paint_rect((3, 4), (1, 2))
+
+    assert _open_cells(builder) == {(c, r) for c in (1, 2, 3) for r in (2, 3, 4)}
+    assert len(seen) == 1
+    builder.tool = Prop.PILLAR
+    builder.paint_rect((0, 0), (5, 2))  # nur auf offenen Feldern
+    assert set(builder.tile_map.props()) == {(1, 2), (2, 2), (3, 2)}
+    builder.erase_rect((-5, -5), (2, 99))  # ragt hinaus
+    assert _open_cells(builder) == {(3, 2), (3, 3), (3, 4)}
+    assert set(builder.tile_map.props()) == {(3, 2)}
+    for _n in range(3):
+        assert builder.undo()
+    assert _open_cells(builder) == set()
+
+
+def test_fill_and_clear_area() -> None:
+    builder = MapBuilder(6, 6)
+    builder.paint_rect((1, 1), (3, 3))
+    builder.tool = Terrain.WATER
+    builder.fill(2, 2)
+    assert all(builder.tile_map.terrain(*cell) is Terrain.WATER for cell in _open_cells(builder))
+    assert len(_open_cells(builder)) == 9
+    builder.tool = Prop.CHEST
+    builder.fill(1, 1)
+    assert set(builder.tile_map.props()) == {(1, 1)}
+
+    builder.clear_area(2, 2)
+    assert _open_cells(builder) == set()
+    builder.undo()
+    builder.undo()
+    builder.undo()
+    assert builder.tile_map.terrain(2, 2) is Terrain.STONE
+
+
+def test_nothing_changed_is_no_step() -> None:
+    builder = MapBuilder(6, 6)
+    builder.tool = Terrain.ROCK
+    builder.fill(0, 0)
+    builder.fill(99, 0)
+    builder.paint_rect((0, 0), (5, 5))
+    builder.resize(6, 6, Anchor.AROUND)
+
+    assert not builder.can_undo
+
+
+def test_resize_can_be_undone_and_bad_sizes_change_nothing() -> None:
+    builder = MapBuilder(6, 6)
+    builder.paint(5, 5)
+    builder.resize(4, 4, Anchor.RIGHT_BOTTOM)
+    assert _open_cells(builder) == set()
+    with pytest.raises(TileMapError):
+        builder.resize(1, 4, Anchor.RIGHT_BOTTOM)
+
+    assert builder.undo()
+    assert (builder.tile_map.columns, builder.tile_map.rows) == (6, 6)
+    assert _open_cells(builder) == {(5, 5)}

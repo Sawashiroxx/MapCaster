@@ -104,9 +104,10 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 ### Karten-Baukasten
 
 1. `TileMap` (Domäne): Raster aus Feldern mit Untergrund (`Terrain`) und höchstens einem Objekt (`Prop`). Wände werden nicht gespeichert, sie ergeben sich aus "offen grenzt an Fels". Speicherformat JSON (`to_dict`/`from_dict`), eine Zeile = ein Text aus Buchstaben.
-2. `MapBuilder` (Anwendung): Werkzeug, Malen/Radieren, Rückgängig pro Strich (höchstens 50 Schritte).
+2. `MapBuilder` (Anwendung): Werkzeug, Malen/Radieren, Rechteck, Füllen (`TileMap.same_area`), Größe ändern (`TileMap.resized` mit `Anchor`), Rückgängig pro Strich (höchstens 50 Schritte).
 3. `tile_renderer.render_tile_map` (UI): malt Feld für Feld. Jedes Feld hat einen festen Zufall aus Startwert und Position, deshalb ändert Malen nur das betroffene Feld. Derselbe Zeichner erzeugt auch die Beispielkarte (`packaging/make_sample_map.py`).
 4. `BuilderWindow` und `BuilderCanvas` (UI) melden Dateiwünsche per Signal. `builder_setup.py` (Composition Root, wie `app.py`) verbindet sie mit `persistence/tile_map_file.py` und der `MapSession`. "Auf den Tisch" rendert mit 100 px pro Feld in den Temp-Ordner und lädt die Karte wie jede andere.
+5. `BuilderAutosave` (`builder_setup.py`) schreibt 2 Sekunden nach einer Änderung `baukasten.mcmap` in den Einstellungsordner und löscht sie, sobald nichts Ungespeichertes mehr offen ist (`settled`). Vor dem Verwerfen (`discarding`) geht eine Kopie nach `baukasten-verworfen.mcmap`.
 
 ### Figuren, Monster, Fallen, Rätsel (Token)
 

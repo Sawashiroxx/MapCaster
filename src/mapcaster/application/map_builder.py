@@ -6,7 +6,7 @@ nimmt immer einen ganzen Strich zurück, nicht jedes einzelne Feld.
 
 from collections.abc import Callable
 
-from mapcaster.domain.tile_map import Prop, Terrain, TileMap
+from mapcaster.domain.tile_map import Anchor, Prop, Terrain, TileMap
 
 DEFAULT_COLUMNS = 25
 DEFAULT_ROWS = 18
@@ -84,6 +84,58 @@ class MapBuilder:
         """Radiert ein Feld: erst das Objekt, gibt es keins, wird es Fels."""
         self._apply(lambda target: self._erase_on(target, column, row))
 
+    def paint_rect(self, first: tuple[int, int], last: tuple[int, int]) -> None:
+        """Wendet das Werkzeug auf ein Rechteck an (ein Schritt)."""
+
+        def change(target: TileMap) -> bool:
+            cells = _rect_cells(first, last, target)
+            return any([self._paint_on(target, *cell) for cell in cells])
+
+        self._apply(change)
+
+    def erase_rect(self, first: tuple[int, int], last: tuple[int, int]) -> None:
+        """Macht ein Rechteck samt Objekten zu Fels (ein Schritt)."""
+
+        def change(target: TileMap) -> bool:
+            cells = _rect_cells(first, last, target)
+            return any([target.set_terrain(*cell, Terrain.ROCK) for cell in cells])
+
+        self._apply(change)
+
+    def fill(self, column: int, row: int) -> None:
+        """Füllt die zusammenhängende Fläche; ein Objekt kommt nur auf das eine Feld."""
+
+        def change(target: TileMap) -> bool:
+            if isinstance(self._tool, Prop):
+                return self._paint_on(target, column, row)
+            cells = target.same_area(column, row)
+            return any([self._paint_on(target, *cell) for cell in cells])
+
+        self._apply(change)
+
+    def clear_area(self, column: int, row: int) -> None:
+        """Macht die zusammenhängende Fläche samt Objekten zu Fels."""
+
+        def change(target: TileMap) -> bool:
+            cells = target.same_area(column, row)
+            return any([target.set_terrain(*cell, Terrain.ROCK) for cell in cells])
+
+        self._apply(change)
+
+    def resize(self, columns: int, rows: int, anchor: Anchor) -> None:
+        """Ändert die Größe; das Gebaute bleibt. Lässt sich rückgängig machen.
+
+        Raises:
+            TileMapError: Ungültige Größe. Dann bleibt alles, wie es war.
+        """
+        if (columns, rows) == (self._map.columns, self._map.rows):
+            return
+        resized = self._map.resized(columns, rows, anchor)
+        self._remember(self._map)
+        self._map = resized
+        self._stroke_saved = False
+        self._notify()
+
     def undo(self) -> bool:
         """Nimmt den letzten Strich zurück.
 
@@ -116,11 +168,26 @@ class MapBuilder:
         if not change(self._map):
             return
         if not (self._stroke_open and self._stroke_saved):
-            self._undo.append(before)
-            del self._undo[:-MAX_UNDO]
+            self._remember(before)
             self._stroke_saved = True
         self._notify()
+
+    def _remember(self, before: TileMap) -> None:
+        self._undo.append(before)
+        del self._undo[:-MAX_UNDO]
 
     def _notify(self) -> None:
         for listener in self._listeners:
             listener(self._map)
+
+
+def _rect_cells(
+    first: tuple[int, int], last: tuple[int, int], target: TileMap
+) -> list[tuple[int, int]]:
+    """Felder zwischen zwei Ecken (beide eingeschlossen), soweit sie auf der Karte liegen."""
+    (x0, y0), (x1, y1) = first, last
+    return [
+        (column, row)
+        for row in range(max(0, min(y0, y1)), min(target.rows - 1, max(y0, y1)) + 1)
+        for column in range(max(0, min(x0, x1)), min(target.columns - 1, max(x0, x1)) + 1)
+    ]

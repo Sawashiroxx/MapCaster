@@ -10,6 +10,7 @@ from mapcaster.domain.tile_map import (
     FILE_FORMAT,
     MAX_SIZE,
     MIN_SIZE,
+    Anchor,
     Prop,
     Terrain,
     TileMap,
@@ -213,3 +214,50 @@ def test_props_must_be_a_list() -> None:
 
     with pytest.raises(TileMapError, match="Liste"):
         TileMap.from_dict(data)
+
+
+def _marked_map() -> TileMap:
+    tile_map = TileMap(6, 5)
+    tile_map.set_terrain(2, 1, Terrain.WOOD)
+    tile_map.set_prop(2, 1, Prop.CHEST)
+    return tile_map
+
+
+@pytest.mark.parametrize(
+    ("anchor", "cell"),
+    [(Anchor.RIGHT_BOTTOM, (2, 1)), (Anchor.LEFT_TOP, (6, 3)), (Anchor.AROUND, (4, 2))],
+)
+def test_growing_keeps_everything(anchor: Anchor, cell: tuple[int, int]) -> None:
+    bigger = _marked_map().resized(10, 7, anchor)
+
+    assert (bigger.columns, bigger.rows) == (10, 7)
+    assert bigger.terrain(*cell) is Terrain.WOOD
+    assert bigger.props() == {cell: Prop.CHEST}
+    open_cells = [(c, r) for c in range(10) for r in range(7) if bigger.is_open(c, r)]
+    assert open_cells == [cell]
+
+
+def test_shrinking_drops_what_is_outside() -> None:
+    assert _marked_map().resized(4, 4, Anchor.RIGHT_BOTTOM).props() == {(2, 1): Prop.CHEST}
+    assert _marked_map().resized(4, 4, Anchor.LEFT_TOP).props() == {(0, 0): Prop.CHEST}
+    tile_map = TileMap(8, 8)
+    tile_map.set_terrain(7, 7, Terrain.WOOD)
+    tile_map.set_prop(7, 7, Prop.CHEST)
+    smaller = tile_map.resized(5, 5)
+    assert smaller.props() == {}
+    with pytest.raises(TileMapError):
+        tile_map.resized(3, 8)
+
+
+def test_same_area_stops_at_other_ground_and_doors() -> None:
+    tile_map = TileMap(8, 5)
+    for column in range(1, 7):
+        tile_map.set_terrain(column, 2, Terrain.STONE)
+    tile_map.set_prop(4, 2, Prop.DOOR)
+    tile_map.set_terrain(1, 1, Terrain.WOOD)
+
+    assert sorted(tile_map.same_area(1, 2)) == [(1, 2), (2, 2), (3, 2)]
+    assert sorted(tile_map.same_area(6, 2)) == [(5, 2), (6, 2)]
+    assert len(tile_map.same_area(4, 2)) == 6  # auf der Tür: beide Seiten
+    assert tile_map.same_area(1, 1) == [(1, 1)]
+    assert tile_map.same_area(-1, 0) == []
