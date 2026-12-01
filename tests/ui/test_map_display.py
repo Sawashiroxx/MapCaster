@@ -22,6 +22,7 @@ from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.keystone import Keystone
 from mapcaster.domain.token import Token
 from mapcaster.domain.wall import Wall
 from mapcaster.ui.beamer_window import BACKGROUND_COLOR, BeamerWindow
@@ -239,10 +240,13 @@ def _players_see_anything(view: MapView) -> bool:
 @pytest.mark.parametrize("map_size", [(1000, 800), (1237, 911), (3001, 2003), (2000, 133)])
 @pytest.mark.parametrize("window", [(320, 180), (321, 183), (167, 259)])
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+@pytest.mark.parametrize("warped", [False, True])
 def test_closed_fog_hides_everything_up_to_the_map_border(
-    qtbot: QtBot, map_size: tuple[int, int], window: tuple[int, int], rotation: int
+    qtbot: QtBot, map_size: tuple[int, int], window: tuple[int, int], rotation: int, warped: bool
 ) -> None:
     view = MapView()
+    if warped:
+        view.set_keystone(Keystone(((0.07, 0.03), (0.91, 0.0), (1.0, 0.97), (0.02, 1.0))))
     view.set_rotation(rotation)
     qtbot.addWidget(view)
     view.setStyleSheet("background: black")

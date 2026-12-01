@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.16.0.
+> Stand: Version 0.17.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -132,7 +132,16 @@ Wände und geschlossene Türen werfen Schatten. Licht deckt keinen Nebel auf: Wa
 
 **Bild drehen:** Sitzt die Gruppe auf der anderen Seite, dreht **Beamer → Bild drehen** das Bild um 90, 180 oder 270 Grad. Praktisch beim Fernseher im Tisch.
 
-**Jedes Gerät für sich:** MapCaster merkt sich Kalibrierung, Drehung und Helligkeit für Beamer und Fernseher getrennt. Jedes Gerät kalibrierst du einmal. Änderst du Auflösung oder Windows-Skalierung, zählt es als neues Gerät.
+**Schräg stehender Beamer:** Ist das Bild auf dem Tisch ein Trapez, rücke es gerade:
+
+1. **Beamer → Ecken anpassen …** Auf dem Tisch erscheint ein Gitter.
+2. Im Dialog eine Ecke wählen und mit den **Pfeiltasten** schieben, mit `Umschalt` schneller. Die Ecken gehen nur nach innen.
+3. Wiederholen, bis das Gitter auf dem Tisch rechteckig ist, dann OK. **Zurücksetzen** hebt die Entzerrung auf.
+4. Den Tisch [neu kalibrieren](#1-tisch-kalibrieren-einmal-je-gerät): Die alte Messung gilt nicht mehr.
+
+Beim Fernseher brauchst du das nicht.
+
+**Jedes Gerät für sich:** MapCaster merkt sich Kalibrierung, Drehung, Helligkeit und Ecken für Beamer und Fernseher getrennt. Jedes Gerät kalibrierst du einmal. Änderst du Auflösung oder Windows-Skalierung, zählt es als neues Gerät.
 
 ## Fog of War (Nebel)
 
@@ -248,7 +257,7 @@ Mit Enter bestätigen. Danach wirken die Tasten `1` bis `4` wieder für den Nebe
 3. Am Laptop zeigt ein **Rahmen**, was gerade auf dem Tisch zu sehen ist.
 4. Mit **gedrückter rechter Maustaste** ziehst du den Ausschnitt dorthin, wo die Gruppe ist.
 
-Zum Prüfen: eine Miniatur auf ein Feld stellen. Passt sie nicht, nachmessen und neu kalibrieren. Steht der Beamer schräg, stimmt der Maßstab nicht überall; eine Entzerrung ist geplant.
+Zum Prüfen: eine Miniatur auf ein Feld stellen. Passt sie nicht, nachmessen und neu kalibrieren. Steht der Beamer schräg, zuerst die [Ecken anpassen](#drehen-und-geräte).
 
 ## Szenen speichern und weitermachen
 
@@ -318,6 +327,7 @@ Läuft MapCaster noch, bricht der Befehl mit Exit-Code 3 ab.
 | Miniatur passt nicht aufs Feld | Feldgröße der Karte prüfen, dann neu kalibrieren |
 | Pinsel malt nicht | Ist ein Wand- oder Kampf-Werkzeug gewählt? Nochmal darauf klicken |
 | Bild steht auf dem Kopf | **Beamer → Bild drehen** |
+| Bild ist ein Trapez | **Beamer → Ecken anpassen …**, danach neu kalibrieren |
 | "MapCaster läuft schon, antwortet aber nicht" | Altes MapCaster im Task-Manager beenden |
 
 **Kaputte Dateien:** Sind `settings.json` oder `vorlagen.json` unlesbar, startet MapCaster trotzdem und hebt die alte Datei als `.kaputt` im selben Ordner auf (Windows: `%LOCALAPPDATA%\MapCaster`). Unerwartete Fehler stehen in `Logs\mapcaster.log` im selben Ordner.
@@ -333,4 +343,4 @@ Flackerndes Licht und Animationen sind geplant. Ob dein Rechner das flüssig sch
 
 ## Geplant
 
-Entzerrung über die vier Ecken für schräg stehende Beamer, flackerndes Licht und Animationen. Ganz am Ende: eine Kamera, die erkennt, auf welchem Feld eine Miniatur steht.
+Flackerndes Licht und Animationen. Ganz am Ende: eine Kamera, die erkennt, auf welchem Feld eine Miniatur steht.

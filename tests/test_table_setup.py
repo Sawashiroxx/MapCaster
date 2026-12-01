@@ -1,9 +1,12 @@
 """Tests für Überblick, Schwarzbild, Drehung, Helligkeit und Geräteprofile."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QPointF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
@@ -14,11 +17,14 @@ from mapcaster.application.table_view import TableView
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.domain.battle_map import BattleMap, Rect
 from mapcaster.domain.display import BeamerPlacement, Display
+from mapcaster.domain.keystone import Corner, Keystone
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.table_setup import TableController
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.keystone_dialog import COARSE_STEP, FINE_STEP, KeystoneDialog
 from mapcaster.ui.map_view import MapView
+from mapcaster.ui.warp import warp_transform
 
 TV = BeamerPlacement(
     Display("D2", 0, 0, 1920, 1080, is_primary=False, device="TV"), fullscreen=True
@@ -194,3 +200,122 @@ def test_rotation_turns_clockwise(
 
     assert view.visible_map_area() == Rect(0, 0, *size)
     assert view.grab().toImage().pixelColor(*red_corner) == QColor("red")
+
+
+SLANTED = Keystone(((0.1, 0.1), (0.9, 0.0), (1.0, 1.0), (0.0, 1.0)))
+
+
+def test_adjusting_corners_previews_saves_and_asks_to_calibrate(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    infos: list[str] = []
+    monkeypatch.setattr(desk.dm, "show_info", infos.append)
+    desk.load_map()
+    desk.controller.use_display(BEAMER)
+    desk.table.set_pixels_per_inch(50)
+    desk.controller.save_calibration(50)
+
+    def adjust(before: Keystone, on_change: Callable[[Keystone], None]) -> Keystone:
+        assert before == Keystone()
+        assert desk.beamer._pages.currentWidget() is desk.beamer.keystone_pattern
+        on_change(SLANTED)
+        assert desk.beamer.keystone_pattern._keystone == SLANTED
+        return SLANTED
+
+    monkeypatch.setattr(desk.dm, "ask_keystone", adjust)
+    desk.dm.keystone_requested.emit()
+
+    profile = desk.service.profile(BEAMER.display.profile_key)
+    assert profile.keystone == SLANTED
+    assert profile.pixels_per_inch is None  # alte Messung gilt nicht mehr
+    assert desk.table.state.pixels_per_inch is None
+    assert "kalibrieren" in infos[0]
+    assert desk.beamer._pages.currentWidget() is desk.beamer.map_view
+    # Die schräge Ecke ist jetzt schwarz, die Mitte zeigt die Karte.
+    image = desk.beamer.grab().toImage()
+    assert image.pixelColor(20, 20) == QColor("black")
+    assert image.pixelColor(500, 250) == QColor("white")
+
+    desk.controller.use_display(TV)  # anderes Gerät: nicht entzerrt
+    assert desk.beamer.map_view._keystone == Keystone()
+
+
+def test_cancelled_adjusting_restores_everything(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    desk.load_map()
+    desk.controller.use_display(BEAMER)
+    desk.controller.save_calibration(50)
+
+    def cancel(_before: Keystone, on_change: Callable[[Keystone], None]) -> None:
+        on_change(SLANTED)
+
+    monkeypatch.setattr(desk.dm, "ask_keystone", cancel)
+    desk.dm.keystone_requested.emit()
+
+    assert desk.beamer.map_view._keystone == Keystone()
+    assert desk.service.profile(BEAMER.display.profile_key).pixels_per_inch == 50
+
+
+def test_adjusting_without_a_device_does_nothing(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(desk.dm, "ask_keystone", lambda *_a: pytest.fail("darf nicht fragen"))
+
+    desk.dm.keystone_requested.emit()
+
+
+def test_calibration_line_is_warped_like_the_map(desk: Desk) -> None:
+    desk.beamer.set_keystone(SLANTED)
+    desk.beamer.show_calibration()
+
+    image = desk.beamer.grab().toImage()
+
+    assert image.pixelColor(500, 250) == QColor("black")  # unverzerrt läge die Linie hier
+
+
+def test_dialog_moves_the_chosen_corner_with_the_arrow_keys(qtbot: QtBot) -> None:
+    dialog = KeystoneDialog(Keystone())
+    qtbot.addWidget(dialog)
+    seen: list[Keystone] = []
+    dialog.changed.connect(seen.append)
+
+    QTest.keyClick(dialog, Qt.Key.Key_Right)
+    QTest.keyClick(dialog, Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+    assert dialog.keystone.corners[Corner.TOP_LEFT] == pytest.approx((FINE_STEP, COARSE_STEP))
+    dialog.corner_buttons[Corner.BOTTOM_RIGHT].click()
+    QTest.keyClick(dialog, Qt.Key.Key_Right)  # schon am Rand: nichts passiert
+    assert len(seen) == 2
+    QTest.keyClick(dialog, Qt.Key.Key_Up)
+    assert dialog.keystone.corners[Corner.BOTTOM_RIGHT] == pytest.approx((1, 1 - FINE_STEP))
+
+    dialog.reset_button.click()
+    assert dialog.keystone == Keystone()
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+    assert dialog.result() == 0
+
+
+def test_ask_keystone_returns_the_result_or_none(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[Keystone] = []
+
+    def run(dialog: KeystoneDialog) -> int:
+        QTest.keyClick(dialog, Qt.Key.Key_Right)
+        return answers.pop(0)
+
+    answers = [1, 0]
+    monkeypatch.setattr(KeystoneDialog, "exec", run)
+
+    chosen = desk.dm.ask_keystone(Keystone(), seen.append)
+    assert chosen is not None
+    assert seen == [chosen]
+    assert desk.dm.ask_keystone(Keystone(), seen.append) is None
+
+
+def test_warp_puts_the_corners_where_they_belong() -> None:
+    transform = warp_transform(QSize(1000, 500), SLANTED)
+
+    assert transform.map(QPointF(0, 0)) == QPointF(100, 50)
+    point = transform.map(QPointF(1000, 0))
+    assert (point.x(), point.y()) == pytest.approx((900, 0))

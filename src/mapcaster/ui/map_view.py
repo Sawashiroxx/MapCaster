@@ -40,10 +40,12 @@ from PySide6.QtWidgets import QWidget
 from mapcaster.domain.area import Area, AreaShape
 from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.keystone import Keystone
 from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.units import Units
 from mapcaster.domain.view_transform import ViewTransform
 from mapcaster.domain.wall import Wall
+from mapcaster.ui.warp import paint_warped
 
 BEAMER_FOG_OPACITY = 1.0
 DM_FOG_OPACITY = 0.6
@@ -268,6 +270,7 @@ class MapView(QWidget):
         self._overview = False
         self._rotation = 0
         self._brightness = 100
+        self._keystone = Keystone()
         self._tokens: tuple[Token, ...] = ()
         self._token_grid = GridSpec(100.0)
         self._area_grid = GridSpec(100.0)
@@ -414,6 +417,11 @@ class MapView(QWidget):
     def set_brightness(self, percent: int) -> None:
         """Dunkelt das Bild ab (100 = volle Helligkeit)."""
         self._brightness = percent
+        self.update()
+
+    def set_keystone(self, keystone: Keystone) -> None:
+        """Entzerrt das fertige Bild. Nur für den Tisch."""
+        self._keystone = keystone
         self.update()
 
     def section_area(self) -> Rect | None:
@@ -813,9 +821,13 @@ class MapView(QWidget):
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Name von Qt
         """Zeichnet Karte, Raster, Nebel und (im DM-Fenster) Ausschnitt und Vorschau."""
         transform = self.view_transform()
-        if transform is None or self._pixmap is None:
-            return
-        painter = QPainter(self)
+        if transform is not None and self._pixmap is not None:
+            pixmap = self._pixmap
+            paint_warped(
+                self, self._keystone, lambda painter: self._paint(painter, transform, pixmap)
+            )
+
+    def _paint(self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap) -> None:
         # Glatte Skalierung: Karte wird nicht pixelig, Nebelkanten werden weich.
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, on=True)
         rotation = self._rotation_transform()
@@ -830,7 +842,7 @@ class MapView(QWidget):
             * rotation
         )
         map_width, map_height = self._map_size
-        painter.drawPixmap(QPointF(0, 0), self._pixmap)
+        painter.drawPixmap(QPointF(0, 0), pixmap)
         if self._grid is not None:
             self._paint_grid(painter, self._grid)
         if not self._interactive:
@@ -862,7 +874,6 @@ class MapView(QWidget):
             self._paint_preview(painter, transform)
         painter.resetTransform()
         self._paint_dimming(painter)
-        painter.end()
 
     def _paint_darkness(self, painter: QPainter, opacity: float) -> None:
         if self._darkness is not None:

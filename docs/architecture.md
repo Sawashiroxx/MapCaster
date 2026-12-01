@@ -79,10 +79,11 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 
 ### Tisch: Überblick, Schwarzbild, Geräte (ADR 0012)
 
-1. `TableController` (`table_setup.py`) reagiert auf `ScreenController.placed`, holt das `DisplayProfile` des Geräts und setzt Kalibrierung, Drehung und Helligkeit.
+1. `TableController` (`table_setup.py`) reagiert auf `ScreenController.placed`, holt das `DisplayProfile` des Geräts und setzt Kalibrierung, Drehung, Helligkeit und Entzerrung.
 2. Überblick (`MapView.set_overview`): ganze Karte trotz Maßstab. Der Nebel bleibt, `section_area()` liefert den Rahmen für den Ausschnitt. Eine neue Karte schaltet ihn aus.
 3. Drehung: `MapView` rechnet in einer ungedrehten Zeichenfläche (`_area`, bei 90 und 270 Grad mit getauschten Seiten) und dreht erst beim Zeichnen.
-4. Schwarzbild ist eine eigene Seite im Beamer-Fenster; die Messlinie der Kalibrierung geht vor.
+4. Entzerrung (`Keystone`, Domäne): vier Ecken als Anteile des Bildschirms, immer ein gewölbtes Viereck. `paint_warped` (UI) zeichnet erst das fertige Bild und verzerrt dann dieses. So gelten Nebel und Kartenrand unverändert, nichts Verdecktes kann durchscheinen. Ohne Entzerrung wird wie bisher direkt gezeichnet. Neue Ecken machen die Kalibrierung ungültig.
+5. Schwarzbild ist eine eigene Seite im Beamer-Fenster; die Messlinie der Kalibrierung geht vor.
 
 ### Maßeinheiten
 

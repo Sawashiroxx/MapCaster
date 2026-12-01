@@ -22,6 +22,6 @@ Ein Rasterfeld soll auf dem Tisch genau 1 Zoll (2,54 cm) groß sein. Wie groß e
 
 ## Folgen
 
-- Steht der Beamer schräg, ist der Maßstab nicht überall gleich. Das löst erst die geplante 4-Ecken-Entzerrung; bis dahin gilt die Messung entlang der Linie in der Bildmitte.
+- Steht der Beamer schräg, ist der Maßstab nicht überall gleich. Das löst die 4-Ecken-Entzerrung (seit 0.17.0).
 - Wird die Windows-Anzeigeskalierung geändert, stimmt die Kalibrierung nicht mehr und muss wiederholt werden.
 - Es gibt vorerst nur eine Kalibrierung. Profile pro Tisch kommen mit der 4-Ecken-Kalibrierung.
