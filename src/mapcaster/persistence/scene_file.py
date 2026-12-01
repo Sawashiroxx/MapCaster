@@ -8,9 +8,9 @@ sich so samt Karte verschieben) und absolut als Rückfall.
 """
 
 import base64
-import binascii
 import json
 import logging
+import math
 import os
 import zlib
 from pathlib import Path
@@ -62,10 +62,10 @@ def load_scene(path: Path) -> Scene:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         scene = _from_dict(data, path.parent)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         msg = f"'{path.name}' lässt sich nicht lesen: {error}"
         raise SceneFileError(msg) from error
-    except (KeyError, TypeError, ValueError, binascii.Error, zlib.error) as error:
+    except (KeyError, TypeError, ValueError, OverflowError, zlib.error) as error:
         msg = f"'{path.name}' ist keine gültige MapCaster-Szene ({error})."
         raise SceneFileError(msg) from error
     logger.info("Szene geladen: %s", path)
@@ -146,7 +146,11 @@ def _number(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float):
         msg = f"Zahl erwartet, bekommen: {value!r}"
         raise TypeError(msg)
-    return float(value)
+    number = float(value)
+    if not math.isfinite(number):
+        msg = f"Endliche Zahl erwartet, bekommen: {value!r}"
+        raise ValueError(msg)
+    return number
 
 
 def _integer(value: object) -> int:
@@ -181,7 +185,7 @@ def _tokens(data: object) -> tuple[Token, ...]:
     if len(data) > MAX_TOKENS_IN_FILE:
         msg = f"Mehr als {MAX_TOKENS_IN_FILE} Figuren."
         raise ValueError(msg)
-    return tuple(
+    tokens = tuple(
         Token(
             token_id=_integer(item["id"]),
             name=_text(item["name"]),
@@ -196,6 +200,10 @@ def _tokens(data: object) -> tuple[Token, ...]:
         )
         for item in data
     )
+    if len({token.token_id for token in tokens}) != len(tokens):
+        msg = "Eine Figuren-Nummer kommt doppelt vor."
+        raise ValueError(msg)
+    return tokens
 
 
 MAX_WALLS_IN_FILE = 20_000

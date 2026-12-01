@@ -201,7 +201,7 @@ class TileMap:
     def _read_prop(self, entry: Any) -> None:
         try:
             column, row, prop = int(entry["spalte"]), int(entry["zeile"]), Prop(entry["art"])
-        except (TypeError, KeyError, ValueError) as error:
+        except (TypeError, KeyError, ValueError, OverflowError) as error:
             msg = f"Ungültiges Objekt in der Datei: {entry!r}"
             raise TileMapError(msg) from error
         if not self.contains(column, row) or not self.is_open(column, row):

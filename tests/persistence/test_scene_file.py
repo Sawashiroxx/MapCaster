@@ -240,3 +240,31 @@ def test_secret_doors_survive_and_other_walls_keep_the_old_format(
     saved = json.loads(path.read_text(encoding="utf-8"))["walls"]
     # Ohne Geheimtür bleibt es bei sieben Werten (lesbar für ältere Versionen).
     assert [len(values) for values in saved] == [7, 8]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d["grid"].update(cell_px=10**400),
+        lambda d: d["view"].update(center=[float("nan"), 0]),
+        lambda d: d["view"].update(center=[0, float("inf")]),
+        lambda d: d.update(tokens=[d["tokens"][0], d["tokens"][0]]),
+    ],
+)
+def test_impossible_numbers_and_double_ids_are_rejected(
+    tmp_path: Path, map_file: Path, change: Any
+) -> None:
+    path, data = _saved(tmp_path, map_file)
+    change(data)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(SceneFileError):
+        load_scene(path)
+
+
+def test_endlessly_nested_file_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "tief.mcscene"
+    path.write_text("[" * 100_000, encoding="utf-8")
+
+    with pytest.raises(SceneFileError):
+        load_scene(path)

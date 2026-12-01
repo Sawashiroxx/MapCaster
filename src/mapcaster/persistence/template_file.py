@@ -36,10 +36,10 @@ class JsonTemplateRepository:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             return _from_dict(data)
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
             msg = f"'{self.path.name}' lässt sich nicht lesen: {error}"
             raise TemplateError(msg) from error
-        except (KeyError, TypeError, ValueError) as error:
+        except (KeyError, TypeError, ValueError, OverflowError) as error:
             msg = f"'{self.path.name}' enthält ungültige Vorlagen ({error})."
             raise TemplateError(msg) from error
 

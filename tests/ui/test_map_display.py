@@ -20,8 +20,13 @@ from pytestqt.qtbot import QtBot
 from mapcaster.application.map_session import MapLoadError
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.domain.battle_map import Rect
+from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.token import Token
+from mapcaster.domain.wall import Wall
 from mapcaster.ui.beamer_window import BACKGROUND_COLOR, BeamerWindow
 from mapcaster.ui.dm_window import MAP_FILE_FILTER, DmWindow
+from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 
@@ -220,3 +225,44 @@ def test_show_error_opens_warning(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch)
     window.show_error("Datei kaputt")
 
     assert shown == ["Datei kaputt"]
+
+
+def _players_see_anything(view: MapView) -> bool:
+    image = view.grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+    return any(
+        QColor(image.pixel(x, y)).lightness() > 0
+        for y in range(image.height())
+        for x in range(image.width())
+    )
+
+
+@pytest.mark.parametrize("map_size", [(1000, 800), (1237, 911), (3001, 2003), (2000, 133)])
+@pytest.mark.parametrize("window", [(320, 180), (321, 183), (167, 259)])
+def test_closed_fog_hides_everything_up_to_the_map_border(
+    qtbot: QtBot, map_size: tuple[int, int], window: tuple[int, int]
+) -> None:
+    view = MapView()
+    qtbot.addWidget(view)
+    view.setStyleSheet("background: black")
+    view.resize(*window)
+    pixmap = QPixmap(*map_size)
+    pixmap.fill(QColor("white"))
+    view.set_pixmap(pixmap)
+    fog = FogLayer(*map_size)
+    view.set_fog(fog_to_image(fog), fog.cell_size)
+    width, height = map_size
+    # Figuren und offene Türen am Rand ragen über die Karte hinaus.
+    view.set_tokens(
+        (
+            Token(1, "A", 0, height / 2, size=4.0),
+            Token(2, "B", width, height / 2, size=4.0),
+            Token(3, "C", width / 2, 0, size=4.0),
+            Token(4, "D", width / 2, height, size=4.0),
+        ),
+        GridSpec(100),
+    )
+    view.set_walls((Wall(0, 10, 0, 110, door=True, open=True),))
+
+    assert not _players_see_anything(view)
+    view.set_fixed_scale(0.31, (0.0, height / 2))
+    assert not _players_see_anything(view)

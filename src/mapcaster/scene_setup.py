@@ -208,13 +208,15 @@ class SceneController:
         except SceneFileError:
             logger.exception("Gesicherte Sitzung ist nicht lesbar, wird ignoriert.")
             return
-        if self._window.ask_yes_no(
+        wanted = self._window.ask_yes_no(
             "Letzte Sitzung",
             f"Mit der letzten Sitzung weitermachen?\n\nKarte: {scene.map_path.name}",
-        ):
-            self.open_file(self._autosave_file)
-        else:
-            self._keep_declined(scene)
+        )
+        if wanted and self.open_file(self._autosave_file):
+            return
+        # Abgelehnt oder nicht zu öffnen (z. B. Karte fehlt): aufheben, bevor die
+        # nächste Karte die Sicherung überschreibt.
+        self._keep_declined(scene)
 
 
 def connect_scenes(dm_window: DmWindow, session: MapSession, tools: Workspace) -> SceneController:

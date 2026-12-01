@@ -18,7 +18,7 @@ sie als Transformation, deshalb wird alles in Kartenpixeln gezeichnet.
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -80,6 +80,12 @@ WALL_SECRET = "secret"
 WALL_ERASE_TOLERANCE = 10.0
 # Kürzer gezogene Rechtecke (Fensterpixel) sind nur ein Klick.
 MIN_RECT_DRAG = 3.0
+# So viele Pixel am Kartenrand zeigt der Beamer nicht: Dort deckt der weich
+# skalierte Nebel nicht ganz.
+PLAYER_MARGIN = 1
+# Beim weichen Skalieren rundet Qt volle Deckkraft stellenweise auf 254 von 255.
+# Auf dem Beamer wird der Nebel deshalb zweimal gemalt, dann ist Verdecktes schwarz.
+PLAYER_FOG_PASSES = 2
 # Zoom im DM-Fenster, 1 = ganze Karte. Eine Raste am Mausrad sind 120 Einheiten.
 MAX_ZOOM = 16.0
 ZOOM_STEP = 1.25
@@ -214,6 +220,7 @@ class MapView(QWidget):
         self._drag_offset = (0.0, 0.0)
         self._token_press: QPointF | None = None
         self._token_moved = False
+        self._brushing = False
         self._walls: tuple[Wall, ...] = ()
         self._wall_tool: str | None = None
         self._wall_start: QPointF | None = None
@@ -385,7 +392,7 @@ class MapView(QWidget):
     def _is_dragging(self) -> bool:
         """Ob gerade etwas gezogen wird; dann darf sich die Ansicht nicht ändern."""
         started = (self._drag_start, self._wall_start, self._dragged_token, self._view_pan_last)
-        return any(value is not None for value in started)
+        return self._brushing or any(value is not None for value in started)
 
     def _zoom_at(self, point: QPointF, factor: float) -> None:
         """Zoomt so, dass der Kartenpunkt unter ``point`` möglichst dort bleibt."""
@@ -441,6 +448,8 @@ class MapView(QWidget):
             super().mousePressEvent(event)
             return
         position = event.position()
+        # Die gerade gedrückte Taste zählt noch nicht zu den vorher gehaltenen.
+        self._forget_lost_drags(event.buttons() & ~event.button())
         if self._starts_view_pan(event):
             self._view_pan_last = position
             return
@@ -461,6 +470,7 @@ class MapView(QWidget):
             self._grab_token(hit, position, mapped)
             return
         if self._brush_mode:
+            self._brushing = True
             self.brush_started.emit()
             self._emit_brush(position)
         else:
@@ -474,6 +484,7 @@ class MapView(QWidget):
             super().mouseMoveEvent(event)
             return
         position = event.position()
+        self._forget_lost_drags(event.buttons())
         if self._view_pan_last is not None:
             self._pan_view(position)
             return
@@ -496,6 +507,8 @@ class MapView(QWidget):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Name von Qt
         """Beendet das Verschieben bzw. schließt ein aufgezogenes Rechteck ab."""
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._brushing = False
         if self._view_pan_last is not None:
             if event.button() in (Qt.MouseButton.MiddleButton, Qt.MouseButton.RightButton):
                 self._view_pan_last = None
@@ -529,6 +542,20 @@ class MapView(QWidget):
         if not is_click and start is not None and end is not None:
             self.rect_finished.emit(start[0], start[1], end[0], end[1])
         self.update()
+
+    def _forget_lost_drags(self, held: Qt.MouseButton) -> None:
+        """Beendet, was ohne gehaltene Taste noch als "wird gezogen" gilt.
+
+        Das Loslassen kommt nicht an, wenn z. B. ein Dialog dazwischenkommt.
+        Ohne das hier klebte die Figur an der Maus oder der Pinsel bliebe tot.
+        """
+        if not held & (Qt.MouseButton.MiddleButton | Qt.MouseButton.RightButton):
+            self._view_pan_last = None
+        if not held & Qt.MouseButton.LeftButton:
+            self._dragged_token = None
+            self._drag_start = None
+            self._wall_start = None
+            self._brushing = False
 
     def _starts_view_pan(self, event: QMouseEvent) -> bool:
         """Mittlere Maustaste oder Strg + rechts (Touchpad) verschiebt die gezoomte Ansicht."""
@@ -622,6 +649,8 @@ class MapView(QWidget):
         painter = QPainter(self)
         # Glatte Skalierung: Karte wird nicht pixelig, Nebelkanten werden weich.
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, on=True)
+        if not self._interactive:
+            painter.setClipRect(self._player_clip(transform))
         painter.setTransform(
             QTransform(
                 transform.scale, 0, 0, transform.scale, transform.offset_x, transform.offset_y
@@ -640,7 +669,8 @@ class MapView(QWidget):
             # Die letzte Zellreihe/-spalte kann über die Karte hinausragen
             # (aufgerundet). Deshalb genau den Teil nehmen, der die Karte abdeckt.
             source = QRectF(0, 0, map_width / self._fog_cell_size, map_height / self._fog_cell_size)
-            painter.drawImage(QRectF(0, 0, map_width, map_height), self._fog, source)
+            for _ in range(1 if self._interactive else PLAYER_FOG_PASSES):
+                painter.drawImage(QRectF(0, 0, map_width, map_height), self._fog, source)
             painter.setOpacity(1.0)
         if self._interactive:
             self._paint_walls(painter)
@@ -651,6 +681,19 @@ class MapView(QWidget):
             self._paint_viewport(painter, transform)
             self._paint_preview(painter, transform)
         painter.end()
+
+    def _player_clip(self, transform: ViewTransform) -> QRect:
+        """Nur ganze Pixel innerhalb der Karte, damit Spieler nichts Verdecktes sehen.
+
+        Figuren und Türen am Kartenrand ragen über den Nebel hinaus. Und wo die
+        Karte mitten in einem Pixel endet, deckt der Nebel diesen nicht ganz ab.
+        """
+        area = transform.map_rect_to_view(Rect(0, 0, *self._map_size))
+        left, top = math.ceil(area.x) + PLAYER_MARGIN, math.ceil(area.y) + PLAYER_MARGIN
+        right = math.floor(area.x + area.width) - PLAYER_MARGIN
+        bottom = math.floor(area.y + area.height) - PLAYER_MARGIN
+        inside = QRect(left, top, max(0, right - left), max(0, bottom - top))
+        return inside.intersected(self.rect())
 
     def _paint_grid(self, painter: QPainter, grid: GridSpec) -> None:
         map_width, map_height = self._map_size

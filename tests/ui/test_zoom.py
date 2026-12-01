@@ -1,13 +1,15 @@
 """Tests für den Zoom im DM-Fenster."""
 
 import pytest
-from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QPixmap, QWheelEvent
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QMouseEvent, QPixmap, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.token import Token
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.map_view import MAX_ZOOM, MapView
 
@@ -140,3 +142,40 @@ def test_new_map_and_menu_reset_the_zoom(qtbot: QtBot) -> None:
     view.zoom_in()
     window.show_map(QPixmap(500, 500))
     assert view.zoom == 1
+
+
+def _send(
+    view: MapView, kind: QEvent.Type, x: float, button: Qt.MouseButton, held: Qt.MouseButton
+) -> None:
+    position = QPointF(x, 200)
+    QApplication.sendEvent(
+        view, QMouseEvent(kind, position, view.mapToGlobal(position), button, held, NO_MODIFIER)
+    )
+
+
+def test_lost_mouse_release_does_not_leave_anything_stuck(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_tokens((Token(7, "Ork", 500, 500),), GridSpec(100))
+    moved: list[float] = []
+    painted: list[float] = []
+    view.token_dragged.connect(lambda _i, x, _y: moved.append(x))
+    view.brush_point.connect(lambda x, _y: painted.append(x))
+    none, left = Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton
+    middle = Qt.MouseButton.MiddleButton
+
+    # Figur angefasst, Loslassen kommt nie an.
+    _send(view, QEvent.Type.MouseButtonPress, 200, left, left)
+    _send(view, QEvent.Type.MouseMove, 300, none, none)
+    assert moved == []
+
+    # Ansicht geschoben, Loslassen kommt nie an: Der Pinsel geht trotzdem wieder.
+    _send(view, QEvent.Type.MouseButtonPress, 200, middle, middle)
+    _send(view, QEvent.Type.MouseButtonPress, 50, left, left)
+    assert len(painted) == 1
+
+    # Mitten im Pinselstrich wird nicht gezoomt.
+    view.zoom_in()
+    assert view.zoom == 1
+    _send(view, QEvent.Type.MouseButtonRelease, 50, left, none)
+    view.zoom_in()
+    assert view.zoom > 1

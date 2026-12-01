@@ -32,7 +32,7 @@ from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.wall import Wall
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
-from mapcaster.logging_setup import configure_logging
+from mapcaster.logging_setup import configure_logging, log_unhandled_exceptions
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
 from mapcaster.persistence.template_file import JsonTemplateRepository
@@ -404,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
     # Zuerst mit Standardstufe loggen, damit auch Fehler beim Laden der
     # Einstellungen schon in der Logdatei landen.
     configure_logging(AppSettings().log_level, paths.log_file)
+    log_unhandled_exceptions()
 
     repository = JsonSettingsRepository(paths.settings_file)
     settings = load_settings(repository)

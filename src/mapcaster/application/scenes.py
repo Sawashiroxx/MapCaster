@@ -65,8 +65,8 @@ class SceneKeeper:
 
         Returns:
             ``True``, wenn auch der Nebel wiederhergestellt wurde. ``False``,
-            wenn sich die Größe der Karte geändert hat: Dann passt der alte
-            Nebel nicht und die Karte ist komplett verdeckt.
+            wenn der alte Nebel nicht zur Karte passt (z. B. andere Größe):
+            Dann ist die Karte komplett verdeckt.
 
         Raises:
             SceneError: Die Karte der Szene lässt sich nicht laden (die bisher
@@ -96,6 +96,10 @@ class SceneKeeper:
                 *scene.map_size,
             )
             return False
-        self._fog.restore(scene.fog)
+        try:
+            self._fog.restore(scene.fog)
+        except ValueError as error:
+            logger.warning("Nebel der Szene passt nicht, bleibt zu: %s", error)
+            return False
         logger.info("Szene wiederhergestellt: %s", scene.map_path)
         return True

@@ -91,7 +91,12 @@ class BuilderCanvas(QWidget):
         if cell != self._hover:
             self._hover = cell
             self.update()
-        if self._button is not Qt.MouseButton.NoButton:
+        if self._button != Qt.MouseButton.NoButton and not event.buttons() & self._button:
+            # Das Loslassen kam nicht an (z. B. Dialog dazwischen).
+            self._button = Qt.MouseButton.NoButton
+            self._last_cell = None
+            self.stroke_finished.emit()
+        if self._button != Qt.MouseButton.NoButton:
             self._stroke_to(cell)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Name von Qt

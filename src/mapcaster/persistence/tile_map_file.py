@@ -40,7 +40,13 @@ def load_tile_map(path: Path) -> TileMap:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         tile_map = TileMap.from_dict(data)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, TileMapError) as error:
+    except (
+        OSError,
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        RecursionError,
+        TileMapError,
+    ) as error:
         msg = f"'{path.name}' lässt sich nicht als Baukasten öffnen: {error}"
         raise TileMapFileError(msg) from error
     logger.info("Baukasten geladen: %s (%dx%d)", path, tile_map.columns, tile_map.rows)
