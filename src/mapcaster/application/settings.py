@@ -16,6 +16,9 @@ from mapcaster.domain.units import Units
 # Erlaubte Log-Stufen, wie sie das Standardmodul ``logging`` kennt.
 LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 
+# So viele Szenen stehen im Menü.
+MAX_RECENT_SCENES = 8
+
 
 @dataclass(frozen=True, slots=True)
 class AppSettings:
@@ -33,6 +36,7 @@ class AppSettings:
         display_profiles: Kalibrierung, Drehung und Helligkeit je Gerät.
         auto_reveal: Nebel um Figuren mit Sichtweite lichten.
         show_combat: Kampf-Werkzeuge einblenden.
+        recent_scenes: Zuletzt benutzte Szenen (Pfade), die neueste zuerst.
         units: Maßeinheiten, siehe :class:`mapcaster.domain.units.Units`.
     """
 
@@ -45,6 +49,7 @@ class AppSettings:
     auto_reveal: bool = False
     show_combat: bool = False
     units: str = Units.METRIC.value
+    recent_scenes: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -73,6 +78,8 @@ class AppSettings:
                 raise TypeError(msg)
 
         _check_units(self.units)
+        # Aus JSON kommt eine Liste.
+        object.__setattr__(self, "recent_scenes", _texts(self.recent_scenes))
         profiles = self.display_profiles
         if not isinstance(profiles, Mapping) or not all(
             isinstance(key, str) and isinstance(profile, DisplayProfile)
@@ -109,3 +116,10 @@ def _check_units(value: object) -> None:
     if value not in {units.value for units in Units}:
         msg = f"Unbekannte Maßeinheiten '{value}'."
         raise ValueError(msg)
+
+
+def _texts(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list | tuple) or not all(isinstance(item, str) for item in value):
+        msg = "recent_scenes muss eine Liste von Texten sein."
+        raise TypeError(msg)
+    return tuple(value)[:MAX_RECENT_SCENES]

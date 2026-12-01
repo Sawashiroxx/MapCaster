@@ -5,6 +5,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Rückgängig auch für Figuren: setzen, ziehen, ändern, verstecken, Zustände, Notizen, entfernen (30 Schritte).
+- *Datei → Zuletzt benutzte Szenen*: die letzten acht.
+
+### Geändert
+
+- Strg+Z nimmt immer die letzte Aktion zurück, egal ob Nebel, Figur, Wand, Tür oder Fläche. Vorher hing es vom gewählten Werkzeug ab.
+
 ## [0.17.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -295,7 +306,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.18.0
 [0.17.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.17.0
 [0.16.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.16.0
 [0.15.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.15.0

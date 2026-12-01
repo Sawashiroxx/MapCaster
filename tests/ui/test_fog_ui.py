@@ -291,9 +291,7 @@ def test_whole_flow_from_map_to_beamer(qtbot: QtBot, qapp: QApplication, tmp_pat
     assert _pixel(beamer_window, cx, cy) == BLACK
 
 
-def test_ctrl_z_undoes_fog_or_walls_depending_on_tool(
-    qtbot: QtBot, qapp: QApplication, tmp_path: Path
-) -> None:
+def test_ctrl_z_undoes_the_last_action(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
     map_file = tmp_path / "gruft.png"
     image = QImage(300, 300, QImage.Format.Format_RGB32)
     image.fill(MAP_COLOR)

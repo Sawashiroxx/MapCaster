@@ -40,7 +40,6 @@ class CombatController(QObject):
         tools.table.add_listener(lambda _state: self._refresh(board.areas))
         panel = dm_window.combat_panel
         panel.tool_changed.connect(self._choose_tool)
-        panel.remove_last_requested.connect(board.remove_last)
         panel.clear_requested.connect(board.clear)
         view = dm_window.map_view
         view.area_dragged.connect(lambda *ends: board.preview(ends, tools.table.state.grid))

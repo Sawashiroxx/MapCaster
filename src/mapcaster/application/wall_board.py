@@ -36,6 +36,7 @@ class WallBoard:
         """Startet ohne Karte und ohne Wände."""
         self._walls: list[Wall] = []
         self._history: list[tuple[Wall, ...]] = []
+        self._step_listeners: list[Callable[[], None]] = []
         self._has_map = False
         self._listeners: list[WallListener] = []
 
@@ -48,6 +49,10 @@ class WallBoard:
     def can_undo(self) -> bool:
         """Ob es etwas zum Zurücknehmen gibt."""
         return bool(self._history)
+
+    def add_step_listener(self, listener: Callable[[], None]) -> None:
+        """Meldet künftig jeden neuen Rückgängig-Schritt."""
+        self._step_listeners.append(listener)
 
     def add_listener(self, listener: WallListener) -> None:
         """Meldet künftig jede Änderung an ``listener``."""
@@ -263,6 +268,8 @@ class WallBoard:
         """Merkt sich den Stand vor einer Änderung (höchstens :data:`MAX_UNDO`)."""
         self._history.append(self.walls)
         del self._history[:-MAX_UNDO]
+        for listener in self._step_listeners:
+            listener()
 
     def _notify(self) -> None:
         walls = self.walls

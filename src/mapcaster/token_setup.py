@@ -77,11 +77,15 @@ class TokenController:
         except TokenError as error:
             self._dm.show_error(str(error))
             return
-        self.drop(token.token_id, token.x, token.y)
+        self._settle(token.token_id, token.x, token.y)
 
     def drop(self, token_id: int, x: float, y: float) -> None:
         """Lässt ein Objekt los; mit eingeblendetem Raster rastet es ein."""
         self._board.drop(token_id, x, y, self._snap_grid())
+
+    def _settle(self, token_id: int, x: float, y: float) -> None:
+        """Rastet nach dem Setzen oder Ändern ein; gehört zum selben Schritt."""
+        self._board.drop(token_id, x, y, self._snap_grid(), new_step=False)
 
     def save_template(self, template: TokenTemplate | None) -> None:
         """Speichert die eingestellten Werte als eigene Vorlage."""
@@ -147,7 +151,7 @@ class TokenController:
             return
         if values.size != selected.size:
             # Andere Größen rasten an anderen Stellen ein.
-            self.drop(selected.token_id, selected.x, selected.y)
+            self._settle(selected.token_id, selected.x, selected.y)
 
     def edit_conditions(self) -> None:
         """Zustände des ausgewählten Objekts ändern."""

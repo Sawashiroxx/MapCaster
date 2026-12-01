@@ -100,3 +100,9 @@ def test_display_profiles_must_map_devices_to_profiles(profiles: Any) -> None:
 def test_auto_reveal_must_be_bool() -> None:
     with pytest.raises(TypeError, match="auto_reveal"):
         AppSettings(auto_reveal="ja")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("scenes", ["a.mcscene", 5, [5]])
+def test_recent_scenes_must_be_a_list_of_texts(scenes: Any) -> None:
+    with pytest.raises(TypeError, match="recent_scenes"):
+        AppSettings(recent_scenes=scenes)

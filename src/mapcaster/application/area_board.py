@@ -24,6 +24,7 @@ class AreaBoard:
         self.shape = AreaShape.MEASURE
         self._areas: list[Area] = []
         self._preview: Area | None = None
+        self._step_listeners: list[Callable[[], None]] = []
         self._listeners: list[AreaListener] = []
 
     @property
@@ -35,6 +36,10 @@ class AreaBoard:
     def placed(self) -> tuple[Area, ...]:
         """Nur die liegenden Flächen."""
         return tuple(self._areas)
+
+    def add_step_listener(self, listener: Callable[[], None]) -> None:
+        """Meldet künftig jeden neuen Rückgängig-Schritt."""
+        self._step_listeners.append(listener)
 
     def add_listener(self, listener: AreaListener) -> None:
         """Meldet künftig jede Änderung an ``listener``."""
@@ -69,11 +74,13 @@ class AreaBoard:
         if keep:
             self._areas.append(area)
             del self._areas[:-MAX_AREAS]
+            for listener in self._step_listeners:
+                listener()
         self._notify()
         return area if keep else None
 
-    def remove_last(self) -> bool:
-        """Nimmt die letzte Fläche weg.
+    def undo(self) -> bool:
+        """Nimmt die letzte Fläche weg (auch als Rückgängig).
 
         Returns:
             ``True``, wenn es eine gab.

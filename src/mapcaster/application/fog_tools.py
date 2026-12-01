@@ -58,6 +58,7 @@ class FogEditor:
         self._brush_radius = DEFAULT_BRUSH_RADIUS
         self._listeners: list[FogListener] = []
         self._history: list[bytes] = []
+        self._step_listeners: list[Callable[[], None]] = []
         # Beim Pinsel wird erst beim ersten echten Pinselpunkt eines Strichs gesichert.
         self._stroke_saved = True
         # Letzter Pinselpunkt des laufenden Strichs: Lücken dazwischen werden gefüllt.
@@ -120,6 +121,12 @@ class FogEditor:
         """Sichert einen Stand vor einer Änderung (höchstens :data:`MAX_UNDO`)."""
         self._history.append(zlib.compress(cells, 1))
         del self._history[:-MAX_UNDO]
+        for listener in self._step_listeners:
+            listener()
+
+    def add_step_listener(self, listener: Callable[[], None]) -> None:
+        """Meldet künftig jeden neuen Rückgängig-Schritt."""
+        self._step_listeners.append(listener)
 
     def add_listener(self, listener: FogListener) -> None:
         """Registriert eine Funktion, die nach jeder Änderung den Nebel bekommt."""

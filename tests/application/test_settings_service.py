@@ -5,7 +5,7 @@ import logging
 import pytest
 
 from mapcaster.application.display_profile import DisplayProfile
-from mapcaster.application.settings import AppSettings
+from mapcaster.application.settings import MAX_RECENT_SCENES, AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import UnknownThemeError, get_theme
 
@@ -144,3 +144,17 @@ def test_show_combat_is_saved() -> None:
     service.set_show_combat(True)
 
     assert store.saved[-1].show_combat
+
+
+def test_recent_scenes_newest_first_without_doubles() -> None:
+    service = SettingsService(AppSettings(), FakeStore())
+    for n in range(MAX_RECENT_SCENES + 2):
+        service.add_recent_scene(f"{n}.mcscene")
+    service.add_recent_scene("5.mcscene")
+
+    recent = service.current.recent_scenes
+    assert recent[:2] == ("5.mcscene", "9.mcscene")
+    assert len(recent) == len(set(recent)) == MAX_RECENT_SCENES
+    service.forget_recent_scene("5.mcscene")
+    service.forget_recent_scene("unbekannt")
+    assert "5.mcscene" not in service.current.recent_scenes

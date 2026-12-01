@@ -294,3 +294,33 @@ def test_broken_autosave_is_ignored_at_start(
 
     assert messages.questions == []
     assert table.session.current_map is None
+
+
+def test_recent_scenes_in_the_menu(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+    menu = table.dm.recent_menu
+    assert not menu.isEnabled()
+    _play(table, map_file)
+    first, second = tmp_path / "Höhle & Co.mcscene", tmp_path / "Turm.mcscene"
+    table.dm.scene_save_chosen.emit(str(first))
+    table.dm.scene_save_chosen.emit(str(second))
+    assert [a.text() for a in menu.actions()] == ["Turm", "Höhle && Co"]
+
+    menu.actions()[1].trigger()
+    assert [a.text() for a in menu.actions()] == ["Höhle && Co", "Turm"]
+    assert messages.errors == []
+
+    second.unlink()
+    menu.actions()[1].trigger()
+    assert [a.text() for a in menu.actions()] == ["Höhle && Co"]
+    assert len(messages.errors) == 1
+    # Auch nach einem Neustart noch da.
+    saved = JsonSettingsRepository(tmp_path / "s.json").load()
+    assert saved.recent_scenes == (str(first),)

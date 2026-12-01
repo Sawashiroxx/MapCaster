@@ -1,11 +1,18 @@
 """Tests für das Setzen und Bewegen von Figuren."""
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from mapcaster.application.token_board import MAX_TOKENS, TokenBoard, TokenError, TokenState
+from mapcaster.application.token_board import (
+    MAX_TOKENS,
+    MAX_UNDO,
+    TokenBoard,
+    TokenError,
+    TokenState,
+)
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.token import Condition, Token, TokenKind
@@ -258,3 +265,81 @@ def test_set_conditions() -> None:
     board.set_conditions(token.token_id, (Condition.PRONE, Condition.DEAD))  # nichts Neues
     board.set_conditions(99, ())  # unbekannt
     assert len(seen) == count
+
+
+def test_every_change_is_one_undo_step() -> None:
+    board, _ = _board()
+    token = _add(board)
+    before = [board.tokens]
+    changes: tuple[Callable[[], object], ...] = (
+        lambda: board.set_hidden(token.token_id, True),
+        lambda: board.edit(token.token_id, name="Boss", size=2.0, color="#2e6fd8"),
+        lambda: board.set_conditions(token.token_id, [Condition.PRONE]),
+        lambda: board.set_notes(token.token_id, "Schlüssel"),
+        lambda: board.remove(token.token_id),
+    )
+    for change in changes:
+        change()
+        before.append(board.tokens)
+
+    for expected in reversed(before[:-1]):
+        assert board.undo()
+        assert board.tokens == expected
+    assert board.undo()  # das Setzen selbst
+    assert board.tokens == ()
+    assert not board.undo()
+
+
+def test_a_whole_drag_is_one_step_and_snapping_after_placing_is_none() -> None:
+    board, _ = _board()
+    token = _add(board)
+    board.drop(token.token_id, 120, 120, GridSpec(100), new_step=False)
+    placed = board.tokens
+    board.select(token.token_id)
+    for x in (200, 300, 400):
+        board.move(token.token_id, x, 120)
+    board.drop(token.token_id, 410, 120, GridSpec(100))
+    first_drag = board.tokens
+    board.select(token.token_id)
+    board.move(token.token_id, 700, 120)
+    board.drop(token.token_id, 700, 120, None)
+
+    assert board.undo()
+    assert board.tokens == first_drag
+    assert board.undo()
+    assert board.tokens == placed
+    assert board.undo()
+    assert board.tokens == ()
+
+
+def test_dropping_where_it_was_is_no_step() -> None:
+    board, _ = _board()
+    token = _add(board)
+    assert board.undo()
+    token = _add(board)
+    board.drop(token.token_id, token.x, token.y, None)
+
+    assert board.undo()
+    assert board.tokens == ()
+
+
+def test_undo_history_is_limited_and_ends_at_map_and_scene() -> None:
+    board, _ = _board()
+    for _n in range(MAX_UNDO + 5):
+        _add(board)
+    for _n in range(MAX_UNDO):
+        assert board.undo()
+    assert not board.undo()
+    assert len(board.tokens) == 5
+
+    _add(board)
+    board.restore(board.tokens)
+    assert not board.undo()
+
+
+def test_ids_are_not_reused_after_undo() -> None:
+    board, _ = _board()
+    first = _add(board)
+    board.undo()
+
+    assert _add(board).token_id > first.token_id
