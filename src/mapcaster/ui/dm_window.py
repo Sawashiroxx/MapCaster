@@ -429,6 +429,15 @@ class DmWindow(QMainWindow):
         """
         self._close_guards.append(guard)
 
+    def bring_to_front(self) -> None:
+        """Holt das Fenster nach vorn, auch wenn es minimiert ist."""
+        self.setWindowState(
+            (self.windowState() & ~Qt.WindowState.WindowMinimized) | Qt.WindowState.WindowActive
+        )
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
     def may_close(self) -> bool:
         """Fragt alle Wächter, ob MapCaster sich beenden darf."""
         return all(guard() for guard in self._close_guards)

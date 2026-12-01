@@ -15,6 +15,7 @@ SETTINGS_FILE_NAME = "settings.json"
 LOG_FILE_NAME = "mapcaster.log"
 AUTOSAVE_FILE_NAME = "zuletzt.mcscene"
 TEMPLATES_FILE_NAME = "vorlagen.json"
+LOCK_FILE_NAME = "mapcaster.lock"
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +44,11 @@ class AppPaths:
     def templates_file(self) -> Path:
         """Eigene Vorlagen für Monster, Fallen und Rätsel."""
         return self.config_dir / TEMPLATES_FILE_NAME
+
+    @property
+    def lock_file(self) -> Path:
+        """Sperrdatei: MapCaster läuft nur einmal."""
+        return self.config_dir / LOCK_FILE_NAME
 
     @property
     def log_file(self) -> Path:

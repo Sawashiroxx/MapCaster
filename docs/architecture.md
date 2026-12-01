@@ -48,7 +48,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 ### Start
 
 1. `AppPaths.for_current_user()` ermittelt Einstellungs- und Log-Ordner (über `platformdirs`).
-2. Logging wird eingerichtet (Konsole + rotierende Datei).
+2. Logging wird eingerichtet (Konsole + rotierende Datei). `SingleInstance` (UI) sorgt dafür, dass MapCaster nur einmal läuft: Die erste Instanz hält die Sperrdatei `mapcaster.lock`, eine zweite holt über einen lokalen Kanal das vorhandene Fenster nach vorn und beendet sich.
 3. `JsonSettingsRepository` lädt `settings.json`. Fehlt die Datei: Standardwerte. Ist sie kaputt: Fehler ins Log, dann Standardwerte.
 4. Qt meldet die Bildschirme. `ui/qt_displays.py` übersetzt sie in Domänen-`Display`-Objekte.
 5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht.
@@ -76,7 +76,7 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 1. Nach dem Start (abschaltbar) oder über *Hilfe → Nach Updates suchen* startet `UpdateController.check()` einen Hintergrund-Thread.
 2. `find_update()` (Anwendung) holt über `GitHubReleaseFeed` (Infrastruktur) das neueste Release und vergleicht mit `Version` (Domäne).
 3. Ist es neuer, fragt das DM-Fenster nach. Bei Ja: `download_verified()` prüft Größe und SHA-256, `prepare_update()` entpackt mit Schutz gegen unsichere Pfade, `launch_detached()` startet das PowerShell-Skript mit versteckter Konsole (`CREATE_NO_WINDOW`, aus einem Windows-Job gelöst) und wartet, bis es seine `update.log` angelegt hat. Erst dann beendet sich MapCaster; läuft das Skript nicht an, bleibt MapCaster offen und meldet den Fehler.
-4. Das Skript wartet auf das Ende, tauscht die Dateien mit Rücksicherung und startet MapCaster neu.
+4. Das Skript wartet auf das Ende, tauscht die Dateien mit Rücksicherung und startet MapCaster neu. Nach einem Fehlschlag startet es die alte Fassung mit `--update-failed <Protokoll>`, sie zeigt dann eine Meldung.
 5. Ergebnisse aus Threads kommen per Qt-Signal (QueuedConnection) sicher im UI-Thread an.
 
 ### Karten-Baukasten
@@ -98,7 +98,7 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 ### Wände
 
 1. `Wall` (Domäne): Strecke in Kartenpixeln, optional Tür. `walls_from_tile_map()` leitet die Wände einer Baukasten-Karte ab: Kanten zwischen offenem Feld und Fels, gerade Stücke zu langen Strecken zusammengefasst (Beispielkarte: 34 Strecken statt einiger Hundert Kanten), dazu eine Tür quer durch jedes Türfeld.
-2. `WallBoard` (Anwendung): zeichnen (mit Raster an Linienkreuzungen eingerastet), nächste Wand löschen, letzte zurück, alle löschen; höchstens 20 000.
+2. `WallBoard` (Anwendung): zeichnen (mit Raster an Linienkreuzungen eingerastet), nächste Wand löschen, alle löschen, letzte Änderung zurücknehmen (höchstens 30 Schritte); höchstens 20 000 Wände.
 3. `MapView` zeichnet Wände nur im DM-Fenster. Ist ein Wand-Werkzeug aktiv, gehen Mausklicks nur an die Wände, nicht an Nebel oder Figuren. Die Lösch-Toleranz sind 10 Bildschirmpixel, umgerechnet in Kartenpixel.
 4. `builder_setup.py` übernimmt die Wände bei "Auf den Tisch" und beim Öffnen der Beispielkarte (aus `beispielkarte.mcmap`).
 

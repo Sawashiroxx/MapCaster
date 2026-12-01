@@ -130,7 +130,13 @@ try {
     # Neu starten, was jetzt da ist: die neue Fassung oder die zurückgeholte alte.
     if ($Restart) {
         if (Test-Path -LiteralPath $Restart) {
-            try { Start-Process -FilePath $Restart }
+            try {
+                if ($exitCode -eq 0) { Start-Process -FilePath $Restart }
+                else {
+                    # MapCaster meldet den Fehler nach dem Neustart.
+                    Start-Process -FilePath $Restart -ArgumentList '--update-failed', "`"$Log`""
+                }
+            }
             catch { Write-Output "Neustart fehlgeschlagen: $_" }
         } else {
             Write-Output "Neustart nicht möglich, $Restart fehlt."

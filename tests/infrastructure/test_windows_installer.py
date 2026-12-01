@@ -240,7 +240,7 @@ def _old_installation(tmp_path: Path) -> Path:
     (target / "_internal" / "alt.dll").write_text("alt")
     (target / "LICENSE.txt").write_text("alt")
     # Neustart-Ersatz: schreibt eine Markierung statt MapCaster zu starten.
-    (target / "neustart.cmd").write_text('@echo neu gestartet> "%~dp0neustart.txt"\r\n')
+    (target / "neustart.cmd").write_text('@echo neu gestartet %*> "%~dp0neustart.txt"\r\n')
     return target
 
 
@@ -300,6 +300,10 @@ def test_update_rolls_back_completely_and_restarts_old_version(tmp_path: Path) -
     assert not list(target.glob("*.alt"))
     assert "Update fehlgeschlagen" in text
     assert _wait_for_restart(target)
+    # Die alte Fassung erfährt beim Neustart, dass das Update gescheitert ist.
+    restarted = (target / "neustart.txt").read_text()
+    assert "--update-failed" in restarted
+    assert log.name in restarted
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Startverhalten nur unter Windows")

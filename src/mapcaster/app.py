@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from mapcaster import __version__
 from mapcaster.application.beamer_setup import plan_beamer_placement
@@ -45,6 +45,7 @@ from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.qt_displays import current_displays, find_screen
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
+from mapcaster.ui.single_instance import SingleInstance
 from mapcaster.ui.theming import apply_theme, init_style
 from mapcaster.ui.update_controller import UpdateController
 
@@ -98,6 +99,22 @@ class Workspace:
     walls: WallBoard = field(default_factory=WallBoard)
     autosave_file: Path | None = None
 
+
+# Exit-Codes von ``--install-update``.
+EXIT_UPDATE_ERROR = 1
+EXIT_NOT_INSTALLED = 2
+EXIT_ALREADY_RUNNING = 3
+
+ALREADY_RUNNING_TEXT = (
+    "MapCaster läuft schon, antwortet aber nicht.\n\n"
+    "Schließe das andere Fenster (notfalls im Task-Manager) und starte noch einmal."
+)
+UPDATE_FAILED_TEXT = (
+    "Das Update konnte nicht eingespielt werden. Die bisherige Version läuft weiter.\n\n"
+    "Meist hält ein anderes Programm Dateien fest, z. B. ein zweites MapCaster-Fenster, "
+    "der Virenscanner oder OneDrive. Versuche es später über Hilfe → Nach Updates suchen.\n\n"
+    "Protokoll: {log}"
+)
 
 # Kurz warten, damit die Fenster schon stehen, bevor im Hintergrund geprüft wird.
 AUTO_UPDATE_DELAY_MS = 1500
@@ -345,6 +362,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     # parse_known_args: Qt-eigene Schalter (z. B. -platform) bleiben erlaubt.
     parser = argparse.ArgumentParser(prog="MapCaster", add_help=False)
     parser.add_argument("--install-update", type=Path, metavar="ZIP")
+    parser.add_argument("--update-failed", type=Path, metavar="LOG")
     parser.add_argument("--leistungstest", action="store_true")
     args, _qt_args = parser.parse_known_args(argv)
     return args
@@ -355,18 +373,19 @@ def install_update_from_file(zip_path: Path) -> int:
 
     Returns:
         0 = Update-Skript läuft, MapCaster beendet sich; 1 = Update-Fehler;
-        2 = nicht als MapCaster.exe unter Windows gestartet.
+        2 = nicht als MapCaster.exe unter Windows gestartet. Läuft MapCaster noch,
+        beendet sich schon :func:`main` mit 3.
     """
     target = windows_installer.installation_dir()
     if target is None:
         logger.error("--install-update geht nur mit MapCaster.exe unter Windows.")
-        return 2
+        return EXIT_NOT_INSTALLED
     work_dir = Path(tempfile.mkdtemp(prefix=windows_installer.WORK_DIR_PREFIX))
     try:
         windows_installer.install_from_zip(zip_path, work_dir, target)
     except UpdateError:
         logger.exception("Update aus %s fehlgeschlagen.", zip_path)
-        return 1
+        return EXIT_UPDATE_ERROR
     logger.info("Update aus %s gestartet, Protokoll: %s", zip_path, work_dir)
     return 0
 
@@ -390,11 +409,12 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings(repository)
     configure_logging(settings.log_level, paths.log_file)
     logger.info("MapCaster %s startet. Einstellungen: %s", __version__, paths.settings_file)
+    instance = SingleInstance(paths.lock_file)
     if args.install_update is not None:
+        if not instance.acquire():
+            logger.error("MapCaster läuft noch, Update nicht möglich.")
+            return EXIT_ALREADY_RUNNING
         return install_update_from_file(args.install_update)
-
-    if windows_installer.installation_dir() is not None:
-        windows_installer.remove_old_work_dirs(Path(tempfile.gettempdir()))
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -405,8 +425,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.leistungstest:
         return run_with_dialogs(paths.log_dir)
 
+    if not instance.acquire():
+        logger.info("MapCaster läuft schon, dieser Start wird beendet.")
+        if not instance.notify_running():
+            QMessageBox.warning(None, APP_NAME, ALREADY_RUNNING_TEXT)
+        return 0
+    instance.listen()
+    if windows_installer.installation_dir() is not None:
+        windows_installer.remove_old_work_dirs(Path(tempfile.gettempdir()))
+    if args.update_failed is not None:
+        logger.error("Letztes Update fehlgeschlagen, Protokoll: %s", args.update_failed)
+        QMessageBox.warning(None, APP_NAME, UPDATE_FAILED_TEXT.format(log=args.update_failed))
+
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
-    _windows = start_ui(
+    dm_window, _beamer_window = start_ui(
         app,
         SettingsService(settings, repository),
         MapSession(QtImageSizeReader()),
@@ -417,6 +449,8 @@ def main(argv: list[str] | None = None) -> int:
             autosave_file=paths.autosave_file,
         ),
     )
+    instance.activated.connect(dm_window.bring_to_front)
     exit_code = app.exec()
+    instance.release()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)
     return exit_code
