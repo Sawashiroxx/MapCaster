@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.4.1. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.5.0. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 

@@ -352,6 +352,26 @@ def test_new_map_without_changes_does_not_ask(
     assert builder.tile_map.columns == 12
 
 
+def test_many_cells_are_rendered_once(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    window, _builder = _window(qtbot)
+    renders: list[int] = []
+    original = window._render
+
+    def counting_render(tile_map: TileMap) -> None:
+        renders.append(1)
+        original(tile_map)
+
+    monkeypatch.setattr(window, "_render", counting_render)
+
+    for column in range(5):
+        window.canvas.cell_painted.emit(column, 0)
+    assert window.render_pending
+    assert renders == []
+
+    qtbot.waitUntil(lambda: not window.render_pending, timeout=1000)
+    assert renders == [1]
+
+
 def test_spin_boxes_follow_loaded_map(qtbot: QtBot) -> None:
     window, builder = _window(qtbot)
 
@@ -544,6 +564,7 @@ def test_show_on_table_errors(
 
     assert len(errors) == 3
     assert errors[2] == "geht nicht"
+    assert QApplication.overrideCursor() is None
 
 
 def test_menu_opens_one_builder_window(qtbot: QtBot) -> None:
@@ -576,3 +597,58 @@ def test_saved_file_round_trip_with_persistence(tmp_path: Path) -> None:
     tile_map = TileMap(5, 5)
     save_tile_map(path, tile_map)
     assert path.read_text(encoding="utf-8").count("FFFFF") == 5
+
+
+def test_quitting_asks_builder_about_unsaved_changes(qtbot: QtBot) -> None:
+    dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
+    qtbot.addWidget(dm_window)
+    connect_builder(dm_window, MapSession(QtImageSizeReader()))
+    closed: list[bool] = []
+    dm_window.closed.connect(lambda: closed.append(True))
+    with qtbot.waitExposed(dm_window):
+        dm_window.show()
+    dm_window.builder_requested.emit()
+    builder_window = next(
+        w for w in QApplication.topLevelWidgets() if isinstance(w, BuilderWindow) and w.isVisible()
+    )
+    qtbot.addWidget(builder_window)
+    builder_window.canvas.cell_painted.emit(1, 1)
+    answers: list[bool] = []
+
+    def answer(*_args: object) -> bool:
+        return answers.pop(0)
+
+    builder_window.ask_yes_no = answer  # type: ignore[method-assign,assignment]
+
+    answers.append(False)  # "Nein, nicht verwerfen"
+    dm_window.close()
+    assert dm_window.isVisible()
+    assert closed == []
+
+    answers.append(True)
+    dm_window.close()
+    assert not dm_window.isVisible()
+    assert closed == [True]
+
+
+def test_quitting_without_builder_or_with_hidden_builder(qtbot: QtBot) -> None:
+    dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
+    qtbot.addWidget(dm_window)
+    connect_builder(dm_window, MapSession(QtImageSizeReader()))
+    with qtbot.waitExposed(dm_window):
+        dm_window.show()
+
+    dm_window.close()
+
+    assert not dm_window.isVisible()
+
+
+def test_busy_cursor_is_always_restored(qtbot: QtBot, tmp_path: Path) -> None:
+    window, _builder, session, errors = _setup(qtbot)
+
+    window.export_file_chosen.emit(str(tmp_path / "fehlt" / "x.png"))  # Fehler
+    window.export_file_chosen.emit(str(tmp_path / "ok.png"))
+
+    assert QApplication.overrideCursor() is None
+    assert len(errors) == 1
+    assert session.current_map is None
