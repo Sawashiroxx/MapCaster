@@ -28,6 +28,7 @@ from mapcaster import __version__
 from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
+from mapcaster.domain.display import Display
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
@@ -46,6 +47,10 @@ OPEN_MAP_SHORTCUT = "Ctrl+O"
 SAVE_SCENE_SHORTCUT = "Ctrl+S"
 OPEN_SCENE_SHORTCUT = "Ctrl+Shift+O"
 UNDO_SHORTCUT = "Ctrl+Z"
+SHOW_BEAMER_SHORTCUT = "F9"
+ZOOM_IN_SHORTCUTS = ("Ctrl++", "Ctrl+=")
+ZOOM_OUT_SHORTCUT = "Ctrl+-"
+ZOOM_RESET_SHORTCUT = "Ctrl+0"
 SCENE_FILE_FILTER = "MapCaster-Szenen (*.mcscene)"
 CALIBRATION_QUESTION = (
     "Auf dem Tisch ist jetzt eine weiße Linie zu sehen.\n"
@@ -81,6 +86,8 @@ class DmWindow(QMainWindow):
         scene_open_chosen: Diese Szenendatei öffnen.
         restore_last_requested: Die automatisch gesicherte letzte Sitzung laden.
         restore_previous_requested: Die beim Start abgelehnte Sitzung laden.
+        beamer_show_requested: Beamer-Fenster (wieder) zeigen.
+        beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
     """
 
     closed = Signal()
@@ -98,6 +105,8 @@ class DmWindow(QMainWindow):
     scene_open_chosen = Signal(str)
     restore_last_requested = Signal()
     restore_previous_requested = Signal()
+    beamer_show_requested = Signal()
+    beamer_display_chosen = Signal(str)
 
     def __init__(
         self,
@@ -169,6 +178,7 @@ class DmWindow(QMainWindow):
         self._create_file_menu()
         self._create_edit_menu()
         self._create_view_menu(themes)
+        self._create_beamer_menu()
         self._create_help_menu(check_for_updates=check_for_updates)
         self.set_current_theme(current_theme_id)
 
@@ -356,8 +366,67 @@ class DmWindow(QMainWindow):
             group.addAction(action)
             theme_menu.addAction(action)
             self._theme_actions[theme.theme_id] = action
+        view_menu.addSeparator()
+        zoom_in = QAction("&Vergrößern", self)
+        zoom_in.setShortcuts([QKeySequence(keys) for keys in ZOOM_IN_SHORTCUTS])
+        zoom_in.triggered.connect(self.map_view.zoom_in)
+        zoom_out = QAction("Ver&kleinern", self)
+        zoom_out.setShortcut(QKeySequence(ZOOM_OUT_SHORTCUT))
+        zoom_out.triggered.connect(self.map_view.zoom_out)
+        zoom_reset = QAction("&Ganze Karte", self)
+        zoom_reset.setShortcut(QKeySequence(ZOOM_RESET_SHORTCUT))
+        zoom_reset.triggered.connect(self.map_view.reset_zoom)
+        for action in (zoom_in, zoom_out, zoom_reset):
+            view_menu.addAction(action)
         # triggered kommt nur bei Klicks des Nutzers, nicht bei setChecked().
         group.triggered.connect(self._on_theme_action)
+
+    def _create_beamer_menu(self) -> None:
+        """Legt "Beamer" mit "Beamer-Fenster zeigen" und der Bildschirm-Auswahl an."""
+        show_action = QAction("Beamer-Fenster &zeigen", self)
+        show_action.setShortcut(QKeySequence(SHOW_BEAMER_SHORTCUT))
+        show_action.setToolTip("Holt das Beamer-Fenster zurück, z. B. nach Alt+F4")
+        show_action.triggered.connect(self.beamer_show_requested.emit)
+        menu = self.menuBar().addMenu("&Beamer")
+        menu.addAction(show_action)
+        self.display_menu = menu.addMenu("&Bildschirm")
+        self._display_group = QActionGroup(self)
+        self._display_group.setExclusive(True)
+        self._display_group.triggered.connect(
+            lambda action: self.beamer_display_chosen.emit(str(action.data()))
+        )
+
+    def show_displays(self, displays: Sequence[Display], chosen: str | None) -> None:
+        """Füllt *Beamer → Bildschirm* neu und hakt die Wahl ab.
+
+        Args:
+            displays: Alle angeschlossenen Bildschirme.
+            chosen: Gewählter Name oder ``None`` für "automatisch". Ein gerade
+                nicht angeschlossener Bildschirm bleibt als Eintrag sichtbar.
+        """
+        for action in self._display_group.actions():
+            self._display_group.removeAction(action)
+            action.deleteLater()
+        self.display_menu.clear()
+        entries = [("Automatisch", "")]
+        for display in displays:
+            # Ohne Namen lässt sich ein Bildschirm nicht wiederfinden.
+            if not display.name:
+                continue
+            text = f"{display.name} ({display.width} x {display.height})"
+            if display.is_primary:
+                text += ", Hauptbildschirm"
+            entries.append((text, display.name))
+        if chosen is not None and chosen not in {name for _text, name in entries}:
+            entries.append((f"{chosen} (nicht angeschlossen)", chosen))
+        for text, name in entries:
+            # "&" im Namen wäre sonst eine Tastenmarkierung.
+            action = QAction(text.replace("&", "&&"), self)
+            action.setCheckable(True)
+            action.setData(name)
+            action.setChecked(name == (chosen or ""))
+            self._display_group.addAction(action)
+            self.display_menu.addAction(action)
 
     def _create_help_menu(self, *, check_for_updates: bool) -> None:
         """Legt "Hilfe" mit Update-Suche und "Über MapCaster" an."""

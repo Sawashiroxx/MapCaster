@@ -15,7 +15,6 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from mapcaster import __version__
-from mapcaster.application.beamer_setup import plan_beamer_placement
 from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
@@ -38,12 +37,12 @@ from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
 from mapcaster.persistence.template_file import JsonTemplateRepository
 from mapcaster.scene_setup import connect_scenes
+from mapcaster.screen_setup import connect_screens
 from mapcaster.token_setup import connect_tokens
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
-from mapcaster.ui.qt_displays import current_displays, find_screen
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.single_instance import SingleInstance
 from mapcaster.ui.theming import apply_theme, init_style
@@ -166,7 +165,7 @@ def start_ui(
     dm_window.closed.connect(beamer_window.close)
     dm_window.closed.connect(app.quit)
 
-    _place_beamer(settings, beamer_window)
+    connect_screens(app, dm_window, beamer_window, service)
     _connect_updates(app, dm_window, service, feed)
     dm_window.show()
     return dm_window, beamer_window
@@ -332,17 +331,6 @@ def _connect_table(
     panel.set_calibration(table.state.pixels_per_inch)
     dm_window.map_view.pan_dragged.connect(on_pan)
     beamer_window.map_view.resized.connect(refresh_outline)
-
-
-def _place_beamer(settings: AppSettings, beamer_window: BeamerWindow) -> None:
-    """Beamer-Fenster auf den passenden Bildschirm bringen."""
-    placement = plan_beamer_placement(settings, current_displays())
-    screen = find_screen(placement.display)
-    if screen is None:
-        # Kann nur passieren, wenn der Bildschirm genau beim Start abgesteckt wird.
-        logger.error("Bildschirm '%s' ist verschwunden.", placement.display.name)
-    else:
-        beamer_window.show_on(screen, fullscreen=placement.fullscreen)
 
 
 def _connect_updates(

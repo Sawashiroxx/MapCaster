@@ -165,6 +165,14 @@ In die Felder tippen und mit Enter bestätigen. Danach wirken die Tasten `1` bis
 
 Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. Wenn nicht, nachmessen und neu kalibrieren.
 
+## Karte im DM-Fenster vergrößern
+
+- **Mausrad** über der Karte: vergrößern und verkleinern, genau dort, wo die Maus steht. Auch mit `Strg` und `+` oder `-`.
+- **Verschieben:** mit gedrückter **mittlerer** Maustaste ziehen. Am Touchpad: `Strg` halten und mit der rechten Taste ziehen.
+- **Ganze Karte:** `Strg` + `0` oder **Ansicht → Ganze Karte**.
+
+Das ändert nur deine Ansicht, nicht das Bild auf dem Tisch.
+
 ## Szenen speichern und weitermachen
 
 Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Figuren, Wände, Raster und Ausschnitt.
@@ -229,19 +237,11 @@ Den Pfad ersetzt du durch den Ort deiner ZIP. MapCaster spielt das Update ein un
 
 ## Wenn das Bild auf dem falschen Bildschirm landet
 
-MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. Hast du mehrere Monitore, kannst du den Beamer fest einstellen:
+MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. Hast du mehrere Monitore, wähle den Beamer unter **Beamer → Bildschirm**. Die Wahl wird gespeichert, **Automatisch** hebt sie wieder auf.
 
-1. MapCaster einmal starten und wieder beenden.
-2. Die Logdatei öffnen. Darin steht eine Zeile wie `Gefundene Bildschirme: 'eDP-1', 'HDMI-1'` mit den Namen aller Bildschirme. Wo die Logdatei liegt, steht im README unter "Einstellungen".
-3. Im selben Ordner wie die Einstellungen die Datei `settings.json` anlegen oder öffnen und eintragen:
+Beamer vergessen oder Kabel gewackelt? Steck ihn einfach an: Das Beamer-Fenster zieht von selbst um. Ist das Beamer-Fenster weg (z. B. nach Alt+F4), holt **Beamer → Beamer-Fenster zeigen** (Taste `F9`) es zurück.
 
-   ```json
-   {
-     "beamer_display_name": "HDMI-1"
-   }
-   ```
-
-4. MapCaster neu starten.
+Nach dem Wechsel auf einen anderen Beamer bitte neu kalibrieren, sonst stimmt der echte Maßstab nicht.
 
 Ist die Datei `settings.json` kaputt (z. B. Tippfehler beim Bearbeiten), startet MapCaster mit den Standardwerten und hebt die kaputte Datei als `settings.json.kaputt` im selben Ordner auf. Dort kannst du deine Einträge nachschauen und den Fehler korrigieren.
 

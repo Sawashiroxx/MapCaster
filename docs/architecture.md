@@ -39,6 +39,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `builder_setup.py` | Teil des Startpunkts: verbindet den Karten-Baukasten | alles | – |
 | `scene_setup.py` | Teil des Startpunkts: Szenen speichern/öffnen, Auto-Speichern, Fortsetzen | alles | – |
 | `token_setup.py` | Teil des Startpunkts: Figuren, Monster, Fallen, Rätsel und Vorlagen | alles | – |
+| `screen_setup.py` | Teil des Startpunkts: Beamer-Fenster platzieren, Bildschirm wählen, An- und Abstecken | alles | – |
 | `benchmark.py` | Leistungstest (`--leistungstest`): zeichnet Karte, Licht mit echter Sichtberechnung und Wasser, misst die Zeit pro Bild | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
@@ -132,7 +133,7 @@ Wände sind heute nur Daten; Sicht und Licht bauen darauf auf. Gezeichnet werden
 
 ### Auswahl des Beamer-Bildschirms (`domain/display.py`)
 
-1. Bildschirm aus `beamer_display_name` in den Einstellungen, falls vorhanden.
+1. Bildschirm aus `beamer_display_name` in den Einstellungen (Menü *Beamer → Bildschirm*), falls vorhanden.
 2. Sonst der erste Bildschirm, der nicht der Hauptbildschirm ist → Vollbild.
 3. Nur ein Bildschirm → Fenstermodus, damit das DM-Fenster nicht verdeckt wird.
 

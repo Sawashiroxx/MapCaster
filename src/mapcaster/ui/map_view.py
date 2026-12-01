@@ -5,7 +5,7 @@ Gezeichnet wird von unten nach oben: Kartenbild, Raster, Token, Nebel.
 * Beamer: Nebel deckt komplett (schwarz), Spieler sehen nur Aufgedecktes;
   Token im Nebel und versteckte Token sehen sie nicht.
   Mit Kalibrierung zeigt er im echten Maßstab einen Ausschnitt der Karte.
-* DM: immer die ganze Karte, Nebel halbdurchsichtig, Wände und Token über
+* DM: die ganze Karte oder vergrößert (Mausrad), Nebel halbdurchsichtig, Wände und Token über
   dem Nebel (versteckte Token gestrichelt). Mit der linken Maustaste wird
   mit einem Wand-Werkzeug eine Wand gezogen bzw. gelöscht, sonst ein Token
   gezogen oder Nebel bearbeitet; mit der rechten wird der Beamer-Ausschnitt
@@ -32,6 +32,7 @@ from PySide6.QtGui import (
     QPolygonF,
     QResizeEvent,
     QTransform,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import QWidget
 
@@ -76,6 +77,10 @@ WALL_LOCK = "lock"
 WALL_ERASE_TOLERANCE = 10.0
 # Kürzer gezogene Rechtecke (Fensterpixel) sind nur ein Klick.
 MIN_RECT_DRAG = 3.0
+# Zoom im DM-Fenster, 1 = ganze Karte. Eine Raste am Mausrad sind 120 Einheiten.
+MAX_ZOOM = 16.0
+ZOOM_STEP = 1.25
+WHEEL_NOTCH = 120.0
 
 
 def _cosmetic_pen(color: QColor, width: float, style: Qt.PenStyle = Qt.PenStyle.SolidLine) -> QPen:
@@ -210,6 +215,10 @@ class MapView(QWidget):
         self._mouse: QPointF | None = None
         self._drag_start: QPointF | None = None
         self._pan_last: QPointF | None = None
+        # Zoom und Kartenpunkt in der Fenstermitte (nur DM-Fenster).
+        self._zoom = 1.0
+        self._zoom_center = (0.0, 0.0)
+        self._view_pan_last: QPointF | None = None
         self.setMouseTracking(interactive)
 
     @property
@@ -230,6 +239,8 @@ class MapView(QWidget):
         """
         self._pixmap = pixmap
         self._map_size = (pixmap.width(), pixmap.height())
+        self._zoom = 1.0
+        self._view_pan_last = None
         self._fog = None
         self.update()
 
@@ -319,6 +330,8 @@ class MapView(QWidget):
         area = Rect(0, 0, self.width(), self.height())
         if self._fixed_scale is not None:
             return ViewTransform.centered(self._fixed_scale, *self._center, area)
+        if self._zoom > 1:
+            return ViewTransform.zoomed(*self._map_size, area, self._zoom, self._zoom_center)
         return ViewTransform.fit(*self._map_size, area)
 
     def map_rect(self) -> Rect | None:
@@ -340,6 +353,73 @@ class MapView(QWidget):
         super().resizeEvent(event)
         self.resized.emit()
 
+    # --- Zoom (nur DM) -------------------------------------------------------
+
+    @property
+    def zoom(self) -> float:
+        """Vergrößerung gegenüber der ganz sichtbaren Karte (1 = ganze Karte)."""
+        return self._zoom
+
+    def zoom_in(self) -> None:
+        """Eine Stufe größer, um die Fenstermitte."""
+        self._zoom_at(QPointF(self.width() / 2, self.height() / 2), ZOOM_STEP)
+
+    def zoom_out(self) -> None:
+        """Eine Stufe kleiner, um die Fenstermitte."""
+        self._zoom_at(QPointF(self.width() / 2, self.height() / 2), 1 / ZOOM_STEP)
+
+    def reset_zoom(self) -> None:
+        """Zeigt wieder die ganze Karte."""
+        if not self._is_dragging:
+            self._zoom = 1.0
+            self.update()
+
+    @property
+    def _is_dragging(self) -> bool:
+        """Ob gerade etwas gezogen wird; dann darf sich die Ansicht nicht ändern."""
+        started = (self._drag_start, self._wall_start, self._dragged_token, self._view_pan_last)
+        return any(value is not None for value in started)
+
+    def _zoom_at(self, point: QPointF, factor: float) -> None:
+        """Zoomt so, dass der Kartenpunkt unter ``point`` möglichst dort bleibt."""
+        transform = self.view_transform()
+        if transform is None or not self._interactive or self._is_dragging:
+            return
+        zoom = min(MAX_ZOOM, max(1.0, self._zoom * factor))
+        map_x, map_y = transform.to_map(point.x(), point.y())
+        scale = transform.scale * zoom / self._zoom
+        self._zoom = zoom
+        self._set_zoom_center(
+            map_x + (self.width() / 2 - point.x()) / scale,
+            map_y + (self.height() / 2 - point.y()) / scale,
+        )
+
+    def _set_zoom_center(self, x: float, y: float) -> None:
+        self._zoom_center = (x, y)
+        transform = self.view_transform()
+        if transform is not None:
+            # Den wirklich gezeigten Punkt merken: Am Rand wurde evtl. begrenzt.
+            self._zoom_center = transform.to_map(self.width() / 2, self.height() / 2)
+        self.update()
+
+    def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 - Name von Qt
+        """Mausrad: um die Maus herum vergrößern oder verkleinern."""
+        if not self._interactive or event.buttons() != Qt.MouseButton.NoButton:
+            super().wheelEvent(event)
+            return
+        self._zoom_at(event.position(), ZOOM_STEP ** (event.angleDelta().y() / WHEEL_NOTCH))
+        event.accept()
+
+    def _pan_view(self, point: QPointF) -> None:
+        transform, last = self.view_transform(), self._view_pan_last
+        self._view_pan_last = point
+        if transform is None or last is None:
+            return
+        self._set_zoom_center(
+            self._zoom_center[0] - (point.x() - last.x()) / transform.scale,
+            self._zoom_center[1] - (point.y() - last.y()) / transform.scale,
+        )
+
     # --- Maus (nur DM) -----------------------------------------------------
 
     def _to_map(self, point: QPointF) -> tuple[float, float] | None:
@@ -354,6 +434,9 @@ class MapView(QWidget):
             super().mousePressEvent(event)
             return
         position = event.position()
+        if self._starts_view_pan(event):
+            self._view_pan_last = position
+            return
         if event.button() == Qt.MouseButton.RightButton:
             self._pan_last = position
             return
@@ -384,6 +467,9 @@ class MapView(QWidget):
             super().mouseMoveEvent(event)
             return
         position = event.position()
+        if self._view_pan_last is not None:
+            self._pan_view(position)
+            return
         if self._pan_last is not None and event.buttons() & Qt.MouseButton.RightButton:
             self._emit_pan(position)
         if self._wall_start is not None:
@@ -403,6 +489,10 @@ class MapView(QWidget):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Name von Qt
         """Beendet das Verschieben bzw. schließt ein aufgezogenes Rechteck ab."""
+        if self._view_pan_last is not None:
+            if event.button() in (Qt.MouseButton.MiddleButton, Qt.MouseButton.RightButton):
+                self._view_pan_last = None
+            return
         if self._interactive and event.button() == Qt.MouseButton.RightButton:
             self._pan_last = None
             return
@@ -436,6 +526,18 @@ class MapView(QWidget):
         if not is_click and start is not None and end is not None:
             self.rect_finished.emit(start[0], start[1], end[0], end[1])
         self.update()
+
+    def _starts_view_pan(self, event: QMouseEvent) -> bool:
+        """Mittlere Maustaste oder Strg + rechts (Touchpad) verschiebt die gezoomte Ansicht."""
+        if self._view_pan_last is not None:
+            # Beim Verschieben der Ansicht nichts anderes anfangen.
+            return True
+        if self._is_dragging or event.buttons() & Qt.MouseButton.LeftButton:
+            return False
+        control = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+        return event.button() == Qt.MouseButton.MiddleButton or (
+            control and event.button() == Qt.MouseButton.RightButton
+        )
 
     def _grab_token(self, token_id: int, position: QPointF, mapped: tuple[float, float]) -> None:
         token = next(t for t in self._tokens if t.token_id == token_id)

@@ -261,7 +261,7 @@ wheels = [
 
 [[package]]
 name = "mapcaster"
-version = "0.9.2"
+version = "0.10.0"
 source = { editable = "." }
 dependencies = [
     { name = "platformdirs" },

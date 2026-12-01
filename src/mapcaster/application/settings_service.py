@@ -54,6 +54,18 @@ class SettingsService:
         self._settings = dataclasses.replace(self._settings, check_for_updates=enabled)
         self._save(f"Update-Suche beim Start: {'an' if enabled else 'aus'}")
 
+    def set_beamer_display_name(self, name: str | None) -> None:
+        """Speichert, auf welchen Bildschirm das Beamer-Fenster gehört.
+
+        Args:
+            name: Name des Bildschirms oder ``None`` für "automatisch".
+
+        Raises:
+            ValueError: Name leer. Dann ändert sich nichts.
+        """
+        self._settings = dataclasses.replace(self._settings, beamer_display_name=name)
+        self._save(f"Beamer-Bildschirm: {name or 'automatisch'}")
+
     def set_beamer_pixels_per_inch(self, value: float) -> None:
         """Speichert das Ergebnis der Beamer-Kalibrierung.
 
