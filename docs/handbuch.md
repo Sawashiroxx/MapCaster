@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.15.0.
+> Stand: Version 0.16.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -97,7 +97,7 @@ Das ändert nur deine Ansicht, nicht das Bild auf dem Tisch.
 3. **Rechte Maustaste** radiert: erst das Objekt, dann wird das Feld zu Fels.
 4. **Strg+Z** macht den letzten Strich rückgängig.
 
-Wände musst du nicht malen: Sie entstehen automatisch dort, wo Boden an Fels grenzt. Fackeln werfen im Kartenbild Licht auf den Boden. Eine Tür stellt sich quer zum Gang.
+Wände musst du nicht malen: Sie entstehen automatisch dort, wo Boden an Fels grenzt. Fackeln sind im Kartenbild gemalt; für echtes Licht bei Dunkelheit setzt du Lichtquellen (siehe [Dunkelheit und Licht](#dunkelheit-und-licht)). Eine Tür stellt sich quer zum Gang.
 
 | Knopf | Was passiert |
 |---|---|
@@ -115,7 +115,20 @@ Die Fläche **Tisch** steht ganz oben in der Seitenleiste:
 
 - **Überblick** (`U`): Der Tisch zeigt die ganze Karte, z. B. wenn die Gruppe wissen will, wo sie ist. Der Nebel bleibt, Unentdecktes also schwarz. Im echten Maßstab zeigt ein Rahmen, wo ihr gerade spielt. Nochmal drücken: zurück.
 - **Schwarz** (`B`): Der Tisch ist sofort dunkel. Nochmal drücken: zurück.
-- **Helligkeit**: dunkelt das Bild ab.
+- **Helligkeit**: dunkelt das ganze Bild ab, z. B. weil der Fernseher blendet.
+- **Dunkelheit**: macht es auf der Karte dunkel, siehe [Dunkelheit und Licht](#dunkelheit-und-licht).
+
+### Dunkelheit und Licht
+
+Anfangs ist es taghell. Mit dem Regler **Dunkelheit** wird es auf der Karte dunkel, bei 100 % stockfinster.
+
+1. **Dunkelheit** einstellen, z. B. 85 %.
+2. Lichtquellen setzen: Vorlage **Fackel**, **Laterne** oder **Kerze** (Art "Figur"). Die Spieler sehen nur den Lichtschein, nicht das Zeichen.
+3. Trägt ein Held die Fackel, gib ihm unter **Ändern …** (`F2`) eine Weite bei **Licht**. Das Licht wandert dann mit.
+
+Wände und geschlossene Türen werfen Schatten. Licht deckt keinen Nebel auf: Was im Nebel liegt, bleibt schwarz. Am Laptop ist die Dunkelheit schwächer, damit du die Karte noch erkennst. Sie wird mit der Szene gesichert; eine neue Karte ist wieder taghell.
+
+### Drehen und Geräte
 
 **Bild drehen:** Sitzt die Gruppe auf der anderen Seite, dreht **Beamer → Bild drehen** das Bild um 90, 180 oder 270 Grad. Praktisch beim Fernseher im Tisch.
 
@@ -160,12 +173,12 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 
 1. **Art** wählen. MapCaster übernimmt gleich die erste passende **Vorlage**.
 2. **Vorlage** wählen, z. B. "Oger 1" oder "Fallgrube". Alle Werte werden ausgefüllt. Mit **(frei)** füllst du alles selbst aus.
-3. Bei Bedarf anpassen. **Sicht** ist die Sichtweite in Feldern. **Notizen** sind nur für dich, die Spieler sehen sie nie.
+3. Bei Bedarf anpassen. **Sicht** und **Licht** sind Weiten in Feldern. **Notizen** sind nur für dich, die Spieler sehen sie nie.
 4. **Setzen** (oder Enter im Namensfeld). Das Objekt erscheint in der Mitte dessen, was der Tisch zeigt, oder auf dem nächsten freien Feld daneben. Der Name zählt weiter: nach "Goblin 1" steht "Goblin 2" bereit.
 5. **Verschieben:** am Laptop mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet es beim Loslassen ein.
 6. **Auswählen:** Objekt anklicken. Darunter stehen Zustände und Notizen, und du kannst:
    - **Vor Spielern verstecken** (`H`): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel sind von Anfang an versteckt.
-   - **Ändern …** (`F2`): Name, Größe, Farbe und Sicht.
+   - **Ändern …** (`F2`): Name, Größe, Farbe, Sicht und Licht.
    - **Zustände …** (`C`): liegend, vergiftet, betäubt, gepackt, verängstigt, konzentriert, bewusstlos, tot. Die Spieler sehen sie als Abzeichen, tote Figuren sind durchgestrichen.
    - **Notizen …**: Notizen ändern.
    - **Entfernen** (`Entf`): von der Karte nehmen. Das lässt sich nicht rückgängig machen.
@@ -311,7 +324,7 @@ Läuft MapCaster noch, bricht der Befehl mit Exit-Code 3 ab.
 
 ### Leistungstest
 
-Licht, Schatten und Animationen sind geplant. Ob dein Rechner das flüssig schafft, misst MapCaster selbst:
+Flackerndes Licht und Animationen sind geplant. Ob dein Rechner das flüssig schafft, misst MapCaster selbst:
 
 1. Beamer oder Fernseher anschließen, dann wird auch dessen Auflösung gemessen.
 2. Im MapCaster-Ordner in die Adresszeile des Explorers `cmd` tippen, Enter.
@@ -320,4 +333,4 @@ Licht, Schatten und Animationen sind geplant. Ob dein Rechner das flüssig schaf
 
 ## Geplant
 
-Licht und Schatten, Entzerrung über die vier Ecken für schräg stehende Beamer, Animationen. Ganz am Ende: eine Kamera, die erkennt, auf welchem Feld eine Miniatur steht.
+Entzerrung über die vier Ecken für schräg stehende Beamer, flackerndes Licht und Animationen. Ganz am Ende: eine Kamera, die erkennt, auf welchem Feld eine Miniatur steht.

@@ -107,3 +107,12 @@ def test_sight_is_saved_and_optional(tmp_path: Path) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
     assert repository.load()[0].sight == 0
+
+
+def test_light_is_saved(tmp_path: Path) -> None:
+    repository = JsonTemplateRepository(tmp_path / "vorlagen.json")
+    lamp = TokenTemplate("Lampe", TokenKind.FIGURE, light=6)
+
+    repository.save((lamp,))
+
+    assert repository.load() == (lamp,)

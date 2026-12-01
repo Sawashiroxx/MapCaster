@@ -12,6 +12,19 @@ from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.token import Token
 from mapcaster.domain.wall import Wall
 
+MAX_DARKNESS = 100
+
+
+def check_darkness(value: int) -> None:
+    """Prüft die Dunkelheit.
+
+    Raises:
+        ValueError: Nicht zwischen 0 und :data:`MAX_DARKNESS` Prozent.
+    """
+    if not 0 <= value <= MAX_DARKNESS:
+        msg = f"Dunkelheit muss zwischen 0 und {MAX_DARKNESS} Prozent liegen."
+        raise ValueError(msg)
+
 
 @dataclass(frozen=True, slots=True)
 class Scene:
@@ -27,6 +40,7 @@ class Scene:
         fog: Stand des Nebels.
         tokens: Figuren auf der Karte.
         walls: Wände und Türen.
+        darkness: Dunkelheit in Prozent; 0 = taghell.
     """
 
     map_path: Path
@@ -38,13 +52,15 @@ class Scene:
     fog: FogSnapshot
     tokens: tuple[Token, ...] = ()
     walls: tuple[Wall, ...] = ()
+    darkness: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Kartengröße.
 
         Raises:
-            ValueError: Breite oder Höhe nicht positiv.
+            ValueError: Breite oder Höhe nicht positiv oder Dunkelheit nicht 0 bis 100.
         """
         if min(self.map_size) <= 0:
             msg = f"Ungültige Kartengröße {self.map_size[0]}x{self.map_size[1]}."
             raise ValueError(msg)
+        check_darkness(self.darkness)

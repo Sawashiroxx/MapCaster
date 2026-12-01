@@ -102,3 +102,9 @@ def test_double_conditions_are_rejected_and_all_have_labels() -> None:
     with pytest.raises(ValueError, match="doppelt"):
         Token(1, "Held", 0, 0, conditions=(Condition.PRONE, Condition.PRONE))
     assert all(condition.label and condition.short for condition in Condition)
+
+
+@pytest.mark.parametrize("light", [-1, MAX_SIGHT + 1, True, 1.5])
+def test_invalid_light_is_rejected(light: Any) -> None:
+    with pytest.raises(ValueError, match="Leuchtweite"):
+        Token(1, "Fackel", 0, 0, light=light)

@@ -302,3 +302,27 @@ def test_conditions_survive_are_optional_and_checked(tmp_path: Path, map_file: P
         path.write_text(json.dumps(data), encoding="utf-8")
         with pytest.raises(SceneFileError):
             load_scene(path)
+
+
+def test_light_and_darkness_survive_and_are_optional(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    data["view"]["darkness"] = 80
+    data["tokens"][0]["light"] = 8
+    for token in data["tokens"][1:]:
+        token.pop("light")
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+    save_scene(path, scene)
+    assert load_scene(path) == scene
+    assert scene.darkness == 80
+    assert scene.tokens[0].light == 8
+
+    del data["view"]["darkness"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert load_scene(path).darkness == 0
+    for broken in (-1, 101, "dunkel", True):
+        data["view"]["darkness"] = broken
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(SceneFileError):
+            load_scene(path)

@@ -13,7 +13,14 @@ from PySide6.QtWidgets import (
 
 from mapcaster.domain.token import MAX_NAME_LENGTH, Token
 from mapcaster.domain.units import Units
-from mapcaster.ui.token_panel import TOKEN_COLOR_CHOICES, TOKEN_SIZE_CHOICES, SightBox, color_icon
+from mapcaster.ui.token_panel import (
+    LIGHT_TOOLTIP,
+    SIGHT_TOOLTIP,
+    TOKEN_COLOR_CHOICES,
+    TOKEN_SIZE_CHOICES,
+    ReachBox,
+    color_icon,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,12 +32,14 @@ class TokenValues:
         size: Größe in Rasterfeldern.
         color: Farbe ``#rrggbb``.
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
+        light: Leuchtweite in Feldern; 0 = trägt kein Licht.
     """
 
     name: str
     size: float
     color: str
     sight: int = 0
+    light: int = 0
 
 
 class TokenDialog(QDialog):
@@ -57,7 +66,8 @@ class TokenDialog(QDialog):
             self.color_box.addItem(color_icon(token.color), token.color, token.color)
         self.color_box.setCurrentIndex(self.color_box.findData(token.color))
 
-        self.sight_box = SightBox(token.sight, units)
+        self.sight_box = ReachBox(token.sight, units, SIGHT_TOOLTIP)
+        self.light_box = ReachBox(token.light, units, LIGHT_TOOLTIP)
 
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -70,6 +80,7 @@ class TokenDialog(QDialog):
         form.addRow("Größe", self.size_box)
         form.addRow("Farbe", self.color_box)
         form.addRow("Sicht", self.sight_box)
+        form.addRow("Licht", self.light_box)
         form.addRow(self.buttons)
 
     def values(self) -> TokenValues:
@@ -79,6 +90,7 @@ class TokenDialog(QDialog):
             float(self.size_box.currentData()),
             str(self.color_box.currentData()),
             self.sight_box.value(),
+            self.light_box.value(),
         )
 
     def _check_name(self, text: str) -> None:

@@ -43,6 +43,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `table_setup.py` | Teil des Startpunkts: Überblick, Schwarzbild, Geräteprofile (Kalibrierung, Drehung, Helligkeit) | alles | – |
 | `sight_setup.py` | Teil des Startpunkts: Nebel um Figuren lichten | alles | – |
 | `combat_setup.py` | Teil des Startpunkts: Messen und Flächen für Zauber | alles | – |
+| `lighting_setup.py` | Teil des Startpunkts: Dunkelheit und Licht | alles | – |
 | `units_setup.py` | Teil des Startpunkts: Maßeinheiten umschalten | alles | – |
 | `benchmark.py` | Leistungstest (`--leistungstest`): zeichnet Karte, Licht mit echter Sichtberechnung und Wasser, misst die Zeit pro Bild | alles | – |
 
@@ -121,7 +122,7 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 5. Türen haben einen Zustand (`Wall.open`, `Wall.locked`; offen und verschlossen schließen sich aus). Werkzeug "Schloss" verschließt/öffnet (`toggle_lock_near`). Die Spieler sehen Türen auf dem Beamer (unter dem Nebel): Holzbalken, offen um 90 Grad um die Angel geschwenkt, verschlossen mit Schloss. Damit sie nicht doppelt erscheinen, rendert der Baukasten Karten für den Tisch ohne gemalte Türen (`render_tile_map(doors=False)`), ebenso die Beispielkarte; nebeneinanderliegende Türfelder werden zu einer Tür zusammengefasst. Tür-Zustand: Werkzeug "Tür auf/zu" schaltet die nächste Tür um (`WallBoard.toggle_door_near`). Szenen speichern offen und verschlossen als sechsten und siebten Wert, bei Geheimtüren einen achten; ältere Szenen mit weniger Werten laden weiter (fehlende Werte = nein). `draw_door` zeichnet Türen, rastet sie in die Wand ein und schneidet die Lücke (`cut_out`). Geheimtüren (`Wall.secret`) gibt `app.py` gar nicht erst an das Beamer-Fenster weiter; Öffnen macht sie zu normalen Türen.
 6. `domain/visibility.py`: `visibility_polygon()` berechnet, was ein Punkt bis zu einem Radius sieht. Strahlen zu allen Wandenden in Reichweite und knapp daneben, dazu 64 Strahlen für den Kreisrand; offene Türen werden übersprungen. Jede Wand prüft nur die Strahlen im Winkel, unter dem sie erscheint (sonst dauerte es bei großen Karten Sekunden), und reicht minimal über ihre Enden hinaus, damit durch Ecken nichts entwischt. `polygon_contains()` prüft Punkte. Damit lichtet `sight_setup.py` den Nebel um Figuren (`seen_areas`, `FogLayer.reveal_polygon`); Grundlage auch für Licht.
 
-Für Licht kommt dieselbe Berechnung zum Einsatz. Gezeichnet werden Effekte vorerst mit QPainter (ADR 0011, gemessen mit `MapCaster.exe --leistungstest`, Code in `benchmark.py`).
+Für Licht kommt dieselbe Berechnung zum Einsatz: `LightPlan` (Anwendung) rechnet nur geänderte Lichter neu, `darkness_image` (UI) malt daraus ein Bild mit höchstens 1024 Pixeln. Es liegt auf dem Tisch über Karte, Türen und Figuren und **unter dem Nebel**. Es wird nur bei Änderungen neu gemalt; Flackern kommt erst mit den Animationen. Gezeichnet werden Effekte vorerst mit QPainter (ADR 0011, gemessen mit `MapCaster.exe --leistungstest`, Code in `benchmark.py`).
 
 ### Sicht der Figuren
 

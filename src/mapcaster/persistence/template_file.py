@@ -61,6 +61,7 @@ class JsonTemplateRepository:
                     "notes": t.notes,
                     "hidden": t.hidden,
                     "sight": t.sight,
+                    "light": t.light,
                 }
                 for t in templates
             ],
@@ -129,6 +130,8 @@ def _from_dict(data: Any) -> tuple[TokenTemplate, ...]:
             hidden=_typed(item["hidden"], bool, "Versteckt"),
             # Seit 0.13.0; ältere Vorlagen haben keine Sichtweite.
             sight=_typed(item.get("sight", 0), int, "Sichtweite"),
+            # Seit 0.16.0.
+            light=_typed(item.get("light", 0), int, "Leuchtweite"),
         )
         for item in items
     )

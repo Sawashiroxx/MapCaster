@@ -65,7 +65,14 @@ def load_scene(path: Path) -> Scene:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         msg = f"'{path.name}' lässt sich nicht lesen: {error}"
         raise SceneFileError(msg) from error
-    except (KeyError, TypeError, ValueError, OverflowError, zlib.error) as error:
+    except (
+        AttributeError,
+        KeyError,
+        TypeError,
+        ValueError,
+        OverflowError,
+        zlib.error,
+    ) as error:
         msg = f"'{path.name}' ist keine gültige MapCaster-Szene ({error})."
         raise SceneFileError(msg) from error
     logger.info("Szene geladen: %s", path)
@@ -104,7 +111,11 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
             "offset_y": scene.grid.offset_y,
             "visible": scene.show_grid,
         },
-        "view": {"true_scale": scene.true_scale, "center": list(scene.center)},
+        "view": {
+            "true_scale": scene.true_scale,
+            "center": list(scene.center),
+            "darkness": scene.darkness,
+        },
         "fog": {
             "columns": fog.columns,
             "rows": fog.rows,
@@ -123,6 +134,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 "kind": token.kind.value,
                 "notes": token.notes,
                 "sight": token.sight,
+                "light": token.light,
                 "conditions": [condition.value for condition in token.conditions],
             }
             for token in scene.tokens
@@ -201,6 +213,8 @@ def _tokens(data: object) -> tuple[Token, ...]:
             notes=_text(item.get("notes", "")),
             # Seit 0.13.0.
             sight=_integer(item.get("sight", 0)),
+            # Seit 0.16.0.
+            light=_integer(item.get("light", 0)),
             # Seit 0.14.0.
             conditions=tuple(Condition(_text(c)) for c in item.get("conditions", [])),
         )
@@ -273,6 +287,8 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         show_grid=_flag(grid["visible"]),
         true_scale=_flag(view["true_scale"]),
         center=(_number(center_x), _number(center_y)),
+        # Seit 0.16.0; ältere Szenen sind taghell.
+        darkness=_integer(view.get("darkness", 0)),
         fog=FogSnapshot(
             columns=columns,
             rows=rows,

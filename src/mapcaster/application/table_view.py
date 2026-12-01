@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec, check_pixels_per_inch, pixels_per_inch
+from mapcaster.domain.scene import check_darkness
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class TableState:
         true_scale: Ob der Beamer im echten Maßstab zeigt (1 Feld = 1 Zoll).
         center: Kartenpunkt in der Mitte des Beamerbilds (nur bei echtem Maßstab).
         pixels_per_inch: Kalibrierung, ``None`` = noch nicht kalibriert.
+        darkness: Dunkelheit in Prozent; 0 = taghell.
     """
 
     grid: GridSpec
@@ -42,6 +44,7 @@ class TableState:
     true_scale: bool
     center: tuple[float, float]
     pixels_per_inch: float | None
+    darkness: int = 0
 
     @property
     def beamer_scale(self) -> float | None:
@@ -85,14 +88,18 @@ class TableView:
         self._listeners.append(listener)
 
     def start_new_map(self, battle_map: BattleMap) -> None:
-        """Neue Karte: Ausschnitt in die Kartenmitte. Raster und Maßstab bleiben.
+        """Neue Karte: Ausschnitt in die Kartenmitte, taghell. Raster und Maßstab bleiben.
 
         Karten aus derselben Quelle haben oft dieselbe Feldgröße, deshalb wird
         das Raster nicht zurückgesetzt.
         """
         self._map_size = (battle_map.width, battle_map.height)
         self._set(
-            dataclasses.replace(self._state, center=(battle_map.width / 2, battle_map.height / 2))
+            dataclasses.replace(
+                self._state,
+                center=(battle_map.width / 2, battle_map.height / 2),
+                darkness=0,
+            )
         )
 
     def set_grid(self, cell_px: float, offset_x: float, offset_y: float) -> None:
@@ -106,6 +113,15 @@ class TableView:
     def set_show_grid(self, visible: bool) -> None:
         """Raster ein- oder ausblenden."""
         self._set(dataclasses.replace(self._state, show_grid=visible))
+
+    def set_darkness(self, percent: int) -> None:
+        """Stellt die Dunkelheit ein (0 = taghell, 100 = schwarz).
+
+        Raises:
+            ValueError: Außerhalb von 0 bis 100. Dann ändert sich nichts.
+        """
+        check_darkness(percent)
+        self._set(dataclasses.replace(self._state, darkness=percent))
 
     def set_true_scale(self, enabled: bool) -> None:
         """Schaltet zwischen echtem Maßstab und Einpassen um.

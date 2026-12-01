@@ -158,3 +158,17 @@ def test_calibrate_rejects_implausible_measurement() -> None:
         view.calibrate(1000, 0.2)
 
     assert view.state.pixels_per_inch == 40
+
+
+def test_darkness_is_checked_and_reset_by_a_new_map() -> None:
+    view = TableView()
+    view.set_darkness(80)
+    assert view.state.darkness == 80
+    for wrong in (-1, 101):
+        with pytest.raises(ValueError, match="Dunkelheit"):
+            view.set_darkness(wrong)
+    assert view.state.darkness == 80
+
+    view.start_new_map(BattleMap(Path("a.png"), 100, 100))
+
+    assert view.state.darkness == 0
