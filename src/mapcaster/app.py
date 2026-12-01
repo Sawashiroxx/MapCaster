@@ -137,6 +137,7 @@ def start_ui(
     _connect_table(dm_window, beamer_window, table, service)
     _connect_tokens(dm_window, beamer_window, tools.tokens, table)
     _connect_walls(dm_window, tools.walls, table)
+    _connect_undo(dm_window, tools)
     connect_scenes(dm_window, session, tools)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
@@ -194,6 +195,7 @@ def _connect_fog(dm_window: DmWindow, beamer_window: BeamerWindow, fog: FogEdito
         dm_window.map_view.set_brush_radius(fog.brush_radius)
 
     fog.add_listener(on_fog_changed)
+    dm_window.map_view.brush_started.connect(fog.begin_stroke)
     dm_window.map_view.brush_point.connect(fog.brush_at)
     dm_window.map_view.rect_finished.connect(fog.apply_rect)
     dm_window.fog_tool_selected.connect(on_tool_selected)
@@ -278,6 +280,18 @@ def _connect_walls(dm_window: DmWindow, board: WallBoard, table: TableView) -> N
     panel.clear_requested.connect(board.clear)
     dm_window.map_view.wall_drawn.connect(on_drawn)
     dm_window.map_view.wall_erase_at.connect(board.erase_near)
+
+
+def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
+    """Strg+Z: beim Wand-Werkzeug die letzte Wand, sonst der letzte Nebel-Schritt."""
+
+    def on_undo() -> None:
+        if dm_window.wall_panel.current_tool:
+            tools.walls.remove_last()
+        else:
+            tools.fog.undo()
+
+    dm_window.undo_requested.connect(on_undo)
 
 
 def _connect_table(

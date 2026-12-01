@@ -14,7 +14,6 @@ from mapcaster.ui.map_view import WALL_DRAW, WALL_ERASE
 
 DRAW_SHORTCUT = "W"
 ERASE_SHORTCUT = "E"
-UNDO_SHORTCUT = "Ctrl+Z"
 HINT_TEXT = (
     "Ziehen zeichnet eine Wand. Mit eingeblendetem Raster rasten die Enden "
     "an den Linien ein. Spieler sehen Wände nicht."
@@ -47,8 +46,8 @@ class WallPanel(Card):
         self._group.triggered.connect(self._on_tool)
 
         self.undo_action = QAction("Letzte zurück", self)
-        self.undo_action.setShortcut(QKeySequence(UNDO_SHORTCUT))
-        self.undo_action.setToolTip("Zuletzt gezeichnete Wand entfernen (Strg+Z)")
+        # Strg+Z liegt im Menü "Bearbeiten" und trifft beim Wand-Werkzeug die Wände.
+        self.undo_action.setToolTip("Zuletzt gezeichnete Wand entfernen (Strg+Z bei Wand-Werkzeug)")
         self.undo_action.triggered.connect(self.undo_requested.emit)
         self.clear_action = QAction("Alle löschen", self)
         self.clear_action.setToolTip("Alle Wände dieser Karte entfernen")

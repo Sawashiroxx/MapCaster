@@ -54,6 +54,8 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 
 ### Fog of War
 
+Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert (höchstens 30 Stände). Ein Pinselstrich zählt als ein Schritt: `MapView.brush_started` beim Drücken, gesichert wird beim ersten Punkt, der wirklich etwas ändert. Neue Karte oder geladene Szene leeren den Verlauf.
+
 1. `FogLayer` (Domäne) ist ein Raster aus Zellen über der Karte (0 = aufgedeckt, 255 = verdeckt), gespeichert als `bytearray`. Bei großen Karten fasst eine Zelle mehrere Pixel zusammen, die längere Seite hat höchstens 2048 Zellen. Pinsel deckt jede Zelle, deren Mitte im Kreis liegt.
 2. `FogEditor` (Anwendung) hält Nebel, Werkzeug und Pinselgröße und meldet jede Änderung an die Zuhörer.
 3. Die Maus im DM-Fenster (`MapView`, interaktiv) rechnet Fensterpunkte mit `view_to_map()` (Domäne) in Kartenpixel um und sendet `brush_point` bzw. `rect_finished`.
