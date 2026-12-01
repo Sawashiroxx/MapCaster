@@ -11,7 +11,7 @@ Ein Umbau betrifft nur die Darstellung, nicht Domäne und Anwendung, ist aber au
 
 ## Messung
 
-Skript: `packaging/benchmark_render.py`. Es zeichnet die Beispielkarte (2500 x 1800 px) mit Nebel und prototypischen Effekten: 10 Lichter als weiche Verläufe auf einer Dunkelheitsebene, Schatten über Sichtpolygone aus den 34 Wänden der Beispielkarte, 30 animierte Wasser-Lichtflecken. Je 30 Bilder nach einem Aufwärmlauf.
+Messung: `MapCaster.exe --leistungstest` (Code: `src/mapcaster/benchmark.py`, anfangs als Skript unter `packaging/`). Sie zeichnet die Beispielkarte (2500 x 1800 px) mit Nebel und prototypischen Effekten: 10 Lichter als weiche Verläufe auf einer Dunkelheitsebene, Schatten über Sichtpolygone aus den 34 Wänden der Beispielkarte, 30 animierte Wasser-Lichtflecken. Je 30 Bilder nach einem Aufwärmlauf.
 
 Gemessen auf einem Cloud-Server mit 2 Kernen (Intel Xeon), **ohne Grafikkarte**, zwei Durchläufe:
 
@@ -20,7 +20,7 @@ Gemessen auf einem Cloud-Server mit 2 Kernen (Intel Xeon), **ohne Grafikkarte**,
 | 1920 x 1080 | 5–8 ms | 10–12 ms (90 %: bis 17 ms) | 9–13 ms (90 %: bis 21 ms) |
 | 3840 x 2160 | 11–12 ms | 37–48 ms | 43–50 ms (90 %: bis 61 ms) |
 
-Sichtpolygone für 10 Lichter in reinem Python: 19 ms. Sie ändern sich nur, wenn sich eine Lichtquelle bewegt, nicht in jedem Bild.
+Sichtpolygone für 10 Lichter in reinem Python: im ersten Prototyp 19 ms, mit der echten Sichtberechnung (`domain/visibility.py`, nur Wände in Reichweite) 3 ms. Sie ändern sich nur, wenn sich eine Lichtquelle bewegt, nicht in jedem Bild.
 
 Ein Grafikkarten-Prototyp ließ sich hier nicht sinnvoll messen: Der Server hat keine Grafikkarte, OpenGL liefe nur per Software-Emulation.
 
@@ -40,5 +40,5 @@ Ein Grafikkarten-Prototyp ließ sich hier nicht sinnvoll messen: Der Server hat 
 ## Folgen
 
 - **4K-Beamer reichen so nicht** (37–50 ms, also 20–27 Bilder pro Sekunde). Bei 4K: Effekte in halber Auflösung berechnen und hochskalieren, oder doch Umbau auf Qt Quick.
-- **Überprüfen auf dem echten Rechner:** Die Zahlen stammen nicht vom Spieltisch-Laptop. Bevor Effekte gebaut werden, läuft `packaging/benchmark_render.py` dort. Liegt Full-HD mit Schatten und Wasser im 90-%-Wert über 33 ms, wird diese Entscheidung neu getroffen.
+- **Überprüfen auf dem echten Rechner:** Die Zahlen stammen nicht vom Spieltisch-Laptop. Bevor Effekte gebaut werden, läuft `MapCaster.exe --leistungstest` dort. Liegt Full-HD mit Schatten und Wasser im 90-%-Wert über 33 ms, wird diese Entscheidung neu getroffen.
 - Wenn Effekte zu viel Prozessorzeit kosten, leiden andere Dinge (Pinsel, Ziehen der Figuren). Die Animation läuft deshalb mit einem Takt (`QTimer`), nicht so schnell wie möglich.

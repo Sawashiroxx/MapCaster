@@ -84,3 +84,10 @@ def test_other_props_make_no_walls() -> None:
     tile_map.set_prop(1, 1, Prop.CHEST)
 
     assert len(walls_from_tile_map(tile_map, 100)) == 4
+
+
+def test_only_doors_can_be_open() -> None:
+    with pytest.raises(ValueError, match="Nur Türen"):
+        Wall(0, 0, 10, 0, open=True)
+    assert Wall(0, 0, 10, 0, door=True, open=True).blocks_sight is False
+    assert Wall(0, 0, 10, 0, door=True).blocks_sight

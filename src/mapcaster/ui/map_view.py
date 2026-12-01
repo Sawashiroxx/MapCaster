@@ -58,6 +58,7 @@ DOOR_COLOR = QColor("#ffb347")
 WALL_WIDTH = 3
 WALL_DRAW = "draw"
 WALL_ERASE = "erase"
+WALL_DOOR = "door"
 WALL_ERASE_TOLERANCE = 10.0
 
 
@@ -75,6 +76,7 @@ class MapView(QWidget):
         token_dropped: Token (Nummer) bei (x, y) losgelassen.
         wall_drawn: Wand von (x0, y0) nach (x1, y1) gezogen (Werkzeug "Wand ziehen").
         wall_erase_at: Wand nahe (x, y) löschen; dazu die Toleranz in Kartenpixeln.
+        door_toggle_at: Tür nahe (x, y) öffnen/schließen; dazu die Toleranz.
     """
 
     brush_started = Signal()
@@ -87,6 +89,7 @@ class MapView(QWidget):
     token_dropped = Signal(int, float, float)
     wall_drawn = Signal(float, float, float, float)
     wall_erase_at = Signal(float, float, float)
+    door_toggle_at = Signal(float, float, float)
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
@@ -174,7 +177,7 @@ class MapView(QWidget):
         self.update()
 
     def set_wall_tool(self, tool: str | None) -> None:
-        """Wand-Werkzeug: :data:`WALL_DRAW`, :data:`WALL_ERASE` oder ``None`` (Nebel/Token)."""
+        """Wand-Werkzeug: :data:`WALL_DRAW`, :data:`WALL_ERASE`, :data:`WALL_DOOR` oder ``None``."""
         self._wall_tool = tool
         self._wall_start = None
         self.update()
@@ -346,9 +349,12 @@ class MapView(QWidget):
         transform = self.view_transform()
         if mapped is None or transform is None:
             return
+        # Etwa 10 Bildschirmpixel Spielraum, egal wie stark die Karte verkleinert ist.
+        tolerance = WALL_ERASE_TOLERANCE / transform.scale
         if self._wall_tool == WALL_ERASE:
-            # Etwa 10 Bildschirmpixel Spielraum, egal wie stark die Karte verkleinert ist.
-            self.wall_erase_at.emit(mapped[0], mapped[1], WALL_ERASE_TOLERANCE / transform.scale)
+            self.wall_erase_at.emit(mapped[0], mapped[1], tolerance)
+        elif self._wall_tool == WALL_DOOR:
+            self.door_toggle_at.emit(mapped[0], mapped[1], tolerance)
         else:
             self._wall_start = position
             self._mouse = position
@@ -426,13 +432,16 @@ class MapView(QWidget):
             painter.drawLine(QPointF(0, y), QPointF(map_width, y))
 
     def _paint_walls(self, painter: QPainter) -> None:
-        for door in (False, True):
+        # Wände, geschlossene Türen, offene Türen (gestrichelt).
+        for door, is_open in ((False, False), (True, False), (True, True)):
             pen = QPen(DOOR_COLOR if door else WALL_COLOR, WALL_WIDTH)
             pen.setCosmetic(True)
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            if is_open:
+                pen.setStyle(Qt.PenStyle.DotLine)
             painter.setPen(pen)
             for wall in self._walls:
-                if wall.door == door:
+                if (wall.door, wall.open) == (door, is_open):
                     painter.drawLine(QPointF(wall.x0, wall.y0), QPointF(wall.x1, wall.y1))
 
     def _paint_tokens(self, painter: QPainter) -> None:

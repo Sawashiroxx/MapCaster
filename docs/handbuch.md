@@ -112,6 +112,7 @@ Wände sieht nur der DM (pink, Türen orange). Sie sind die Grundlage für Sicht
   1. **Wand ziehen** (Taste W) wählen.
   2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
   3. **Letzte zurück** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
+- **Tür auf/zu** (Taste T): Tür anklicken öffnet sie, nochmal klicken schließt sie. Offene Türen sind orange gepunktet. Später lassen offene Türen Licht und Sicht durch, geschlossene nicht.
 - Solange ein Wand-Werkzeug aktiv ist, malst du keinen Nebel und verschiebst keine Figuren. Nochmal auf das Werkzeug klicken (oder ein Nebel-Werkzeug wählen) schaltet es ab.
 - **Wände anzeigen** blendet sie im DM-Fenster aus, ohne sie zu löschen.
 - Wände werden mit der Szene gesichert.
@@ -186,6 +187,17 @@ Ohne Internet passiert einfach nichts. MapCaster funktioniert trotzdem.
 Tipp: Lege den MapCaster-Ordner z. B. auf den Desktop oder in *Dokumente*. In *C:\Programme* darf MapCaster sich nicht selbst aktualisieren.
 
 Klappt ein Update nicht, bleibt MapCaster offen und zeigt eine Fehlermeldung, oder die alte Version startet wieder. Es geht nichts verloren. Was passiert ist, steht in `update.log` im Ordner `%TEMP%\mapcaster-update-…` (in die Adresszeile des Explorers `%TEMP%` eingeben).
+
+### Leistungstest
+
+Später kommen Licht, Schatten und Animationen. Ob dein Rechner das flüssig schafft, misst MapCaster selbst:
+
+1. Im MapCaster-Ordner in die Adresszeile des Explorers `cmd` tippen, Enter.
+2. Eingeben: `MapCaster.exe --leistungstest`, Enter.
+3. Etwa eine halbe Minute warten. Es öffnet sich kein Spielfenster, nur ein Fortschrittsbalken.
+4. Am Ende zeigt MapCaster, wo das Ergebnis liegt (`leistungstest.txt` im Log-Ordner). Unter **Details einblenden** steht es auch direkt. Für jede Auflösung steht dort "ok" oder "ZU LANGSAM".
+
+Am aussagekräftigsten ist der Test mit angeschlossenem Beamer, dann misst MapCaster auch dessen Auflösung.
 
 ### Update ohne Internet
 

@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.7.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren (Token), Wände, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.8.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren (Token), Wände, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -13,6 +13,7 @@ Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben 
 - **Wände**: für Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Grundlage für Licht und Sicht.
 - **Szenen**: Karte, Nebel, Figuren, Wände, Raster und Ausschnitt werden automatisch gesichert; beim nächsten Start geht es dort weiter. Eigene Szenen über *Datei → Szene speichern/öffnen*.
 - **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*). Ohne Internet: `MapCaster.exe --install-update <ZIP>` (siehe Handbuch).
+- **Leistungstest**: `MapCaster.exe --leistungstest` misst, ob der Rechner Licht und Animationen schafft (siehe Handbuch).
 
 ## Windows-Programm (ohne Python)
 
@@ -119,7 +120,7 @@ src/mapcaster/
 └── logging_setup.py
 tests/             gleiche Ordnerstruktur wie src/mapcaster
 docs/              Architektur, Entscheidungen (ADR), Handbuch
-packaging/         Windows-Build (build-windows.ps1), Programm-Icon, Beispielkarte, Zeichen-Messung (benchmark_render.py)
+packaging/         Windows-Build (build-windows.ps1), Programm-Icon, Beispielkarte
 .github/           CI-Pipeline und Ruleset-Vorlage
 ```
 
@@ -136,6 +137,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.5.0 | Seitenleiste, Karten-Baukasten, Beispielkarte ✅ |
 | 0.6.0 | Szenen speichern/laden, Auto-Speichern, Figuren (Token), Update ohne Internet |
 | 0.7.0 | Wände |
+| 0.8.0 | Nebel rückgängig, Türen auf/zu, Sichtberechnung, Leistungstest |
 | … | Licht und Sicht, Animationen |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | später | Kamera erkennt Figuren auf dem Tisch |

@@ -38,6 +38,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
 | `builder_setup.py` | Teil des Startpunkts: verbindet den Karten-Baukasten | alles | – |
 | `scene_setup.py` | Teil des Startpunkts: Szenen speichern/öffnen, Auto-Speichern, Fortsetzen | alles | – |
+| `benchmark.py` | Leistungstest (`--leistungstest`): zeichnet Karte, Licht mit echter Sichtberechnung und Wasser, misst die Zeit pro Bild | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
 
@@ -98,7 +99,10 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 3. `MapView` zeichnet Wände nur im DM-Fenster. Ist ein Wand-Werkzeug aktiv, gehen Mausklicks nur an die Wände, nicht an Nebel oder Figuren. Die Lösch-Toleranz sind 10 Bildschirmpixel, umgerechnet in Kartenpixel.
 4. `builder_setup.py` übernimmt die Wände bei "Auf den Tisch" und beim Öffnen der Beispielkarte (aus `beispielkarte.mcmap`).
 
-Wände sind heute nur Daten; Sicht und Licht bauen darauf auf. Gezeichnet werden die Effekte vorerst mit QPainter (ADR 0011, gemessen mit `packaging/benchmark_render.py`).
+5. Türen haben einen Zustand (`Wall.open`). Werkzeug "Tür auf/zu" schaltet die nächste Tür um (`WallBoard.toggle_door_near`). Szenen speichern ihn als sechsten Wert; Szenen aus 0.7.0 mit fünf Werten laden mit geschlossenen Türen.
+6. `domain/visibility.py`: `visibility_polygon()` berechnet, was ein Punkt bis zu einem Radius sieht. Strahlen zu allen Wandenden in Reichweite und knapp daneben, dazu 64 Strahlen für den Kreisrand; offene Türen werden übersprungen. `polygon_contains()` prüft Punkte. Noch nicht angezeigt; Grundlage für Licht und dafür, dass sich der Nebel um Figuren selbst lichtet.
+
+Wände sind heute nur Daten; Sicht und Licht bauen darauf auf. Gezeichnet werden die Effekte vorerst mit QPainter (ADR 0011, gemessen mit `MapCaster.exe --leistungstest`, Code in `benchmark.py`).
 
 ### Szenen
 

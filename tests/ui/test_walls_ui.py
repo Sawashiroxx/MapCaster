@@ -22,7 +22,7 @@ from mapcaster.domain.version import Version
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.dm_window import DmWindow
-from mapcaster.ui.map_view import WALL_COLOR, WALL_DRAW, WALL_ERASE, MapView
+from mapcaster.ui.map_view import DOOR_COLOR, WALL_COLOR, WALL_DOOR, WALL_DRAW, WALL_ERASE, MapView
 from mapcaster.ui.qt_images import QtImageSizeReader
 from mapcaster.ui.sample_map import sample_map_path
 
@@ -227,3 +227,48 @@ def test_sample_map_brings_its_walls(
 
     t.dm.map_file_chosen.emit(str(map_file))
     assert t.walls.walls == ()
+
+
+def test_door_tool_emits_toggle(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_wall_tool(WALL_DOOR)
+    with qtbot.waitExposed(view):
+        view.show()
+    toggled: list[tuple[float, float, float]] = []
+    view.door_toggle_at.connect(lambda x, y, t: toggled.append((x, y, t)))
+
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(40, 80)
+    )
+
+    assert toggled == [pytest.approx((100, 200, 25))]
+
+
+def test_open_door_is_drawn_dotted(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    closed = (Wall(0, 500, 1000, 500, door=True),)
+    opened = (Wall(0, 500, 1000, 500, door=True, open=True),)
+
+    view.set_walls(closed)
+    closed_pixels = [view.grab().toImage().pixelColor(x, 200) for x in range(0, 60)]
+    view.set_walls(opened)
+    open_pixels = [view.grab().toImage().pixelColor(x, 200) for x in range(0, 60)]
+
+    assert all(p == DOOR_COLOR for p in closed_pixels[5:55])
+    assert DOOR_COLOR in open_pixels
+    assert MAP_COLOR in open_pixels  # Lücken der gepunkteten Linie
+
+
+def test_door_tool_in_panel_toggles_doors(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.walls.restore([Wall(0, 100, 200, 100, door=True)])
+
+    t.panel.door_action.trigger()
+    assert t.panel.current_tool == WALL_DOOR
+    assert t.panel.door_action.shortcut().toString() == "T"
+    t.dm.map_view.door_toggle_at.emit(100.0, 102.0, 10.0)
+
+    assert t.walls.walls[0].open
