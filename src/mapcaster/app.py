@@ -4,8 +4,10 @@ Hier - und nur hier - werden die Schichten zusammengesteckt: Pfade ermitteln,
 Logging einrichten, Einstellungen laden, Fenster erzeugen und anzeigen.
 """
 
+import argparse
 import logging
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,10 +22,11 @@ from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.themes import THEMES
-from mapcaster.application.updates import ReleaseFeed
+from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
+from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
@@ -266,12 +269,46 @@ def _connect_updates(
         QTimer.singleShot(AUTO_UPDATE_DELAY_MS, lambda: updates.check(manual=False))
 
 
-def main() -> int:
+def _parse_args(argv: list[str]) -> argparse.Namespace:
+    # add_help=False: Als Fensterprogramm gibt es keine Konsole für --help.
+    # parse_known_args: Qt-eigene Schalter (z. B. -platform) bleiben erlaubt.
+    parser = argparse.ArgumentParser(prog="MapCaster", add_help=False)
+    parser.add_argument("--install-update", type=Path, metavar="ZIP")
+    args, _qt_args = parser.parse_known_args(argv)
+    return args
+
+
+def install_update_from_file(zip_path: Path) -> int:
+    """Spielt ein Update aus einer ZIP ein, ohne Fenster (``--install-update``).
+
+    Returns:
+        0 = Update-Skript läuft, MapCaster beendet sich; 1 = Update-Fehler;
+        2 = nicht als MapCaster.exe unter Windows gestartet.
+    """
+    target = windows_installer.installation_dir()
+    if target is None:
+        logger.error("--install-update geht nur mit MapCaster.exe unter Windows.")
+        return 2
+    work_dir = Path(tempfile.mkdtemp(prefix="mapcaster-update-"))
+    try:
+        windows_installer.install_from_zip(zip_path, work_dir, target)
+    except UpdateError:
+        logger.exception("Update aus %s fehlgeschlagen.", zip_path)
+        return 1
+    logger.info("Update aus %s gestartet, Protokoll: %s", zip_path, work_dir)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
     """Startet MapCaster.
+
+    Args:
+        argv: Kommandozeile ohne Programmnamen; Standard ist ``sys.argv[1:]``.
 
     Returns:
         Exit-Code der Qt-Ereignisschleife (0 = normal beendet).
     """
+    args = _parse_args(sys.argv[1:] if argv is None else argv)
     paths = AppPaths.for_current_user()
     # Zuerst mit Standardstufe loggen, damit auch Fehler beim Laden der
     # Einstellungen schon in der Logdatei landen.
@@ -281,6 +318,8 @@ def main() -> int:
     settings = load_settings(repository)
     configure_logging(settings.log_level, paths.log_file)
     logger.info("MapCaster %s startet. Einstellungen: %s", __version__, paths.settings_file)
+    if args.install_update is not None:
+        return install_update_from_file(args.install_update)
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)

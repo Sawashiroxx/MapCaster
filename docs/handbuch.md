@@ -140,6 +140,16 @@ Tipp: Lege den MapCaster-Ordner z. B. auf den Desktop oder in *Dokumente*. In *C
 
 Klappt ein Update nicht, bleibt MapCaster offen und zeigt eine Fehlermeldung, oder die alte Version startet wieder. Es geht nichts verloren. Was passiert ist, steht in `update.log` im Ordner `%TEMP%\mapcaster-update-…` (in die Adresszeile des Explorers `%TEMP%` eingeben).
 
+### Update ohne Internet
+
+Hat der Rechner am Spieltisch kein Internet, lade die ZIP woanders herunter (z. B. auf einen USB-Stick). Dann im MapCaster-Ordner eine Eingabeaufforderung öffnen (in die Adresszeile des Explorers `cmd` tippen) und eingeben:
+
+```
+MapCaster.exe --install-update "D:\MapCaster-0.6.0-windows.zip"
+```
+
+Den Pfad ersetzt du durch den Ort deiner ZIP. MapCaster spielt das Update ein und startet neu.
+
 ## Wenn das Bild auf dem falschen Bildschirm landet
 
 MapCaster nimmt automatisch den Bildschirm, der nicht dein Hauptbildschirm ist. Hast du mehrere Monitore, kannst du den Beamer fest einstellen:
