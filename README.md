@@ -2,14 +2,15 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.5.3`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Token, Wände und Licht kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.6.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren (Token), Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Wände, Licht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
 - **DM-Fenster** auf dem Laptop: Hier steuert der Spielleiter alles.
 - **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
 - Alles läuft auf **einem Rechner**, ohne Server und ohne Cloud. Internet braucht es nur für die Update-Suche.
-- **Szenen**: Karte, Nebel, Raster und Ausschnitt werden automatisch gesichert; beim nächsten Start geht es dort weiter. Eigene Szenen über *Datei → Szene speichern/öffnen*.
+- **Figuren**: Helden und Monster setzen, ziehen, im Raster einrasten, vor den Spielern verstecken.
+- **Szenen**: Karte, Nebel, Figuren, Raster und Ausschnitt werden automatisch gesichert; beim nächsten Start geht es dort weiter. Eigene Szenen über *Datei → Szene speichern/öffnen*.
 - **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*). Ohne Internet: `MapCaster.exe --install-update <ZIP>` (siehe Handbuch).
 
 ## Windows-Programm (ohne Python)
@@ -132,8 +133,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.3.0 | Fog of War ✅ |
 | 0.4.0 | Raster + 1-Zoll-Kalibrierung ✅ |
 | 0.5.0 | Seitenleiste, Karten-Baukasten, Beispielkarte ✅ |
-| 0.6.0 | Szenen speichern/laden, Auto-Speichern, Update ohne Internet |
-| … | Token / Figuren |
+| 0.6.0 | Szenen speichern/laden, Auto-Speichern, Figuren (Token), Update ohne Internet |
 | … | Wände, Licht und Sicht, Animationen |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | später | Kamera erkennt Figuren auf dem Tisch |

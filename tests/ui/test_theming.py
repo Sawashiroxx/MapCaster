@@ -156,3 +156,16 @@ def test_sidebar_cards_use_surface_color(qtbot: QtBot, qapp: QApplication, theme
         image = card.grab().toImage()
         # Ecke innen neben der Überschrift: dort ist nur die Fläche zu sehen.
         assert image.pixelColor(image.width() - 8, 6) == QColor(theme.surface)
+
+
+def test_inputs_and_scrollbars_are_themed() -> None:
+    # Ohne diese Regeln zeigt Qt helle Standardfelder mit heller Theme-Schrift (unlesbar).
+    css = build_stylesheet(THEMES[0])
+
+    for selector in (
+        "QLineEdit",
+        "QComboBox",
+        "QComboBox QAbstractItemView",
+        "QScrollBar:vertical",
+    ):
+        assert selector in css

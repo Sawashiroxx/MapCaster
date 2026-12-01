@@ -1,0 +1,121 @@
+"""Token: Figuren auf der Karte (Helden, Monster, NSCs).
+
+Ein Token sitzt mit seiner Mitte auf einem Kartenpunkt. Seine Größe wird in
+Rasterfeldern angegeben, wie in D&D: mittelgroß = 1 Feld, groß = 2 x 2,
+riesig = 3 x 3. Auf dem Tisch ist ein Feld 1 Zoll, passend zu Miniaturen.
+"""
+
+import math
+import re
+from dataclasses import dataclass
+
+from mapcaster.domain.grid import GridSpec
+
+MAX_NAME_LENGTH = 24
+# Größen in Feldern, wie sie in D&D vorkommen (winzig bis gigantisch).
+TOKEN_SIZES: tuple[float, ...] = (0.5, 1.0, 2.0, 3.0, 4.0)
+_COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
+
+
+@dataclass(frozen=True, slots=True)
+class Token:
+    """Eine Figur auf der Karte.
+
+    Attributes:
+        token_id: Eindeutige Nummer innerhalb einer Szene.
+        name: Anzeigename, z. B. "Goblin 2".
+        x: Mitte in Kartenpixeln (waagrecht).
+        y: Mitte in Kartenpixeln (senkrecht).
+        size: Durchmesser in Rasterfeldern (siehe :data:`TOKEN_SIZES`).
+        color: Farbe als ``#rrggbb`` (klein geschrieben).
+        hidden: Für die Spieler unsichtbar (z. B. Monster im Hinterhalt).
+    """
+
+    token_id: int
+    name: str
+    x: float
+    y: float
+    size: float = 1.0
+    color: str = "#c0392b"
+    hidden: bool = False
+
+    def __post_init__(self) -> None:
+        """Prüft die Werte.
+
+        Raises:
+            ValueError: Leerer oder zu langer Name, unbekannte Größe,
+                ungültige Farbe, Position keine endliche Zahl, Nummer negativ.
+        """
+        if self.token_id < 0:
+            msg = "Token-Nummer darf nicht negativ sein."
+            raise ValueError(msg)
+        if not self.name.strip() or len(self.name) > MAX_NAME_LENGTH:
+            msg = f"Name muss 1 bis {MAX_NAME_LENGTH} Zeichen haben."
+            raise ValueError(msg)
+        if self.size not in TOKEN_SIZES:
+            msg = f"Unbekannte Token-Größe {self.size}."
+            raise ValueError(msg)
+        if not _COLOR_PATTERN.match(self.color):
+            msg = f"Ungültige Farbe {self.color!r} (erwartet #rrggbb)."
+            raise ValueError(msg)
+        if not (math.isfinite(self.x) and math.isfinite(self.y)):
+            msg = "Position muss aus endlichen Zahlen bestehen."
+            raise ValueError(msg)
+
+    def radius(self, grid: GridSpec) -> float:
+        """Radius in Kartenpixeln bei diesem Raster."""
+        return self.size * grid.cell_px / 2
+
+    def contains(self, x: float, y: float, grid: GridSpec) -> bool:
+        """Ob der Kartenpunkt auf dem Token liegt (zum Anklicken)."""
+        return math.hypot(x - self.x, y - self.y) <= self.radius(grid)
+
+    @property
+    def initials(self) -> str:
+        """Kurzzeichen für die Anzeige: Anfangsbuchstabe plus Ziffern am Ende.
+
+        "Goblin 2" wird "G2", "Thorin" wird "T". So bleiben gleichartige
+        Gegner auf dem Tisch unterscheidbar.
+        """
+        name = self.name.strip()
+        digits = re.search(r"(\d+)$", name)
+        if digits is None:
+            return name[0].upper()
+        if digits.start() == 0:
+            return digits.group(1)
+        return name[0].upper() + digits.group(1)
+
+
+def next_name(name: str) -> str:
+    """Vorschlag für die nächste Figur: Zahl am Ende hochzählen.
+
+    "Goblin 1" wird "Goblin 2", "Goblin" wird "Goblin 2". Wird der Name zu
+    lang, bleibt er gleich.
+    """
+    stripped = name.strip()
+    digits = re.search(r"(\d+)$", stripped)
+    if digits:
+        candidate = stripped[: digits.start()] + str(int(digits.group(1)) + 1)
+    else:
+        candidate = f"{stripped} 2"
+    return candidate if len(candidate) <= MAX_NAME_LENGTH else stripped
+
+
+def snap_to_grid(x: float, y: float, size: float, grid: GridSpec) -> tuple[float, float]:
+    """Rastet eine Token-Mitte auf dem Raster ein.
+
+    Bei 1 oder 3 Feldern liegt die Mitte in einer Feldmitte, bei 2 oder 4
+    Feldern auf einer Kreuzung der Linien. Kleine Token (½ Feld) rasten in
+    der Feldmitte ein.
+
+    Returns:
+        Die eingerastete Mitte in Kartenpixeln.
+    """
+    cell = grid.cell_px
+    on_line = size >= 2 and int(size) % 2 == 0  # noqa: PLR2004 - 2 = kleinste gerade Größe
+    shift = 0.0 if on_line else cell / 2
+
+    def snap(value: float, offset: float) -> float:
+        return round((value - offset - shift) / cell) * cell + offset + shift
+
+    return snap(x, grid.offset_x), snap(y, grid.offset_y)

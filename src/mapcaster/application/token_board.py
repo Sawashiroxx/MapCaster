@@ -1,0 +1,179 @@
+"""Anwendungsfall: Token auf der Karte setzen, verschieben, verstecken, entfernen.
+
+Die Token gehören zur aktuellen Karte. Eine neue Karte räumt sie ab, eine
+Szene bringt ihre Token mit.
+"""
+
+import dataclasses
+import logging
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+
+from mapcaster.domain.battle_map import BattleMap
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.token import Token, snap_to_grid
+
+logger = logging.getLogger(__name__)
+
+# Höchstzahl Token pro Karte: mehr ist am Tisch nicht sinnvoll und schützt
+# vor manipulierten Szenendateien.
+MAX_TOKENS = 200
+
+
+class TokenError(Exception):
+    """Aktion mit Token nicht möglich. Die Meldung ist für den Nutzer."""
+
+
+@dataclass(frozen=True, slots=True)
+class TokenState:
+    """Momentaufnahme für die Ansichten.
+
+    Attributes:
+        tokens: Alle Token, in Zeichenreihenfolge (das letzte liegt oben).
+        selected: Nummer des ausgewählten Tokens oder ``None``.
+    """
+
+    tokens: tuple[Token, ...]
+    selected: int | None
+
+
+TokenListener = Callable[[TokenState], None]
+
+
+class TokenBoard:
+    """Hält die Token der aktuellen Karte und meldet jede Änderung."""
+
+    def __init__(self) -> None:
+        """Startet ohne Karte und ohne Token."""
+        self._tokens: dict[int, Token] = {}
+        self._selected: int | None = None
+        self._map_size: tuple[int, int] | None = None
+        self._next_id = 1
+        self._listeners: list[TokenListener] = []
+
+    @property
+    def state(self) -> TokenState:
+        """Aktueller Stand."""
+        return TokenState(tuple(self._tokens.values()), self._selected)
+
+    @property
+    def tokens(self) -> tuple[Token, ...]:
+        """Alle Token, das oberste zuletzt."""
+        return tuple(self._tokens.values())
+
+    @property
+    def selected(self) -> Token | None:
+        """Das ausgewählte Token oder ``None``."""
+        return None if self._selected is None else self._tokens[self._selected]
+
+    def add_listener(self, listener: TokenListener) -> None:
+        """Meldet künftig jede Änderung an ``listener``."""
+        self._listeners.append(listener)
+
+    def start_new_map(self, battle_map: BattleMap) -> None:
+        """Neue Karte: alle Token weg."""
+        self._map_size = (battle_map.width, battle_map.height)
+        self._tokens.clear()
+        self._selected = None
+        self._next_id = 1
+        self._notify()
+
+    def add(self, name: str, *, size: float, color: str, x: float, y: float) -> Token:
+        """Setzt ein neues Token und wählt es aus.
+
+        Raises:
+            TokenError: Keine Karte geladen, zu viele Token oder ungültige Werte.
+        """
+        size_px = self._require_map()
+        if len(self._tokens) >= MAX_TOKENS:
+            msg = f"Mehr als {MAX_TOKENS} Figuren pro Karte gehen nicht."
+            raise TokenError(msg)
+        try:
+            token = Token(self._next_id, name.strip(), *self._clamp(x, y, size_px), size, color)
+        except ValueError as error:
+            raise TokenError(str(error)) from error
+        self._tokens[token.token_id] = token
+        self._next_id += 1
+        self._selected = token.token_id
+        logger.info("Token %d '%s' gesetzt.", token.token_id, token.name)
+        self._notify()
+        return token
+
+    def select(self, token_id: int | None) -> None:
+        """Wählt ein Token aus; ``None`` oder unbekannte Nummer heben die Auswahl auf."""
+        selected = token_id if token_id in self._tokens else None
+        if selected != self._selected:
+            self._selected = selected
+            self._notify()
+
+    def move(self, token_id: int, x: float, y: float) -> None:
+        """Verschiebt ein Token (beim Ziehen). Bleibt innerhalb der Karte."""
+        token = self._tokens.get(token_id)
+        if token is None or self._map_size is None:
+            return
+        cx, cy = self._clamp(x, y, self._map_size)
+        # Nach oben holen: Das gezogene Token liegt über den anderen.
+        del self._tokens[token_id]
+        self._tokens[token_id] = dataclasses.replace(token, x=cx, y=cy)
+        self._notify()
+
+    def drop(self, token_id: int, x: float, y: float, grid: GridSpec | None) -> None:
+        """Lässt ein Token los; mit Raster rastet es ein."""
+        token = self._tokens.get(token_id)
+        if token is None:
+            return
+        if grid is not None:
+            x, y = snap_to_grid(x, y, token.size, grid)
+        self.move(token_id, x, y)
+
+    def set_hidden(self, token_id: int, hidden: bool) -> None:
+        """Versteckt ein Token vor den Spielern oder zeigt es wieder."""
+        token = self._tokens.get(token_id)
+        if token is not None and token.hidden != hidden:
+            self._tokens[token_id] = dataclasses.replace(token, hidden=hidden)
+            self._notify()
+
+    def remove(self, token_id: int) -> None:
+        """Nimmt ein Token von der Karte."""
+        if self._tokens.pop(token_id, None) is None:
+            return
+        if self._selected == token_id:
+            self._selected = None
+        self._notify()
+
+    def restore(self, tokens: Iterable[Token]) -> None:
+        """Übernimmt die Token einer Szene (nach dem Laden ihrer Karte).
+
+        Raises:
+            TokenError: Keine Karte geladen, doppelte Nummern oder zu viele Token.
+        """
+        size_px = self._require_map()
+        restored: dict[int, Token] = {}
+        for token in tokens:
+            if token.token_id in restored:
+                msg = f"Token-Nummer {token.token_id} kommt doppelt vor."
+                raise TokenError(msg)
+            cx, cy = self._clamp(token.x, token.y, size_px)
+            restored[token.token_id] = dataclasses.replace(token, x=cx, y=cy)
+        if len(restored) > MAX_TOKENS:
+            msg = f"Mehr als {MAX_TOKENS} Figuren pro Karte gehen nicht."
+            raise TokenError(msg)
+        self._tokens = restored
+        self._selected = None
+        self._next_id = max(restored, default=0) + 1
+        self._notify()
+
+    def _require_map(self) -> tuple[int, int]:
+        if self._map_size is None:
+            msg = "Erst eine Karte öffnen, dann Figuren setzen."
+            raise TokenError(msg)
+        return self._map_size
+
+    @staticmethod
+    def _clamp(x: float, y: float, size: tuple[int, int]) -> tuple[float, float]:
+        return min(max(x, 0.0), float(size[0])), min(max(y, 0.0), float(size[1]))
+
+    def _notify(self) -> None:
+        state = self.state
+        for listener in self._listeners:
+            listener(state)

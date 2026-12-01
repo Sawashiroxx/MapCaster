@@ -9,6 +9,7 @@ from mapcaster.application.fog_tools import FogEditor
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.scenes import SceneError, SceneKeeper
 from mapcaster.application.table_view import TableView
+from mapcaster.application.token_board import TokenBoard
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 
@@ -28,9 +29,11 @@ class Sitting:
         self.session = MapSession(reader)
         self.fog = FogEditor()
         self.table = TableView(40.0 if calibrated else None)
+        self.tokens = TokenBoard()
         self.session.add_listener(self.fog.start_new_map)
         self.session.add_listener(self.table.start_new_map)
-        self.keeper = SceneKeeper(self.session, self.fog, self.table)
+        self.session.add_listener(self.tokens.start_new_map)
+        self.keeper = SceneKeeper(self.session, self.fog, self.table, self.tokens)
 
 
 @pytest.fixture
@@ -54,6 +57,8 @@ def test_scene_round_trip_restores_everything(map_file: Path) -> None:
     before.table.set_show_grid(True)
     before.table.set_true_scale(True)
     before.table.move_center(30, -20)
+    goblin = before.tokens.add("Goblin 1", size=1.0, color="#1e9e57", x=50, y=60)
+    before.tokens.set_hidden(goblin.token_id, True)
     scene = before.keeper.capture()
     assert scene is not None
 
@@ -66,6 +71,8 @@ def test_scene_round_trip_restores_everything(map_file: Path) -> None:
     assert after.table.state.show_grid
     assert after.table.state.true_scale
     assert after.table.state.center == (230.0, 130.0)
+    assert after.tokens.tokens == scene.tokens
+    assert after.tokens.tokens[0].hidden
 
 
 def test_true_scale_stays_off_without_calibration(map_file: Path) -> None:
@@ -115,3 +122,15 @@ def test_missing_map_raises_and_keeps_current_map(map_file: Path, tmp_path: Path
 def test_fog_restore_needs_a_map() -> None:
     with pytest.raises(ValueError, match="Ohne Karte"):
         FogEditor().restore(FogLayer(10, 10).snapshot())
+
+
+def test_invalid_tokens_raise_scene_error(map_file: Path) -> None:
+    sitting = Sitting(FakeReader())
+    sitting.session.load_map(map_file)
+    sitting.tokens.add("A", size=1.0, color="#1e9e57", x=1, y=1)
+    scene = sitting.keeper.capture()
+    assert scene is not None
+    doubled = dataclasses.replace(scene, tokens=scene.tokens * 2)
+
+    with pytest.raises(SceneError, match="Figuren der Szene"):
+        sitting.keeper.apply(doubled)

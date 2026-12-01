@@ -19,6 +19,7 @@ from typing import Any
 from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
+from mapcaster.domain.token import Token
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,18 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
             "cell_size": fog.cell_size,
             "cells": base64.b64encode(zlib.compress(fog.cells)).decode("ascii"),
         },
+        "tokens": [
+            {
+                "id": token.token_id,
+                "name": token.name,
+                "x": token.x,
+                "y": token.y,
+                "size": token.size,
+                "color": token.color,
+                "hidden": token.hidden,
+            }
+            for token in scene.tokens
+        ],
     }
 
 
@@ -136,6 +149,38 @@ def _flag(value: object) -> bool:
         msg = f"Ja/Nein erwartet, bekommen: {value!r}"
         raise TypeError(msg)
     return value
+
+
+# Mehr Figuren nimmt auch die Anwendung nicht an; begrenzt manipulierte Dateien.
+MAX_TOKENS_IN_FILE = 200
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        msg = f"Text erwartet, bekommen: {value!r}"
+        raise TypeError(msg)
+    return value
+
+
+def _tokens(data: object) -> tuple[Token, ...]:
+    if not isinstance(data, list):
+        msg = "Figuren müssen eine Liste sein."
+        raise TypeError(msg)
+    if len(data) > MAX_TOKENS_IN_FILE:
+        msg = f"Mehr als {MAX_TOKENS_IN_FILE} Figuren."
+        raise ValueError(msg)
+    return tuple(
+        Token(
+            token_id=_integer(item["id"]),
+            name=_text(item["name"]),
+            x=_number(item["x"]),
+            y=_number(item["y"]),
+            size=_number(item["size"]),
+            color=_text(item["color"]),
+            hidden=_flag(item["hidden"]),
+        )
+        for item in data
+    )
 
 
 def _fog_cells(encoded: str, columns: int, rows: int) -> bytes:
@@ -180,4 +225,6 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
             cell_size=_integer(fog["cell_size"]),
             cells=_fog_cells(str(fog["cells"]), columns, rows),
         ),
+        # Optional: Szenen aus der Zeit vor den Token haben keinen Eintrag.
+        tokens=_tokens(data.get("tokens", [])),
     )

@@ -5,11 +5,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
 ### Hinzugefügt
 
-- Szenen: *Datei → Szene speichern …* (Strg+S) und *Szene öffnen …* (Strg+Umschalt+O) sichern Karte, Nebel, Raster und Ausschnitt als `.mcscene`. Karten aus dem Baukasten werden neben die Szene kopiert.
+- Figuren (Token): Fläche "Figuren" mit Name, Größe (½ bis 4 Felder) und Farbe. Ziehen mit der Maus, Einrasten im Raster, Verstecken vor den Spielern (H), Entfernen (Entf). Auf dem Beamer liegen Figuren unter dem Nebel; im Feld steht das Kürzel ("G3").
+- Szenen: *Datei → Szene speichern …* (Strg+S) und *Szene öffnen …* (Strg+Umschalt+O) sichern Karte, Nebel, Figuren, Raster und Ausschnitt als `.mcscene`. Karten aus dem Baukasten werden neben die Szene kopiert.
 - Auto-Speichern: Der Stand wird kurz nach jeder Änderung und beim Beenden gesichert. Beim Start fragt MapCaster, ob es mit der letzten Sitzung weitergehen soll; auch über *Datei → Letzte Sitzung fortsetzen*.
 - Update ohne Internet: `MapCaster.exe --install-update <ZIP>` spielt eine heruntergeladene Release-ZIP ein und startet MapCaster neu.
+
+### Geändert
+
+- Seitenleiste scrollt, wenn nicht alle Flächen auf den Bildschirm passen. Textfelder, Auswahllisten und Scrollleisten folgen dem Theme.
+
+### Intern
+
 - CI: Die gebaute `MapCaster.exe` spielt ein Update auf sich selbst ein. Das prüft den echten Weg (Skript starten, beenden, austauschen, neu starten) bei jedem Build.
 
 ## [0.5.3] - 2026-12-01
