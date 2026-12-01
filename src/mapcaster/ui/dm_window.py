@@ -6,7 +6,7 @@ das Menü "Datei" zum Öffnen einer Karte und zum Beenden sowie das Menü
 "Ansicht" zur Theme-Auswahl.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
@@ -96,6 +96,7 @@ class DmWindow(QMainWindow):
             check_for_updates: Ob "Beim Start nach Updates suchen" abgehakt ist.
         """
         super().__init__()
+        self._close_guards: list[Callable[[], bool]] = []
         self.setWindowTitle(f"MapCaster {__version__}")
         self.resize(1024, 768)
 
@@ -334,7 +335,17 @@ class DmWindow(QMainWindow):
         """Leitet die Theme-Wahl als Signal weiter."""
         self.theme_selected.emit(str(action.data()))
 
+    def add_close_guard(self, guard: Callable[[], bool]) -> None:
+        """Wird vor dem Schließen gefragt; ``False`` hält MapCaster offen.
+
+        Damit kann z. B. der Baukasten vor ungespeicherten Änderungen warnen.
+        """
+        self._close_guards.append(guard)
+
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Name ist von Qt vorgegeben
-        """Meldet das Schließen per Signal weiter und schließt dann normal."""
+        """Fragt die Wächter, meldet das Schließen per Signal und schließt dann normal."""
+        if not all(guard() for guard in self._close_guards):
+            event.ignore()
+            return
         self.closed.emit()
         super().closeEvent(event)

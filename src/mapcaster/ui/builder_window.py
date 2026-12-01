@@ -8,7 +8,7 @@ laut Schichtenregel nicht auf Dateien zugreifen).
 
 from pathlib import Path
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -85,6 +85,12 @@ class BuilderWindow(QMainWindow):
         self._builder = builder
         self._dirty = False
         self._last_dir = str(Path.home())
+        # Eine schnelle Mausbewegung malt oft mehrere Felder auf einmal. Neu
+        # gezeichnet wird erst, wenn Qt wieder frei ist: einmal für alle.
+        self._render_timer = QTimer(self)
+        self._render_timer.setSingleShot(True)
+        self._render_timer.setInterval(0)
+        self._render_timer.timeout.connect(lambda: self._render(self._builder.tile_map))
 
         self.canvas = BuilderCanvas()
         self.canvas.stroke_started.connect(builder.begin_stroke)
@@ -208,7 +214,14 @@ class BuilderWindow(QMainWindow):
     def _on_map_changed(self, tile_map: TileMap) -> None:
         self._dirty = True
         self._update_title()
-        self._render(tile_map)
+        self.columns_box.setValue(tile_map.columns)
+        self.rows_box.setValue(tile_map.rows)
+        self._render_timer.start()
+
+    @property
+    def render_pending(self) -> bool:
+        """Ob eine neue Vorschau noch aussteht."""
+        return self._render_timer.isActive()
 
     def _render(self, tile_map: TileMap) -> None:
         cell = preview_cell_px(tile_map.columns, tile_map.rows)
