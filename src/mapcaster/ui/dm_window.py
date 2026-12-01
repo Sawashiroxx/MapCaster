@@ -253,6 +253,8 @@ class DmWindow(QMainWindow):
         auto_action.setChecked(check_for_updates)
         auto_action.toggled.connect(self.auto_update_toggled.emit)
 
+        self._update_actions = (check_action, auto_action)
+
         about_action = QAction("Ü&ber MapCaster", self)
         about_action.triggered.connect(self._show_about)
 
@@ -261,6 +263,16 @@ class DmWindow(QMainWindow):
         help_menu.addAction(auto_action)
         help_menu.addSeparator()
         help_menu.addAction(about_action)
+
+    def use_store_updates(self) -> None:
+        """Store-Version: eigene Update-Suche abschalten, der Store aktualisiert.
+
+        Die Einträge bleiben sichtbar (gesperrt), damit klar ist, warum.
+        """
+        check_action, auto_action = self._update_actions
+        check_action.setText("Updates kommen über den Microsoft Store")
+        check_action.setEnabled(False)
+        auto_action.setEnabled(False)
 
     def _show_about(self) -> None:
         """Zeigt Version und Lizenz."""

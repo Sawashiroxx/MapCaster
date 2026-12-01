@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vorlage für das Store-Paket (MSIX). Aufbau nach der Microsoft-Doku
+  "Package a desktop app manually" (learn.microsoft.com/windows/msix/desktop/
+  desktop-to-uwp-manual-conversion). Die Platzhalter (Name in geschweiften Klammern)
+  füllt packaging/msix_package.py aus store-identity.json und pyproject.toml.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+  <Identity Name="{name}"
+            Version="{version}"
+            Publisher="{publisher}"
+            ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>MapCaster</DisplayName>
+    <PublisherDisplayName>{publisher_display_name}</PublisherDisplayName>
+    <Description>Battlemaps per Beamer auf den Spieltisch: Fog of War, Raster, 1-Zoll-Kalibrierung.</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="de-de" />
+  </Resources>
+  <Dependencies>
+    <!-- uap10:RuntimeBehavior gibt es ab Windows 10, Version 2004 (Build 19041). -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <Application Id="MapCaster" Executable="MapCaster.exe"
+                 uap10:RuntimeBehavior="packagedClassicApp"
+                 uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="MapCaster"
+                          Description="Battlemaps per Beamer auf den Spieltisch"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+</Package>

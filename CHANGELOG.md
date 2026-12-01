@@ -5,6 +5,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Store-Paket (MSIX) für den Microsoft Store, an jedem Release als `MapCaster-<Version>-store-upload.msix`. Anleitung in `docs/store.md`.
+- Die Store-Version erkennt sich selbst und überlässt Updates dem Store.
+
 ### Geändert
 
 - DM-Fenster mit Seitenleiste: Nebel und Raster liegen links auf abgerundeten Flächen statt in zwei Leisten oben. Die Karte bekommt mehr Platz.
