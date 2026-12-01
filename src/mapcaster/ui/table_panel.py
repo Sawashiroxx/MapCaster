@@ -1,0 +1,88 @@
+"""Fläche "Tisch" in der Seitenleiste: was der Tisch gerade zeigt.
+
+Überblick, Schwarzbild und Helligkeit. Die Fläche entscheidet nichts selbst,
+sie meldet per Signal.
+"""
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QWidget
+
+from mapcaster.application.display_profile import MAX_BRIGHTNESS, MIN_BRIGHTNESS
+from mapcaster.ui.card import Card
+
+OVERVIEW_SHORTCUT = "U"
+BLACKOUT_SHORTCUT = "B"
+
+
+class TablePanel(Card):
+    """Überblick, Schwarzbild, Helligkeit.
+
+    Signals:
+        overview_toggled: Ganze Karte zeigen (``True``) oder wieder der Ausschnitt.
+        blackout_toggled: Tisch schwarz (``True``) oder wieder die Karte.
+        brightness_changed: Neue Helligkeit in Prozent (auch beim Ziehen).
+        brightness_chosen: Endgültige Helligkeit (zum Speichern).
+    """
+
+    overview_toggled = Signal(bool)
+    blackout_toggled = Signal(bool)
+    brightness_changed = Signal(int)
+    brightness_chosen = Signal(int)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Baut die Fläche auf; der Tisch zeigt die Karte in voller Helligkeit."""
+        super().__init__("Tisch", parent)
+        self.overview_action = QAction("Überblick", self)
+        self.overview_action.setCheckable(True)
+        self.overview_action.setShortcut(QKeySequence(OVERVIEW_SHORTCUT))
+        self.overview_action.setToolTip(
+            "Ganze Karte zeigen, Nebel bleibt. Der Rahmen zeigt, wo die Gruppe ist "
+            f"(Taste {OVERVIEW_SHORTCUT})"
+        )
+        self.overview_action.toggled.connect(self.overview_toggled.emit)
+        self.blackout_action = QAction("Schwarz", self)
+        self.blackout_action.setCheckable(True)
+        self.blackout_action.setShortcut(QKeySequence(BLACKOUT_SHORTCUT))
+        self.blackout_action.setToolTip(f"Tisch sofort schwarz (Taste {BLACKOUT_SHORTCUT})")
+        self.blackout_action.toggled.connect(self.blackout_toggled.emit)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(6)
+        buttons.addWidget(self.button_for(self.overview_action))
+        buttons.addWidget(self.button_for(self.blackout_action))
+        self.body.addLayout(buttons)
+
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Helligkeit"))
+        row.addStretch()
+        self.brightness_value = QLabel()
+        self.brightness_value.setObjectName("cardValue")
+        row.addWidget(self.brightness_value)
+        self.body.addLayout(row)
+        self.brightness_slider = QSlider(Qt.Orientation.Horizontal)
+        self.brightness_slider.setObjectName("table_brightness")
+        self.brightness_slider.setRange(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+        self.brightness_slider.setValue(MAX_BRIGHTNESS)
+        self.brightness_slider.valueChanged.connect(self._on_brightness)
+        self.brightness_slider.sliderReleased.connect(
+            lambda: self.brightness_chosen.emit(self.brightness_slider.value())
+        )
+        self.body.addWidget(self.brightness_slider)
+        self._show_value(MAX_BRIGHTNESS)
+
+    def show_brightness(self, percent: int) -> None:
+        """Zeigt einen Wert, der nicht vom Nutzer kam, ohne ihn zurückzumelden."""
+        self.brightness_slider.blockSignals(True)
+        self.brightness_slider.setValue(percent)
+        self.brightness_slider.blockSignals(False)
+        self._show_value(percent)
+
+    def _show_value(self, percent: int) -> None:
+        self.brightness_value.setText(f"{percent} %")
+
+    def _on_brightness(self, percent: int) -> None:
+        self._show_value(percent)
+        self.brightness_changed.emit(percent)
+        # Beim Ziehen erst am Ende speichern, nicht bei jedem Zwischenwert.
+        if not self.brightness_slider.isSliderDown():
+            self.brightness_chosen.emit(percent)

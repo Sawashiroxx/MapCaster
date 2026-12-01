@@ -5,8 +5,10 @@ erzeugt mit :func:`dataclasses.replace` eine neue Instanz. Gespeichert und
 geladen wird über :mod:`mapcaster.persistence.settings_repository`.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
+from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.themes import DEFAULT_THEME_ID, theme_ids
 from mapcaster.domain.grid import check_pixels_per_inch
 
@@ -25,7 +27,9 @@ class AppSettings:
         theme: Kennung des Farbthemas, siehe :mod:`mapcaster.application.themes`.
         check_for_updates: Beim Start im Internet nach einer neuen Version suchen.
         beamer_pixels_per_inch: Ergebnis der Kalibrierung: wie viele Beamerpixel
-            auf dem Tisch 1 Zoll messen. ``None`` heißt: noch nicht kalibriert.
+            auf dem Tisch 1 Zoll messen. Aus der Zeit vor den Geräteprofilen;
+            das erste Tisch-Gerät im Vollbild übernimmt den Wert.
+        display_profiles: Kalibrierung, Drehung und Helligkeit je Gerät.
     """
 
     log_level: str = "INFO"
@@ -33,6 +37,7 @@ class AppSettings:
     theme: str = DEFAULT_THEME_ID
     check_for_updates: bool = True
     beamer_pixels_per_inch: float | None = None
+    display_profiles: Mapping[str, DisplayProfile] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -53,6 +58,14 @@ class AppSettings:
             raise TypeError(msg)
         if not isinstance(self.check_for_updates, bool):
             msg = "check_for_updates muss true oder false sein."
+            raise TypeError(msg)
+
+        profiles = self.display_profiles
+        if not isinstance(profiles, Mapping) or not all(
+            isinstance(key, str) and isinstance(profile, DisplayProfile)
+            for key, profile in profiles.items()
+        ):
+            msg = "display_profiles muss Geräte auf Profile abbilden."
             raise TypeError(msg)
 
         ppi = self.beamer_pixels_per_inch

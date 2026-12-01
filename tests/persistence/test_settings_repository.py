@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings import AppSettings
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
 
@@ -73,6 +74,7 @@ def test_saved_file_is_readable_json(settings_file: Path) -> None:
         "theme": "drachenhort",
         "check_for_updates": True,
         "beamer_pixels_per_inch": None,
+        "display_profiles": {},
     }
 
 
@@ -139,3 +141,35 @@ def test_file_that_is_not_utf8_is_a_settings_error(tmp_path: Path) -> None:
 
     with pytest.raises(SettingsFileError):
         JsonSettingsRepository(path).load()
+
+
+def test_display_profiles_survive(settings_file: Path) -> None:
+    settings = AppSettings(display_profiles={"TV 1920x1080": DisplayProfile(41.5, 90, 70)})
+    repository = JsonSettingsRepository(settings_file)
+
+    repository.save(settings)
+
+    assert repository.load() == settings
+
+
+@pytest.mark.parametrize(
+    "profiles",
+    [
+        "x",
+        [],
+        {"TV": 5},
+        {"TV": {"unbekannt": 1}},
+        {"TV": {"rotation": 45}},
+        {"TV": {"rotation": "90"}},
+        {"TV": {"rotation": True}},
+        {"TV": {"brightness": 0}},
+        {"TV": {"pixels_per_inch": 1}},
+        {"TV": {"pixels_per_inch": "40"}},
+    ],
+)
+def test_invalid_display_profiles_are_rejected(settings_file: Path, profiles: object) -> None:
+    settings_file.parent.mkdir(parents=True)
+    settings_file.write_text(json.dumps({"display_profiles": profiles}), encoding="utf-8")
+
+    with pytest.raises(SettingsFileError):
+        JsonSettingsRepository(settings_file).load()

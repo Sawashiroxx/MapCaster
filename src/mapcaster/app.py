@@ -38,6 +38,7 @@ from mapcaster.persistence.settings_repository import JsonSettingsRepository, Se
 from mapcaster.persistence.template_file import JsonTemplateRepository
 from mapcaster.scene_setup import connect_scenes
 from mapcaster.screen_setup import connect_screens
+from mapcaster.table_setup import TableController, connect_table_display
 from mapcaster.token_setup import connect_tokens
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
@@ -155,7 +156,9 @@ def start_ui(
     _connect_maps(dm_window, beamer_window, session, tools)
     connect_builder(dm_window, session, tools.walls, table)
     _connect_fog(dm_window, beamer_window, fog)
-    _connect_table(dm_window, beamer_window, table, service)
+    tabletop = connect_table_display(dm_window, beamer_window, table, service)
+    _connect_table(dm_window, beamer_window, table, tabletop)
+    session.add_listener(lambda _map: tabletop.reset_view())
     connect_tokens(dm_window, beamer_window, tools)
     _connect_walls(dm_window, beamer_window, tools.walls, table)
     _connect_undo(dm_window, tools)
@@ -165,7 +168,7 @@ def start_ui(
     dm_window.closed.connect(beamer_window.close)
     dm_window.closed.connect(app.quit)
 
-    connect_screens(app, dm_window, beamer_window, service)
+    connect_screens(app, dm_window, beamer_window, service, tabletop.use_display)
     _connect_updates(app, dm_window, service, feed)
     dm_window.show()
     return dm_window, beamer_window
@@ -284,16 +287,10 @@ def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
 
 
 def _connect_table(
-    dm_window: DmWindow, beamer_window: BeamerWindow, table: TableView, service: SettingsService
+    dm_window: DmWindow, beamer_window: BeamerWindow, table: TableView, tabletop: TableController
 ) -> None:
     """Raster, echter Maßstab, Ausschnitt verschieben und Beamer-Kalibrierung."""
     panel = dm_window.grid_panel
-
-    def refresh_outline() -> None:
-        # Der Rahmen im DM-Fenster zeigt, was der Beamer gerade zeigt.
-        scaled = table.state.beamer_scale is not None
-        area = beamer_window.map_view.visible_map_area() if scaled else None
-        dm_window.map_view.set_viewport_outline(area)
 
     def on_table_changed(state: TableState) -> None:
         panel.show_state(
@@ -307,7 +304,8 @@ def _connect_table(
         dm_window.map_view.set_grid(grid)
         beamer_window.map_view.set_grid(grid)
         beamer_window.map_view.set_fixed_scale(state.beamer_scale, state.center)
-        refresh_outline()
+        # Der Rahmen im DM-Fenster zeigt, was der Beamer gerade zeigt.
+        tabletop.refresh_outline()
 
     def on_pan(dx: float, dy: float) -> None:
         # Verschieben ergibt nur Sinn, wenn der Beamer einen Ausschnitt zeigt.
@@ -328,7 +326,7 @@ def _connect_table(
             logger.warning("Kalibrierung verworfen: %s", error)
             dm_window.show_error(str(error))
             return
-        service.set_beamer_pixels_per_inch(value)
+        tabletop.save_calibration(value)
         panel.set_calibration(value)
         dm_window.show_info(
             f"Kalibriert: 1 Zoll = {value:.1f} Beamerpixel.\n"
@@ -342,7 +340,6 @@ def _connect_table(
     panel.calibrate_requested.connect(on_calibrate)
     panel.set_calibration(table.state.pixels_per_inch)
     dm_window.map_view.pan_dragged.connect(on_pan)
-    beamer_window.map_view.resized.connect(refresh_outline)
 
 
 def _connect_updates(

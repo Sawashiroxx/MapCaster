@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from mapcaster import __version__
+from mapcaster.application.display_profile import ROTATIONS
 from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
@@ -35,6 +36,7 @@ from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
+from mapcaster.ui.table_panel import TablePanel
 from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
 from mapcaster.ui.wall_panel import WallPanel
@@ -91,6 +93,7 @@ class DmWindow(QMainWindow):
         restore_previous_requested: Die beim Start abgelehnte Sitzung laden.
         beamer_show_requested: Beamer-Fenster (wieder) zeigen.
         beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
+        rotation_chosen: Drehung des Tisch-Bilds in Grad.
     """
 
     closed = Signal()
@@ -110,6 +113,7 @@ class DmWindow(QMainWindow):
     restore_previous_requested = Signal()
     beamer_show_requested = Signal()
     beamer_display_chosen = Signal(str)
+    rotation_chosen = Signal(int)
 
     def __init__(
         self,
@@ -144,17 +148,37 @@ class DmWindow(QMainWindow):
         self.grid_panel = GridPanel()
         self.token_panel = TokenPanel()
         self.wall_panel = WallPanel()
+        self.table_panel = TablePanel()
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
         for panel in self._map_panels:
             panel.setEnabled(False)
 
+        central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(12)
+        layout.addWidget(self._create_sidebar())
+        layout.addWidget(self._pages, stretch=1)
+        self.setCentralWidget(central)
+
+        self._theme_actions: dict[str, QAction] = {}
+        self._create_file_menu()
+        self._create_edit_menu()
+        self._create_view_menu(themes)
+        self._create_beamer_menu()
+        self._create_help_menu(check_for_updates=check_for_updates)
+        self.set_current_theme(current_theme_id)
+
+    def _create_sidebar(self) -> QScrollArea:
+        """Alle Flächen untereinander, bei Bedarf mit Bildlauf."""
         cards = QWidget()
         cards.setObjectName("sidebar")
         side_layout = QVBoxLayout(cards)
         side_layout.setContentsMargins(0, 0, 0, 0)
         side_layout.setSpacing(12)
+        side_layout.addWidget(self.table_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
         side_layout.addWidget(self.wall_panel)
@@ -168,22 +192,7 @@ class DmWindow(QMainWindow):
         sidebar.setFrameShape(QFrame.Shape.NoFrame)
         sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         sidebar.setFixedWidth(SIDEBAR_WIDTH)
-
-        central = QWidget()
-        layout = QHBoxLayout(central)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(12)
-        layout.addWidget(sidebar)
-        layout.addWidget(self._pages, stretch=1)
-        self.setCentralWidget(central)
-
-        self._theme_actions: dict[str, QAction] = {}
-        self._create_file_menu()
-        self._create_edit_menu()
-        self._create_view_menu(themes)
-        self._create_beamer_menu()
-        self._create_help_menu(check_for_updates=check_for_updates)
-        self.set_current_theme(current_theme_id)
+        return sidebar
 
     def show_map(self, pixmap: QPixmap) -> None:
         """Zeigt eine Karte an Stelle des Hinweistexts und schaltet die Nebel-Werkzeuge frei.
@@ -406,6 +415,25 @@ class DmWindow(QMainWindow):
         self._display_group.triggered.connect(
             lambda action: self.beamer_display_chosen.emit(str(action.data()))
         )
+
+        self._rotation_group = QActionGroup(self)
+        self._rotation_group.setExclusive(True)
+        rotation_menu = menu.addMenu("Bild &drehen")
+        for degrees in ROTATIONS:
+            action = QAction(f"{degrees}°" if degrees else "Nicht gedreht", self)
+            action.setCheckable(True)
+            action.setData(degrees)
+            action.setChecked(degrees == 0)
+            self._rotation_group.addAction(action)
+            rotation_menu.addAction(action)
+        self._rotation_group.triggered.connect(
+            lambda action: self.rotation_chosen.emit(int(action.data()))
+        )
+
+    def show_rotation(self, degrees: int) -> None:
+        """Hakt die Drehung im Menü ab, ohne sie zurückzumelden."""
+        for action in self._rotation_group.actions():
+            action.setChecked(action.data() == degrees)
 
     def show_displays(self, displays: Sequence[Display], chosen: str | None) -> None:
         """Füllt *Beamer → Bildschirm* neu und hakt die Wahl ab.

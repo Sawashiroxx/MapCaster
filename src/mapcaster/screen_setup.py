@@ -7,8 +7,9 @@
 """
 
 import logging
+from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QTimer
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from mapcaster.application.beamer_setup import plan_beamer_placement
@@ -29,7 +30,13 @@ COVER_QUESTION = (
 
 
 class ScreenController(QObject):
-    """Hält das Beamer-Fenster auf dem richtigen Bildschirm."""
+    """Hält das Beamer-Fenster auf dem richtigen Bildschirm.
+
+    Signals:
+        placed: Das Beamer-Fenster liegt jetzt dort (:class:`BeamerPlacement`).
+    """
+
+    placed = Signal(object)
 
     def __init__(
         self,
@@ -101,6 +108,7 @@ class ScreenController(QObject):
             return
         self._placement = placement
         self._beamer.show_on(screen, fullscreen=placement.fullscreen)
+        self.placed.emit(placement)
         if self._dm.isVisible():
             # Tasten sollen weiter beim DM landen, nicht beim Beamer-Fenster.
             self._dm.activateWindow()
@@ -118,13 +126,25 @@ class ScreenController(QObject):
 
 
 def connect_screens(
-    app: QApplication, dm_window: DmWindow, beamer_window: BeamerWindow, service: SettingsService
+    app: QApplication,
+    dm_window: DmWindow,
+    beamer_window: BeamerWindow,
+    service: SettingsService,
+    on_placed: Callable[[BeamerPlacement], None],
 ) -> ScreenController:
     """Richtet die Beamer-Verwaltung ein und platziert das Beamer-Fenster.
+
+    Args:
+        app: Die laufende Qt-Anwendung.
+        dm_window: Menü und Rückfragen.
+        beamer_window: Das Fenster für den Tisch.
+        service: Einstellungen.
+        on_placed: Erfährt jeden neuen Platz, auch den ersten.
 
     Returns:
         Der Controller. Er hängt am DM-Fenster und lebt so lange wie dieses.
     """
     controller = ScreenController(app, dm_window, beamer_window, service)
+    controller.placed.connect(on_placed)
     controller.place()
     return controller

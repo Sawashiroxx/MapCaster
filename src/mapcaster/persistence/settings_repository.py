@@ -17,6 +17,7 @@ from dataclasses import asdict, fields
 from pathlib import Path
 from typing import Any
 
+from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings import AppSettings
 from mapcaster.persistence.atomic_file import write_text_atomic
 
@@ -114,7 +115,12 @@ class JsonSettingsRepository:
 
         values = {key: value for key, value in raw.items() if key in known}
         try:
+            if "display_profiles" in values:
+                values["display_profiles"] = {
+                    key: DisplayProfile(**profile)
+                    for key, profile in values["display_profiles"].items()
+                }
             return AppSettings(**values)
-        except (TypeError, ValueError, OverflowError) as error:
+        except (AttributeError, TypeError, ValueError, OverflowError) as error:
             msg = f"Ungültiger Wert in {self._file_path}: {error}"
             raise SettingsFileError(msg) from error

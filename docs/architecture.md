@@ -40,6 +40,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `scene_setup.py` | Teil des Startpunkts: Szenen speichern/öffnen, Auto-Speichern, Fortsetzen | alles | – |
 | `token_setup.py` | Teil des Startpunkts: Figuren, Monster, Fallen, Rätsel und Vorlagen | alles | – |
 | `screen_setup.py` | Teil des Startpunkts: Beamer-Fenster platzieren, Bildschirm wählen, An- und Abstecken | alles | – |
+| `table_setup.py` | Teil des Startpunkts: Überblick, Schwarzbild, Geräteprofile (Kalibrierung, Drehung, Helligkeit) | alles | – |
 | `benchmark.py` | Leistungstest (`--leistungstest`): zeichnet Karte, Licht mit echter Sichtberechnung und Wasser, misst die Zeit pro Bild | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
@@ -67,7 +68,7 @@ Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert
 ### Raster und echter Maßstab (ADR 0009)
 
 1. `GridSpec` (Domäne): Feldgröße und Versatz in Kartenpixeln, liefert die Linienpositionen.
-2. Kalibrierung: Der Beamer zeigt eine Linie bekannter Pixellänge (`CalibrationPattern`), der DM misst sie in cm. `pixels_per_inch()` rechnet das in Beamerpixel pro Zoll um, gespeichert in `settings.json` (`beamer_pixels_per_inch`).
+2. Kalibrierung: Der Beamer zeigt eine Linie bekannter Pixellänge (`CalibrationPattern`), der DM misst sie in cm. `pixels_per_inch()` rechnet das in Beamerpixel pro Zoll um, gespeichert in `settings.json` je Gerät (`display_profiles`, Schlüssel ist `Display.profile_key` aus Gerät und Auflösung).
 3. `TableView` (Anwendung) hält Raster, Maßstab an/aus und die Mitte des Beamer-Ausschnitts. Maßstab = Beamerpixel pro Zoll ÷ Kartenpixel pro Feld.
 4. `ViewTransform` (Domäne) beschreibt, wie die Karte im Fenster liegt: `fit` (ganze Karte, DM und Beamer ohne Maßstab) oder `centered` (fester Maßstab um einen Kartenpunkt). `MapView` gibt sie dem `QPainter` als Transformation; Karte, Raster und Nebel werden deshalb alle in Kartenpixeln gezeichnet.
 5. Der DM sieht den Beamer-Ausschnitt als Rahmen und verschiebt ihn mit der rechten Maustaste (`pan_dragged`).

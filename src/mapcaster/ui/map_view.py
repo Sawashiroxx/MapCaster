@@ -86,6 +86,7 @@ PLAYER_MARGIN = 1
 # Beim weichen Skalieren rundet Qt volle Deckkraft stellenweise auf 254 von 255.
 # Auf dem Beamer wird der Nebel deshalb zweimal gemalt, dann ist Verdecktes schwarz.
 PLAYER_FOG_PASSES = 2
+FULL_BRIGHTNESS = 100
 # Zoom im DM-Fenster, 1 = ganze Karte. Eine Raste am Mausrad sind 120 Einheiten.
 MAX_ZOOM = 16.0
 ZOOM_STEP = 1.25
@@ -212,6 +213,10 @@ class MapView(QWidget):
         self._fixed_scale: float | None = None
         self._center: tuple[float, float] = (0.0, 0.0)
         self._viewport: Rect | None = None
+        # Nur Tisch: ganze Karte trotz Maßstab, Drehung (Grad), Helligkeit (Prozent).
+        self._overview = False
+        self._rotation = 0
+        self._brightness = 100
         self._tokens: tuple[Token, ...] = ()
         self._token_grid = GridSpec(100.0)
         self._selected_token: int | None = None
@@ -312,6 +317,47 @@ class MapView(QWidget):
         self._center = center
         self.update()
 
+    def set_overview(self, enabled: bool) -> None:
+        """Zeigt die ganze Karte, auch wenn ein Maßstab eingestellt ist."""
+        self._overview = enabled
+        self.update()
+
+    def set_rotation(self, degrees: int) -> None:
+        """Dreht das Bild im Uhrzeigersinn (0, 90, 180 oder 270 Grad). Nur für den Tisch."""
+        self._rotation = degrees
+        self.update()
+
+    def set_brightness(self, percent: int) -> None:
+        """Dunkelt das Bild ab (100 = volle Helligkeit)."""
+        self._brightness = percent
+        self.update()
+
+    def section_area(self) -> Rect | None:
+        """Ausschnitt der Karte im eingestellten Maßstab, auch während des Überblicks.
+
+        ``None``, wenn ohne Maßstab die ganze Karte gezeigt wird.
+        """
+        if self._pixmap is None or self._fixed_scale is None:
+            return None
+        area = self._area()
+        return ViewTransform.centered(self._fixed_scale, *self._center, area).visible_map_area(area)
+
+    def _area(self) -> Rect:
+        """Zeichenfläche aus Sicht der Karte; bei 90 und 270 Grad sind die Seiten getauscht."""
+        if self._rotation in (90, 270):
+            return Rect(0, 0, self.height(), self.width())
+        return Rect(0, 0, self.width(), self.height())
+
+    def _rotation_transform(self) -> QTransform:
+        """Von der (ungedrehten) Zeichenfläche auf das Widget."""
+        shift = {
+            0: (0, 0),
+            90: (self.width(), 0),
+            180: (self.width(), self.height()),
+            270: (0, self.height()),
+        }[self._rotation]
+        return QTransform().translate(*shift).rotate(self._rotation)
+
     def set_viewport_outline(self, area: Rect | None) -> None:
         """Rahmen für den Beamer-Ausschnitt (in Kartenpixeln) oder ``None`` für keinen."""
         self._viewport = area
@@ -341,8 +387,8 @@ class MapView(QWidget):
         """
         if self._pixmap is None or self.width() <= 0 or self.height() <= 0:
             return None
-        area = Rect(0, 0, self.width(), self.height())
-        if self._fixed_scale is not None:
+        area = self._area()
+        if self._fixed_scale is not None and not self._overview:
             return ViewTransform.centered(self._fixed_scale, *self._center, area)
         if self._zoom > 1:
             return ViewTransform.zoomed(*self._map_size, area, self._zoom, self._zoom_center)
@@ -360,7 +406,7 @@ class MapView(QWidget):
         transform = self.view_transform()
         if transform is None:
             return None
-        return transform.visible_map_area(Rect(0, 0, self.width(), self.height()))
+        return transform.visible_map_area(self._area())
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Name von Qt
         """Meldet die neue Größe weiter."""
@@ -649,12 +695,16 @@ class MapView(QWidget):
         painter = QPainter(self)
         # Glatte Skalierung: Karte wird nicht pixelig, Nebelkanten werden weich.
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, on=True)
+        rotation = self._rotation_transform()
+        painter.setTransform(rotation)
         if not self._interactive:
             painter.setClipRect(self._player_clip(transform))
+        # Erst die Karte auf die Fläche, dann die Fläche aufs Fenster drehen.
         painter.setTransform(
             QTransform(
                 transform.scale, 0, 0, transform.scale, transform.offset_x, transform.offset_y
             )
+            * rotation
         )
         map_width, map_height = self._map_size
         painter.drawPixmap(QPointF(0, 0), self._pixmap)
@@ -675,12 +725,20 @@ class MapView(QWidget):
         if self._interactive:
             self._paint_walls(painter)
             self._paint_tokens(painter)
-        painter.resetTransform()
+        painter.setTransform(rotation)
 
-        if self._interactive:
+        if self._interactive or self._overview:
             self._paint_viewport(painter, transform)
+        if self._interactive:
             self._paint_preview(painter, transform)
+        painter.resetTransform()
+        self._paint_dimming(painter)
         painter.end()
+
+    def _paint_dimming(self, painter: QPainter) -> None:
+        if self._brightness < FULL_BRIGHTNESS:
+            painter.setOpacity(1 - self._brightness / FULL_BRIGHTNESS)
+            painter.fillRect(self.rect(), QColor("black"))
 
     def _player_clip(self, transform: ViewTransform) -> QRect:
         """Nur ganze Pixel innerhalb der Karte, damit Spieler nichts Verdecktes sehen.
@@ -693,7 +751,8 @@ class MapView(QWidget):
         right = math.floor(area.x + area.width) - PLAYER_MARGIN
         bottom = math.floor(area.y + area.height) - PLAYER_MARGIN
         inside = QRect(left, top, max(0, right - left), max(0, bottom - top))
-        return inside.intersected(self.rect())
+        area = self._area()
+        return inside.intersected(QRect(0, 0, int(area.width), int(area.height)))
 
     def _paint_grid(self, painter: QPainter, grid: GridSpec) -> None:
         map_width, map_height = self._map_size

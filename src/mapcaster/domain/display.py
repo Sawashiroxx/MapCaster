@@ -25,6 +25,7 @@ class Display:
         width: Breite in Pixeln.
         height: Höhe in Pixeln.
         is_primary: ``True`` für den Hauptbildschirm des Systems.
+        device: Hersteller, Modell und Seriennummer, soweit bekannt.
     """
 
     name: str
@@ -33,12 +34,23 @@ class Display:
     width: int
     height: int
     is_primary: bool
+    device: str = ""
 
     def __post_init__(self) -> None:
         """Prüft, dass die Größe sinnvoll ist."""
         if self.width <= 0 or self.height <= 0:
             msg = f"Ungültige Bildschirmgröße {self.width}x{self.height} für '{self.name}'"
             raise ValueError(msg)
+
+    @property
+    def profile_key(self) -> str:
+        """Schlüssel für die Einstellungen dieses Geräts.
+
+        Windows vergibt Namen wie ``DISPLAY2`` je nach Anschluss neu, deshalb
+        zählt das Gerät. Die Auflösung gehört dazu: Mit anderer Auflösung oder
+        Skalierung stimmt die Kalibrierung nicht mehr.
+        """
+        return f"{self.device or self.name} {self.width}x{self.height}".strip()
 
 
 @dataclass(frozen=True, slots=True)
