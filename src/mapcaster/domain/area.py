@@ -12,9 +12,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.units import Units
 
-FEET_PER_FIELD = 5
-METERS_PER_FIELD = 1.5
 CIRCLE_POINTS = 64
 
 Point = tuple[float, float]
@@ -79,12 +78,11 @@ class Area:
             return round(max(abs(dx), abs(dy)) / grid.cell_px)
         return round(math.hypot(dx, dy) / grid.cell_px)
 
-    def text(self, grid: GridSpec) -> str:
-        """Beschriftung, z. B. "4 Felder, 20 Fuß (6 m)"."""
+    def text(self, grid: GridSpec, units: Units) -> str:
+        """Beschriftung, z. B. "4 Felder, 6 m"."""
         fields = self.fields(grid)
-        meters = f"{fields * METERS_PER_FIELD:g}".replace(".", ",")
         noun = "Feld" if fields == 1 else "Felder"
-        return f"{fields} {noun}, {fields * FEET_PER_FIELD} Fuß ({meters} m)"
+        return f"{fields} {noun}, {units.distance(fields)}"
 
     def outline(self, grid: GridSpec) -> tuple[Point, ...]:
         """Umriss als Polygon; beim Maßband nur die zwei Enden.

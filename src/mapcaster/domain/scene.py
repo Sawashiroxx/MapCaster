@@ -1,7 +1,7 @@
 """Eine Szene: alles, was zu einer laufenden Karte am Spieltisch gehört.
 
-Karte, Nebel, Raster, Ausschnitt, Token und Wände. Später kommen Lichter
-dazu; deshalb hat das Dateiformat eine Versionsnummer.
+Karte, Nebel, Raster, Ausschnitt, Token und Wände. Das Dateiformat hat eine
+Versionsnummer, weil noch mehr dazukommt (z. B. Lichter).
 """
 
 from dataclasses import dataclass

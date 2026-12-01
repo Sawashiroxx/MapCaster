@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (
 )
 
 from mapcaster.domain.token import MAX_NAME_LENGTH, Token
-from mapcaster.ui.token_panel import TOKEN_COLOR_CHOICES, TOKEN_SIZE_CHOICES, color_icon, sight_box
+from mapcaster.domain.units import Units
+from mapcaster.ui.token_panel import TOKEN_COLOR_CHOICES, TOKEN_SIZE_CHOICES, SightBox, color_icon
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,9 +34,11 @@ class TokenValues:
 
 
 class TokenDialog(QDialog):
-    """Fragt Name, Größe und Farbe ab, vorbelegt mit den jetzigen Werten."""
+    """Fragt Name, Größe, Farbe und Sichtweite ab, vorbelegt mit den jetzigen Werten."""
 
-    def __init__(self, token: Token, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, token: Token, parent: QWidget | None = None, units: Units = Units.METRIC
+    ) -> None:
         """Baut den Dialog für eine Figur."""
         super().__init__(parent)
         self.setWindowTitle(f"{token.kind.label} ändern")
@@ -54,7 +57,7 @@ class TokenDialog(QDialog):
             self.color_box.addItem(color_icon(token.color), token.color, token.color)
         self.color_box.setCurrentIndex(self.color_box.findData(token.color))
 
-        self.sight_box = sight_box(token.sight)
+        self.sight_box = SightBox(token.sight, units)
 
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel

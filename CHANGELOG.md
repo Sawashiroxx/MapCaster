@@ -5,6 +5,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Maßeinheiten umschalten unter *Ansicht → Maßeinheiten*: metrisch (m, cm) oder imperial (Fuß, Zoll). Gilt für Messen, Kampf-Flächen, Sichtweite und Kalibrieren.
+
+### Geändert
+
+- Entfernungen stehen nur noch in der gewählten Einheit da, vorher in Fuß und Metern zugleich.
+- Handbuch neu gegliedert, mit Schnellstart, Tastenübersicht und Hilfe bei Problemen. README und Architektur auf den aktuellen Stand gebracht, ADR 0012 ergänzt.
+
 ## [0.14.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -267,7 +278,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.15.0
 [0.14.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.14.0
 [0.13.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.13.0
 [0.12.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.12.0

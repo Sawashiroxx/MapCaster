@@ -11,11 +11,11 @@ from PySide6.QtWidgets import QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, 
 
 from mapcaster.application.table_view import DEFAULT_CELL_PX
 from mapcaster.domain.grid import MAX_CELL_PX, MIN_CELL_PX
+from mapcaster.domain.units import Units
 from mapcaster.ui.card import Card
 
 GRID_SHORTCUT = "G"
 TRUE_SCALE_SHORTCUT = "M"
-TRUE_SCALE_TOOLTIP = "1 Rasterfeld = 1 Zoll auf dem Tisch (Taste M)"
 NOT_CALIBRATED_TOOLTIP = "Erst den Beamer kalibrieren"
 NOT_CALIBRATED_TEXT = "Beamer noch nicht kalibriert"
 
@@ -38,6 +38,8 @@ class GridPanel(Card):
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; echter Maßstab ist gesperrt, bis kalibriert wurde."""
         super().__init__("Raster", parent)
+        self._units = Units.METRIC
+        self._pixels_per_inch: float | None = None
 
         self.grid_action = QAction("Raster anzeigen", self)
         self.grid_action.setCheckable(True)
@@ -71,7 +73,9 @@ class GridPanel(Card):
         self.body.addWidget(self.button_for(self.true_scale_action))
 
         self.calibrate_action = QAction("Beamer kalibrieren …", self)
-        self.calibrate_action.setToolTip("Linie auf dem Tisch ausmessen, damit 1 Zoll stimmt")
+        self.calibrate_action.setToolTip(
+            "Linie auf dem Tisch ausmessen, damit die Feldgröße stimmt"
+        )
         self.calibrate_action.triggered.connect(self.calibrate_requested.emit)
         self.body.addWidget(self.button_for(self.calibrate_action))
 
@@ -138,6 +142,7 @@ class GridPanel(Card):
         Args:
             pixels_per_inch: Beamerpixel pro Zoll oder ``None`` (nicht kalibriert).
         """
+        self._pixels_per_inch = pixels_per_inch
         available = pixels_per_inch is not None
         if not available:
             # Ohne Meldung: Der Wunsch bleibt gemerkt, bis wieder kalibriert ist.
@@ -145,12 +150,19 @@ class GridPanel(Card):
             self.true_scale_action.setChecked(False)
             self.true_scale_action.blockSignals(False)
         self.true_scale_action.setEnabled(available)
-        self.true_scale_action.setToolTip(
-            TRUE_SCALE_TOOLTIP if available else NOT_CALIBRATED_TOOLTIP
-        )
+        size = self._units.field_on_table
+        scale_tooltip = f"1 Rasterfeld = {size} auf dem Tisch (Taste {TRUE_SCALE_SHORTCUT})"
+        self.true_scale_action.setToolTip(scale_tooltip if available else NOT_CALIBRATED_TOOLTIP)
         if pixels_per_inch is None:
             self.calibration_label.setText(NOT_CALIBRATED_TEXT)
         else:
             # float(): aus settings.json kann auch eine ganze Zahl kommen.
             value = QLocale().toString(float(pixels_per_inch), "f", 1)
-            self.calibration_label.setText(f"Kalibriert: 1 Zoll = {value} Beamerpixel")
+            self.calibration_label.setText(
+                f"Kalibriert: 1 Feld ({self._units.field_on_table}) = {value} Beamerpixel"
+            )
+
+    def set_units(self, units: Units) -> None:
+        """Zeigt die Kalibrierung in anderen Maßeinheiten."""
+        self._units = units
+        self.set_calibration(self._pixels_per_inch)

@@ -1,19 +1,20 @@
 # MapCaster
 
-Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token und 1-Zoll-Raster. Auch für einen Fernseher im Tisch. Läuft standalone auf Windows und Linux.
+Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beamer von oben oder auf einem Fernseher im Tisch. Mit Fog of War, echtem 1-Zoll-Maßstab für Miniaturen, Figuren, Türen und Kampf-Werkzeugen. Gebaut für D&D, für andere Pen-&-Paper-Systeme genauso brauchbar. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.14.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.15.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
 
 ## Was MapCaster macht
 
-- **DM-Fenster** auf dem Laptop: Hier steuert der Spielleiter alles.
-- **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
-- Alles läuft auf **einem Rechner**, ohne Server und ohne Cloud. Internet braucht es nur für die Update-Suche.
-- **Figuren, Monster, Fallen, Rätsel**: aus Vorlagen oder frei setzen, eigene Vorlagen speichern, Notizen nur für den DM, ziehen, einrasten, vor den Spielern verstecken.
-- **Wände und Türen**: für Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Türen offen, zu oder verschlossen; die Spieler sehen sie auf dem Tisch.
-- **Szenen**: Karte, Nebel, Figuren, Wände, Raster und Ausschnitt werden automatisch gesichert; beim nächsten Start geht es dort weiter. Eigene Szenen über *Datei → Szene speichern/öffnen*.
-- **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*). Ohne Internet: `MapCaster.exe --install-update <ZIP>` (siehe Handbuch).
-- **Leistungstest**: `MapCaster.exe --leistungstest` misst, ob der Rechner Licht und Animationen schafft (siehe Handbuch).
+- **Zwei Fenster, ein Rechner:** Am Laptop steuert der Spielleiter, auf dem Tisch sehen die Spieler nur, was freigegeben ist. Ohne Server und ohne Cloud, Internet braucht es nur für die Update-Suche.
+- **Tisch:** Beamer oder Fernseher, im laufenden Spiel ansteckbar. Echter Maßstab, Überblick, Schwarzbild, drehen, dimmen. Kalibrierung und Ansicht merkt sich MapCaster je Gerät.
+- **Karten:** PNG, JPG und WEBP öffnen oder im Karten-Baukasten selbst bauen.
+- **Nebel:** mit Pinsel und Rechteck, mit Rückgängig. Auf Wunsch lichtet er sich um die Figuren, Wände halten die Sicht auf.
+- **Figuren, Monster, Fallen, Rätsel:** aus Vorlagen oder frei, mit Zuständen und Notizen nur für den Spielleiter.
+- **Wände und Türen:** Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Türen offen, zu, verschlossen oder geheim.
+- **Kampf-Werkzeuge** (zuschaltbar): Entfernungen messen, Flächen für Zauber. Metrisch oder imperial.
+- **Szenen:** automatisch gesichert, beim nächsten Start geht es dort weiter.
+- **Updates:** meldet neue Versionen und spielt sie auf Wunsch selbst ein, auch ohne Internet aus einer ZIP.
 
 ## Windows-Programm (ohne Python)
 
@@ -54,15 +55,11 @@ uv run mapcaster
 
 Alternativ: `uv run python -m mapcaster`.
 
-- **Zwei Bildschirme** (Laptop + Beamer): Das Beamer-Fenster geht automatisch im Vollbild auf den Bildschirm, der *nicht* der Hauptbildschirm ist.
-- **Ein Bildschirm**: Das Beamer-Fenster öffnet sich als normales Fenster, damit du das DM-Fenster weiter bedienen kannst.
-- **Karte öffnen**: *Datei → Karte öffnen …* oder `Strg+O` (PNG, JPG, WEBP). Die Karte erscheint im DM-Fenster und auf dem Beamer, eingepasst ohne Verzerrung.
-- **Beenden**: DM-Fenster schließen oder `Strg+Q`. Das Beamer-Fenster geht dann mit zu.
-- **Beispielkarte**: *Datei → Beispielkarte öffnen* lädt "Die versunkene Gruft" (25 × 18 Felder zu 100 px) zum Ausprobieren.
-- **Karten-Baukasten**: *Datei → Karten-Baukasten* (Strg+B): eigene Dungeons Feld für Feld malen (Boden, Wasser, Gras, Türen, Säulen, Fackeln …), Wände entstehen automatisch. Speichern als `.mcmap`, Export als PNG, "Auf den Tisch" öffnet die Karte sofort.
-- **Fog of War**: Neue Karten sind komplett verdeckt. Fläche *Nebel* in der Seitenleiste: `1` Pinsel auf, `2` Pinsel zu, `3` Rechteck auf, `4` Rechteck zu, `[` / `]` Pinselgröße. Auf dem Beamer ist Verdecktes schwarz, im DM-Fenster nur abgedunkelt.
-- **Raster und echter Maßstab**: Fläche *Raster*: `G` Raster an/aus, Feldgröße und Versatz der Karte einstellen. Einmal *Beamer kalibrieren* (Linie mit dem Lineal messen), dann `M` *Echter Maßstab*: 1 Feld = 1 Zoll auf dem Tisch. Rechte Maustaste im DM-Fenster verschiebt den Ausschnitt.
-- **Theme wechseln**: *Ansicht → Theme*. Die Wahl wird sofort gespeichert. Das Beamer-Bild bleibt immer schwarz.
+- **Zwei Bildschirme**: Das Fenster für den Tisch geht automatisch im Vollbild auf den Bildschirm, der *nicht* der Hauptbildschirm ist.
+- **Ein Bildschirm**: Es öffnet sich als normales Fenster, damit du das DM-Fenster weiter bedienen kannst.
+- **Zum Ausprobieren**: *Datei → Beispielkarte öffnen* lädt "Die versunkene Gruft" (25 × 18 Felder zu 100 px).
+
+Die ganze Bedienung samt Tastenübersicht steht im [Handbuch](docs/handbuch.md).
 
 ## Einstellungen
 
@@ -90,13 +87,14 @@ Beispiel:
 | `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
 | `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Einfacher über *Beamer → Bildschirm*. |
 | `check_for_updates` | `true` | Beim Start nach einer neuen Version suchen. Auch über *Hilfe → Beim Start nach Updates suchen*. |
-| `beamer_pixels_per_inch` | `null` | Ergebnis der Kalibrierung (Beamerpixel pro Zoll auf dem Tisch). `null` = noch nicht kalibriert. Einfacher über *Beamer kalibrieren*. |
+| `beamer_pixels_per_inch` | `null` | Kalibrierung aus der Zeit vor den Geräteprofilen. Das erste Gerät im Vollbild übernimmt sie, danach steht hier `null`. |
 | `display_profiles` | `{}` | Kalibrierung, Drehung und Helligkeit je Gerät. Trägt MapCaster selbst ein. |
 | `auto_reveal` | `false` | Nebel um Figuren lichten. Einfacher über *Nebel → Sicht der Figuren*. |
 | `show_combat` | `false` | Kampf-Werkzeuge einblenden. Einfacher über *Ansicht → Kampf-Werkzeuge*. |
+| `units` | `"metrisch"` | Maßeinheiten: `metrisch` oder `imperial`. Einfacher über *Ansicht → Maßeinheiten*. |
 | `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
-Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten, schreibt den Fehler ins Log und sichert die Datei als `settings.json.kaputt`, damit das nächste Speichern nichts überschreibt.
+Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten, schreibt den Fehler ins Log und sichert die Datei als `settings.json.kaputt`, damit das nächste Speichern nichts überschreibt. Im selben Ordner liegen die letzte Sitzung (`zuletzt.mcscene`), die zuletzt abgelehnte (`abgelehnt.mcscene`) und die eigenen Vorlagen (`vorlagen.json`).
 
 ## Entwicklung
 
@@ -108,7 +106,7 @@ Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten, schreibt de
 | `uv run ruff check .` | Linting |
 | `uv run mypy` | statische Typprüfung (strikt) |
 
-Alles davon läuft auch in der CI (GitHub Actions) bei jedem Push und Pull Request, auf Linux und Windows mit Python 3.14 und 3.15. Danach baut die CI das Windows-Programm. Wie gearbeitet wird (Branches, Commits, Definition of Done), steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Alles davon läuft auch in der CI (GitHub Actions) bei jedem Pull Request und bei jedem Push auf `main`, auf Linux und Windows mit Python 3.14 und 3.15. Danach baut die CI das Windows-Programm und spielt mit der echten `.exe` ein Update ein. Wie gearbeitet wird (Branches, Commits, Definition of Done), steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projektstruktur
 
@@ -120,6 +118,8 @@ src/mapcaster/
 ├── infrastructure/ Netzwerk und Windows: Update-Abruf und -Installation
 ├── ui/            Qt-Fenster, Karte, Themes, Icon (PySide6)
 ├── app.py         Startpunkt: steckt die Schichten zusammen
+├── *_setup.py     Teile des Startpunkts, je Bereich einer (Tisch, Figuren, Kampf, Szenen …)
+├── benchmark.py   Leistungstest
 └── logging_setup.py
 tests/             gleiche Ordnerstruktur wie src/mapcaster
 docs/              Architektur, Entscheidungen (ADR), Handbuch
@@ -148,9 +148,12 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.12.0 | Überblick, Schwarzbild, Bild drehen und dimmen, Werte je Gerät ✅ |
 | 0.13.0 | Nebel lichtet sich um Figuren (zuschaltbar) ✅ |
 | 0.14.0 | Kampf-Werkzeuge (Messen, Flächen), Zustände an Figuren ✅ |
-| … | Licht und Sicht, Animationen |
-| … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
-| später | Kamera erkennt Figuren auf dem Tisch |
+| 0.15.0 | Maßeinheiten metrisch/imperial, Doku überarbeitet ✅ |
+| … | Licht und Schatten |
+| … | 4-Ecken-Entzerrung für schräg stehende Beamer |
+| … | Animationen |
+| … | Komfort: Rückgängig für Figuren, zuletzt benutzte Szenen, Baukasten-Werkzeuge |
+| zum Schluss | Kamera erkennt, auf welchem Feld eine Miniatur steht |
 
 **Nicht in Version 1:** Projection Mapping auf 3D-Gelände, Würfel, Charakterbögen, Online-Spiel, Sound.
 

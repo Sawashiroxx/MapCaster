@@ -1,1 +1,1 @@
-"""Persistenzschicht: Dateizugriff (Einstellungen, später Szenen und Kalibrierprofile)."""
+"""Persistenzschicht: Dateizugriff (Einstellungen, Szenen, Vorlagen, Baukasten-Karten)."""

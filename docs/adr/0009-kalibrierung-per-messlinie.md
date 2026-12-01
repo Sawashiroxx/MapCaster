@@ -1,6 +1,6 @@
 # ADR 0009: 1-Zoll-Kalibrierung über eine gemessene Linie
 
-- **Status:** angenommen
+- **Status:** angenommen, ergänzt durch [ADR 0012](0012-werte-je-tisch-geraet.md) (Werte je Gerät)
 - **Datum:** 30.11.2026
 
 ## Kontext
