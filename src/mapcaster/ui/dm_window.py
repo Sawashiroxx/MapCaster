@@ -29,8 +29,11 @@ from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
+from mapcaster.ui.sample_map import sample_map_path
 
-PLACEHOLDER_TEXT = "Noch keine Karte geladen."
+PLACEHOLDER_TEXT = (
+    "Noch keine Karte geladen.\n\nZum Ausprobieren: Datei \u2192 Beispielkarte öffnen"
+)
 QUIT_SHORTCUT = "Ctrl+Q"
 
 # Breite der Seitenleiste mit den Flächen "Nebel" und "Raster".
@@ -70,6 +73,7 @@ class DmWindow(QMainWindow):
     closed = Signal()
     theme_selected = Signal(str)
     map_file_chosen = Signal(str)
+    builder_requested = Signal()
     update_check_requested = Signal()
     auto_update_toggled = Signal(bool)
     fog_tool_selected = Signal(str)
@@ -208,6 +212,15 @@ class DmWindow(QMainWindow):
         open_action.setShortcut(QKeySequence(OPEN_MAP_SHORTCUT))
         open_action.triggered.connect(self._ask_for_map_file)
 
+        builder_action = QAction("Karten-Bau&kasten …", self)
+        builder_action.setShortcut(QKeySequence("Ctrl+B"))
+        builder_action.setToolTip("Eigene Karten Feld für Feld bauen")
+        builder_action.triggered.connect(self.builder_requested.emit)
+
+        sample_action = QAction("&Beispielkarte öffnen", self)
+        sample_action.setToolTip("Mitgelieferte Testkarte, 25 x 18 Felder zu 100 px")
+        sample_action.triggered.connect(lambda: self.map_file_chosen.emit(str(sample_map_path())))
+
         quit_action = QAction("&Beenden", self)
         # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
         quit_action.setShortcut(QKeySequence(QUIT_SHORTCUT))
@@ -215,6 +228,9 @@ class DmWindow(QMainWindow):
 
         file_menu = self.menuBar().addMenu("&Datei")
         file_menu.addAction(open_action)
+        file_menu.addAction(sample_action)
+        file_menu.addSeparator()
+        file_menu.addAction(builder_action)
         file_menu.addSeparator()
         file_menu.addAction(quit_action)
 

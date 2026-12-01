@@ -1,0 +1,143 @@
+{
+ "format": "mapcaster-baukasten",
+ "version": 1,
+ "spalten": 25,
+ "zeilen": 18,
+ "felder": [
+  "FFFFFFFFFFFFFFFFFFFFFFFFF",
+  "FFFFFFFFFFFFFFFSSSSSSSSFF",
+  "FFSSSSSSSSFFFFFSSSSSSSSFF",
+  "FFSSSSSSSSFFFFFSSSSSSSSFF",
+  "FFSSSSSSSSSSSSSSSSSSSSSFF",
+  "FFSSSSSSSSSSSSSSSSSSSSSFF",
+  "FFSSSSSSSSFFFFFSSSSSSSSFF",
+  "FFSSSSSSSSFFFFFSSSSSSSSFF",
+  "FFSSSSSSSSFFFFFSSSSSSSSFF",
+  "FFFFFFFFFFFFFFFFFFSSFFFFF",
+  "FFFFFFFFFFFFFFFFFFSSFFFFF",
+  "FFHHHHHHFFFFFFFFFFSSFFFFF",
+  "FFHHHHHHFFFSSSSSSSSSSSSFF",
+  "FFHHHHHHSSSSSSWWWWSSSSSFF",
+  "FFHHHHHHSSSSSWWWWWWWGGSFF",
+  "FFHHHHHHFFFSSWWWWWWWSGSFF",
+  "FFHHHHHHFFFSSSWWWWWSGGGFF",
+  "FFFFFFFFFFFFFFFFFFFFFFFFF"
+ ],
+ "objekte": [
+  {
+   "spalte": 15,
+   "zeile": 1,
+   "art": "fackel"
+  },
+  {
+   "spalte": 22,
+   "zeile": 1,
+   "art": "fackel"
+  },
+  {
+   "spalte": 2,
+   "zeile": 2,
+   "art": "fackel"
+  },
+  {
+   "spalte": 9,
+   "zeile": 2,
+   "art": "fackel"
+  },
+  {
+   "spalte": 16,
+   "zeile": 2,
+   "art": "saeule"
+  },
+  {
+   "spalte": 21,
+   "zeile": 2,
+   "art": "saeule"
+  },
+  {
+   "spalte": 10,
+   "zeile": 4,
+   "art": "tuer"
+  },
+  {
+   "spalte": 10,
+   "zeile": 5,
+   "art": "tuer"
+  },
+  {
+   "spalte": 2,
+   "zeile": 7,
+   "art": "geroell"
+  },
+  {
+   "spalte": 8,
+   "zeile": 7,
+   "art": "treppe"
+  },
+  {
+   "spalte": 16,
+   "zeile": 7,
+   "art": "saeule"
+  },
+  {
+   "spalte": 21,
+   "zeile": 7,
+   "art": "saeule"
+  },
+  {
+   "spalte": 2,
+   "zeile": 8,
+   "art": "geroell"
+  },
+  {
+   "spalte": 3,
+   "zeile": 8,
+   "art": "geroell"
+  },
+  {
+   "spalte": 18,
+   "zeile": 9,
+   "art": "tuer"
+  },
+  {
+   "spalte": 19,
+   "zeile": 9,
+   "art": "tuer"
+  },
+  {
+   "spalte": 2,
+   "zeile": 11,
+   "art": "fackel"
+  },
+  {
+   "spalte": 3,
+   "zeile": 12,
+   "art": "truhe"
+  },
+  {
+   "spalte": 22,
+   "zeile": 12,
+   "art": "fackel"
+  },
+  {
+   "spalte": 8,
+   "zeile": 13,
+   "art": "tuer"
+  },
+  {
+   "spalte": 8,
+   "zeile": 14,
+   "art": "tuer"
+  },
+  {
+   "spalte": 6,
+   "zeile": 15,
+   "art": "truhe"
+  },
+  {
+   "spalte": 12,
+   "zeile": 16,
+   "art": "geroell"
+  }
+ ]
+}

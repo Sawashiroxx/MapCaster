@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Karten-Baukasten (*Datei → Karten-Baukasten*, Strg+B): eigene Karten Feld für Feld malen. Untergrund Stein, Holz, Gras, Wasser, Fels; Objekte Tür, Säule, Truhe, Fackel, Treppe, Geröll. Wände automatisch, Fackellicht, Rückgängig pro Strich. Speichern als `.mcmap`, Export als PNG, "Auf den Tisch" öffnet die Karte sofort.
+- Beispielkarte "Die versunkene Gruft" zum Ausprobieren: *Datei → Beispielkarte öffnen*, im Baukasten auch zum Weiterbauen. Mit dem Baukasten-Zeichner erzeugt (`packaging/make_sample_map.py`), frei von fremden Rechten.
 - Store-Paket (MSIX) für den Microsoft Store, an jedem Release als `MapCaster-<Version>-store-upload.msix`. Anleitung in `docs/store.md`.
 - Die Store-Version erkennt sich selbst und überlässt Updates dem Store.
 

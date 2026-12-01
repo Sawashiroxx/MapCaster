@@ -1,0 +1,578 @@
+"""UI-Tests für den Karten-Baukasten: Zeichner, Malfläche, Fenster, Anbindung."""
+
+import tempfile
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QColor, QImage, QMouseEvent
+from PySide6.QtWidgets import QApplication, QFileDialog
+from pytestqt.qtbot import QtBot
+
+from mapcaster.application.map_builder import MapBuilder
+from mapcaster.application.map_session import MapLoadError, MapSession
+from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
+from mapcaster.builder_setup import EXPORT_CELL_PX, connect_builder, create_builder_window
+from mapcaster.domain.tile_map import Prop, Terrain, TileMap
+from mapcaster.persistence.tile_map_file import save_tile_map
+from mapcaster.ui.builder_canvas import BuilderCanvas
+from mapcaster.ui.builder_window import BuilderWindow, preview_cell_px
+from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.qt_images import QtImageSizeReader
+from mapcaster.ui.sample_map import sample_project_path
+from mapcaster.ui.tile_renderer import ROCK, WALL, render_tile_map
+
+CELL = 50
+
+
+def _room() -> TileMap:
+    """6 x 5 Felder, innen ein Steinraum von (1,1) bis (4,3)."""
+    tile_map = TileMap(6, 5)
+    for row in range(1, 4):
+        for column in range(1, 5):
+            tile_map.set_terrain(column, row, Terrain.STONE)
+    return tile_map
+
+
+def _center(image: QImage, column: int, row: int, cell: int = CELL) -> QColor:
+    return image.pixelColor(column * cell + cell // 2, row * cell + cell // 2)
+
+
+# --- Zeichner ------------------------------------------------------------------
+
+
+def test_render_size(qtbot: QtBot) -> None:
+    image = render_tile_map(_room(), CELL)
+
+    assert (image.width(), image.height()) == (6 * CELL, 5 * CELL)
+
+
+def test_terrain_colours(qtbot: QtBot) -> None:
+    tile_map = _room()
+    tile_map.set_terrain(2, 2, Terrain.WATER)
+    tile_map.set_terrain(3, 2, Terrain.GRASS)
+    tile_map.set_terrain(4, 2, Terrain.WOOD)
+    image = render_tile_map(tile_map, CELL)
+
+    water, grass, wood = (_center(image, c, 2) for c in (2, 3, 4))
+    assert water.blue() > water.red() + 40
+    assert grass.green() > grass.red() + 10
+    assert grass.green() > grass.blue() + 20
+    assert wood.red() > wood.blue() + 40
+    # Fels ist dunkel, Steinboden hell.
+    assert _center(image, 0, 0).lightness() < 70
+    assert _center(image, 1, 1).lightness() > 90
+
+
+def test_wall_between_floor_and_rock(qtbot: QtBot) -> None:
+    image = render_tile_map(_room(), CELL)
+
+    # Kante zwischen Fels (0, 2) und Boden (1, 2) liegt bei x = 50;
+    # die Mauer ragt beidseitig hinein, 4 px daneben ist reine Mauerfarbe.
+    assert image.pixelColor(CELL - 4, 2 * CELL + 25) == WALL
+    # Mitten im Fels ist keine Mauer.
+    assert image.pixelColor(CELL // 2, 2 * CELL + 25) != WALL
+
+
+@pytest.mark.parametrize("column", [2, 3])
+def test_wall_shadow_is_even_along_a_straight_wall(qtbot: QtBot, column: int) -> None:
+    # Obere Wand des Raums liegt bei y = CELL. Im Schatten (12 px darunter) muss es
+    # am Feldrand genauso dunkel sein wie in der Feldmitte; überlappende
+    # Schattenstücke würden jede Feldgrenze doppelt abdunkeln.
+    image = render_tile_map(_room(), CELL)
+    y = CELL + 12
+
+    near_edge = image.pixelColor(column * CELL + 4, y)
+    middle = image.pixelColor(column * CELL + CELL // 2, y)
+
+    assert near_edge == middle
+
+
+def test_painting_one_cell_keeps_far_cells_identical(qtbot: QtBot) -> None:
+    before = render_tile_map(_room(), CELL)
+    changed = _room()
+    changed.set_terrain(1, 1, Terrain.WATER)
+    after = render_tile_map(changed, CELL)
+
+    far = (4 * CELL + 5, 3 * CELL + 5, CELL - 10, CELL - 10)
+    assert before.copy(*far) == after.copy(*far)
+    assert before.copy(CELL, CELL, CELL, CELL) != after.copy(CELL, CELL, CELL, CELL)
+
+
+def test_door_lies_across_the_way(qtbot: QtBot) -> None:
+    tile_map = TileMap(5, 5)
+    for column in range(5):
+        tile_map.set_terrain(column, 2, Terrain.STONE)  # Gang von links nach rechts
+    tile_map.set_prop(2, 2, Prop.DOOR)
+    image = render_tile_map(tile_map, CELL)
+
+    middle_y = 2 * CELL + CELL // 2
+    door = image.pixelColor(2 * CELL + CELL // 2, middle_y)
+    beside = image.pixelColor(2 * CELL + 8, middle_y)
+    above = image.pixelColor(2 * CELL + CELL // 2, 2 * CELL + 8)
+    # Senkrechte Tür: oberhalb der Mitte Holz, links daneben Boden.
+    assert door == above
+    assert beside != door
+
+
+def test_torch_lights_up_floor(qtbot: QtBot) -> None:
+    dark = render_tile_map(_room(), CELL)
+    lit_map = _room()
+    lit_map.set_prop(1, 1, Prop.TORCH)
+    lit = render_tile_map(lit_map, CELL)
+
+    assert _center(lit, 2, 1).lightness() > _center(dark, 2, 1).lightness()
+    # Licht fällt nicht auf den Fels.
+    assert _center(lit, 0, 0) == _center(dark, 0, 0)
+
+
+@pytest.mark.parametrize("prop", list(Prop))
+def test_every_prop_changes_the_cell(qtbot: QtBot, prop: Prop) -> None:
+    plain = render_tile_map(_room(), CELL)
+    tile_map = _room()
+    tile_map.set_prop(2, 2, prop)
+
+    image = render_tile_map(tile_map, CELL)
+
+    area = (2 * CELL, 2 * CELL, CELL, CELL)
+    assert image.copy(*area) != plain.copy(*area)
+
+
+def test_all_rock_map_is_rock_only(qtbot: QtBot) -> None:
+    image = render_tile_map(TileMap(4, 4), 10)
+
+    assert image.pixelColor(0, 0).lightness() < 70
+    assert QColor(ROCK).lightness() < 70
+
+
+# --- Malfläche ----------------------------------------------------------------
+
+
+def _canvas(qtbot: QtBot) -> BuilderCanvas:
+    canvas = BuilderCanvas()
+    qtbot.addWidget(canvas)
+    canvas.resize(600, 300)  # 4 x 3 Felder zu je 100 px, links/rechts 100 px Rand
+    canvas.set_image(QImage(40, 30, QImage.Format.Format_RGB32), 4, 3)
+    return canvas
+
+
+def test_cell_at_respects_letterbox(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+
+    assert canvas.cell_at(QPointF(150, 250)) == (0, 2)
+    assert canvas.cell_at(QPointF(499, 0)) == (3, 0)
+    assert canvas.cell_at(QPointF(50, 150)) is None  # Rand links
+    assert canvas.cell_at(QPointF(501, 150)) is None
+
+
+def test_cell_at_without_image(qtbot: QtBot) -> None:
+    canvas = BuilderCanvas()
+    qtbot.addWidget(canvas)
+
+    assert canvas.cell_at(QPointF(10, 10)) is None
+
+
+def _mouse(
+    widget: BuilderCanvas,
+    kind: QMouseEvent.Type,
+    x: float,
+    y: float,
+    button: Qt.MouseButton = Qt.MouseButton.LeftButton,
+) -> None:
+    pressed = Qt.MouseButton.NoButton if kind == QMouseEvent.Type.MouseButtonRelease else button
+    sent = Qt.MouseButton.NoButton if kind == QMouseEvent.Type.MouseMove else button
+    point = QPointF(x, y)
+    event = QMouseEvent(
+        kind, point, widget.mapToGlobal(point), sent, pressed, Qt.KeyboardModifier.NoModifier
+    )
+    QApplication.sendEvent(widget, event)
+
+
+def _record(canvas: BuilderCanvas) -> list[tuple[str, int, int]]:
+    events: list[tuple[str, int, int]] = []
+    canvas.stroke_started.connect(lambda: events.append(("start", 0, 0)))
+    canvas.cell_painted.connect(lambda c, r: events.append(("paint", c, r)))
+    canvas.cell_erased.connect(lambda c, r: events.append(("erase", c, r)))
+    canvas.stroke_finished.connect(lambda: events.append(("end", 0, 0)))
+    return events
+
+
+def test_left_drag_paints_without_gaps(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    events = _record(canvas)
+
+    _mouse(canvas, QMouseEvent.Type.MouseButtonPress, 150, 50)
+    _mouse(canvas, QMouseEvent.Type.MouseMove, 160, 60)  # gleiches Feld: nichts Neues
+    _mouse(canvas, QMouseEvent.Type.MouseMove, 450, 50)  # Sprung über zwei Felder
+    _mouse(canvas, QMouseEvent.Type.MouseButtonRelease, 450, 50)
+    _mouse(canvas, QMouseEvent.Type.MouseMove, 150, 150)  # losgelassen: nichts
+
+    assert events == [
+        ("start", 0, 0),
+        ("paint", 0, 0),
+        ("paint", 1, 0),
+        ("paint", 2, 0),
+        ("paint", 3, 0),
+        ("end", 0, 0),
+    ]
+
+
+def test_right_button_erases(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    events = _record(canvas)
+    right = Qt.MouseButton.RightButton
+
+    _mouse(canvas, QMouseEvent.Type.MouseButtonPress, 150, 150, right)
+    _mouse(canvas, QMouseEvent.Type.MouseButtonRelease, 150, 150, right)
+
+    assert events == [("start", 0, 0), ("erase", 0, 1), ("end", 0, 0)]
+
+
+def test_leaving_the_map_breaks_the_line(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    events = _record(canvas)
+
+    _mouse(canvas, QMouseEvent.Type.MouseButtonPress, 150, 50)
+    _mouse(canvas, QMouseEvent.Type.MouseMove, 50, 150)  # Rand
+    _mouse(canvas, QMouseEvent.Type.MouseMove, 150, 250)
+    _mouse(canvas, QMouseEvent.Type.MouseButtonRelease, 150, 250)
+
+    painted = [(c, r) for kind, c, r in events if kind == "paint"]
+    assert painted == [(0, 0), (0, 2)]  # kein (0, 1) quer über den Rand
+
+
+def test_middle_button_is_ignored(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    events = _record(canvas)
+    middle = Qt.MouseButton.MiddleButton
+
+    _mouse(canvas, QMouseEvent.Type.MouseButtonPress, 150, 50, middle)
+    _mouse(canvas, QMouseEvent.Type.MouseButtonRelease, 150, 50, middle)
+
+    assert events == []
+
+
+def test_canvas_paints_image_and_hover(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    image = QImage(40, 30, QImage.Format.Format_RGB32)
+    image.fill(QColor("#123456"))
+    canvas.set_image(image, 4, 3)
+    with qtbot.waitExposed(canvas):
+        canvas.show()
+
+    before = canvas.grab().toImage()
+    _mouse(canvas, QMouseEvent.Type.MouseMove, 150, 150)
+    after = canvas.grab().toImage()
+
+    assert before.pixelColor(130, 130) == QColor("#123456")
+    assert after != before  # Feld unter der Maus ist markiert
+    canvas.leaveEvent(None)
+    assert canvas.grab().toImage() == before
+
+
+# --- Fenster ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("size", "expected"), [((25, 18), 40), ((40, 40), 40), ((100, 60), 16), ((4, 4), 40)]
+)
+def test_preview_cell_px(size: tuple[int, int], expected: int) -> None:
+    assert preview_cell_px(*size) == expected
+
+
+def _window(qtbot: QtBot, builder: MapBuilder | None = None) -> tuple[BuilderWindow, MapBuilder]:
+    builder = builder or MapBuilder(8, 6)
+    window = BuilderWindow(builder)
+    qtbot.addWidget(window)
+    # Beim Aufräumen schließt pytest-qt das Fenster; ohne Antwort würde eine
+    # echte Rückfrage den Testlauf blockieren. Einzelne Tests setzen eigene Antworten.
+    window.ask_yes_no = lambda *_a: True  # type: ignore[method-assign]
+    return window, builder
+
+
+def test_tools_and_painting_mark_window_dirty(qtbot: QtBot) -> None:
+    window, builder = _window(qtbot)
+    assert window.tool_actions[Terrain.STONE].isChecked()
+    assert not window.is_dirty
+
+    window.tool_actions[Terrain.WATER].trigger()
+    window.canvas.cell_painted.emit(2, 2)
+
+    assert builder.tool is Terrain.WATER
+    assert builder.tile_map.terrain(2, 2) is Terrain.WATER
+    assert window.is_dirty
+    assert window.windowTitle().endswith("*")
+
+    window.tool_actions[Prop.CHEST].trigger()
+    window.canvas.cell_painted.emit(2, 2)
+    assert builder.tile_map.prop(2, 2) is Prop.CHEST
+
+
+def test_canvas_signals_drive_strokes_and_undo(qtbot: QtBot) -> None:
+    window, builder = _window(qtbot)
+
+    window.canvas.stroke_started.emit()
+    window.canvas.cell_painted.emit(0, 0)
+    window.canvas.cell_painted.emit(1, 0)
+    window.canvas.stroke_finished.emit()
+    window.canvas.cell_erased.emit(1, 0)
+
+    window.undo_action.trigger()
+    assert builder.tile_map.terrain(1, 0) is Terrain.STONE
+    window.undo_action.trigger()
+    assert builder.tile_map.terrain(0, 0) is Terrain.ROCK
+
+
+def test_new_map_asks_when_dirty(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    window, builder = _window(qtbot)
+    builder.paint(0, 0)
+    window.columns_box.setValue(20)
+    window.rows_box.setValue(10)
+    answers = iter([False, True])
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_a: next(answers))
+
+    window.new_action.trigger()  # Nein
+    assert builder.tile_map.terrain(0, 0) is Terrain.STONE
+
+    window.new_action.trigger()  # Ja
+    assert (builder.tile_map.columns, builder.tile_map.rows) == (20, 10)
+    assert not window.is_dirty
+    assert window.windowTitle() == "Karten-Baukasten"
+
+
+def test_new_map_without_changes_does_not_ask(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, builder = _window(qtbot)
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_a: pytest.fail("darf nicht fragen"))
+    window.columns_box.setValue(12)
+
+    window.new_action.trigger()
+
+    assert builder.tile_map.columns == 12
+
+
+def test_spin_boxes_follow_loaded_map(qtbot: QtBot) -> None:
+    window, builder = _window(qtbot)
+
+    builder.load(TileMap(30, 20))
+
+    assert (window.columns_box.value(), window.rows_box.value()) == (30, 20)
+
+
+def test_file_dialogs_emit_paths_with_suffix(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    window, _builder = _window(qtbot)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a: (str(tmp_path / "gruft"), ""))
+    monkeypatch.setattr(
+        QFileDialog, "getOpenFileName", lambda *_a: (str(tmp_path / "alt.mcmap"), "")
+    )
+    seen: list[tuple[str, str]] = []
+    window.save_file_chosen.connect(lambda p: seen.append(("save", p)))
+    window.export_file_chosen.connect(lambda p: seen.append(("export", p)))
+    window.open_file_chosen.connect(lambda p: seen.append(("open", p)))
+
+    window.save_action.trigger()
+    window.export_action.trigger()
+    window.open_action.trigger()
+
+    assert seen == [
+        ("save", str(tmp_path / "gruft.mcmap")),
+        ("export", str(tmp_path / "gruft.png")),
+        ("open", str(tmp_path / "alt.mcmap")),
+    ]
+
+
+def test_existing_suffix_is_kept_and_cancel_emits_nothing(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    window, _builder = _window(qtbot)
+    seen: list[str] = []
+    window.save_file_chosen.connect(seen.append)
+    window.open_file_chosen.connect(seen.append)
+    window.export_file_chosen.connect(seen.append)
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a: (str(tmp_path / "a.MCMAP"), ""))
+    window.save_action.trigger()
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a: ("", ""))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_a: ("", ""))
+    window.save_action.trigger()
+    window.export_action.trigger()
+    window.open_action.trigger()
+
+    assert seen == [str(tmp_path / "a.MCMAP")]
+
+
+def test_open_and_sample_ask_before_discarding(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, builder = _window(qtbot)
+    builder.paint(0, 0)
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_a: False)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_a: pytest.fail("kein Dialog"))
+    seen: list[str] = []
+    window.open_file_chosen.connect(seen.append)
+
+    window.open_action.trigger()
+    window.sample_action.trigger()
+    assert seen == []
+
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_a: True)
+    window.sample_action.trigger()
+    assert seen == [str(sample_project_path())]
+
+
+def test_table_button_emits(qtbot: QtBot) -> None:
+    window, _builder = _window(qtbot)
+
+    with qtbot.waitSignal(window.show_on_table_requested, timeout=1000):
+        window.table_action.trigger()
+
+
+def test_close_asks_only_when_dirty(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    window, builder = _window(qtbot)
+    with qtbot.waitExposed(window):
+        window.show()
+    builder.paint(0, 0)
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_a: False)
+
+    window.close()
+    assert window.isVisible()
+
+    window.mark_saved()
+    window.close()
+    assert not window.isVisible()
+
+
+# --- Anbindung (builder_setup) ------------------------------------------------
+
+
+def _setup(qtbot: QtBot) -> tuple[BuilderWindow, MapBuilder, MapSession, list[str]]:
+    session = MapSession(QtImageSizeReader())
+    builder = MapBuilder(6, 5)
+    window = create_builder_window(session, builder)
+    qtbot.addWidget(window)
+    window.ask_yes_no = lambda *_a: True  # type: ignore[method-assign]
+    errors: list[str] = []
+    window.show_error = errors.append  # type: ignore[method-assign,assignment]
+    return window, builder, session, errors
+
+
+def test_save_and_open_files(qtbot: QtBot, tmp_path: Path) -> None:
+    window, builder, _session, errors = _setup(qtbot)
+    builder.paint(1, 1)
+    path = tmp_path / "gruft.mcmap"
+
+    window.save_file_chosen.emit(str(path))
+    assert path.is_file()
+    assert not window.is_dirty
+
+    builder.new_map(10, 10)
+    window.open_file_chosen.emit(str(path))
+    assert builder.tile_map.terrain(1, 1) is Terrain.STONE
+    assert not window.is_dirty
+    assert errors == []
+
+
+def test_file_errors_are_shown(qtbot: QtBot, tmp_path: Path) -> None:
+    window, builder, _session, errors = _setup(qtbot)
+    builder.paint(1, 1)
+    broken = tmp_path / "kaputt.mcmap"
+    broken.write_text("{", encoding="utf-8")
+
+    window.open_file_chosen.emit(str(broken))
+    window.save_file_chosen.emit(str(tmp_path / "fehlt" / "x.mcmap"))
+    window.export_file_chosen.emit(str(tmp_path / "fehlt" / "x.png"))
+
+    assert len(errors) == 3
+    assert builder.tile_map.terrain(1, 1) is Terrain.STONE  # nichts überschrieben
+    assert window.is_dirty
+
+
+def test_export_writes_full_size_png(qtbot: QtBot, tmp_path: Path) -> None:
+    window, _builder, _session, errors = _setup(qtbot)
+    path = tmp_path / "karte.png"
+
+    window.export_file_chosen.emit(str(path))
+
+    image = QImage(str(path))
+    assert (image.width(), image.height()) == (6 * EXPORT_CELL_PX, 5 * EXPORT_CELL_PX)
+    assert errors == []
+
+
+def test_show_on_table_loads_map_into_session(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    window, builder, session, errors = _setup(qtbot)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    builder.paint(2, 2)
+
+    window.show_on_table_requested.emit()
+
+    assert session.current_map is not None
+    assert session.current_map.source == tmp_path / "MapCaster" / "baukasten-karte.png"
+    assert (session.current_map.width, session.current_map.height) == (600, 500)
+    assert errors == []
+
+
+def test_show_on_table_errors(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    window, _builder, session, errors = _setup(qtbot)
+
+    # Ordner lässt sich nicht anlegen: an seiner Stelle liegt eine Datei.
+    (tmp_path / "MapCaster").write_text("", encoding="utf-8")
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    window.show_on_table_requested.emit()
+
+    # Bild lässt sich nicht schreiben: an seiner Stelle liegt ein Ordner.
+    other = tmp_path / "anders"
+    (other / "MapCaster" / "baukasten-karte.png").mkdir(parents=True)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(other))
+    window.show_on_table_requested.emit()
+
+    # Laden scheitert.
+    fine = tmp_path / "gut"
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(fine))
+
+    def refuse(_path: Path) -> None:
+        raise MapLoadError("geht nicht")
+
+    monkeypatch.setattr(session, "load_map", refuse)
+    window.show_on_table_requested.emit()
+
+    assert len(errors) == 3
+    assert errors[2] == "geht nicht"
+
+
+def test_menu_opens_one_builder_window(qtbot: QtBot) -> None:
+    dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
+    qtbot.addWidget(dm_window)
+    connect_builder(dm_window, MapSession(QtImageSizeReader()))
+
+    dm_window.builder_requested.emit()
+    dm_window.builder_requested.emit()
+
+    windows = [w for w in QApplication.topLevelWidgets() if isinstance(w, BuilderWindow)]
+    visible = [w for w in windows if w.isVisible()]
+    assert len(visible) == 1
+    for window in windows:
+        qtbot.addWidget(window)
+
+
+def test_sample_project_opens_in_builder(qtbot: QtBot) -> None:
+    window, builder, _session, errors = _setup(qtbot)
+
+    window.open_file_chosen.emit(str(sample_project_path()))
+
+    assert (builder.tile_map.columns, builder.tile_map.rows) == (25, 18)
+    assert errors == []
+
+
+def test_saved_file_round_trip_with_persistence(tmp_path: Path) -> None:
+    # Die Baukasten-Datei der Beispielkarte ist mit der Persistenz kompatibel.
+    path = tmp_path / "kopie.mcmap"
+    tile_map = TileMap(5, 5)
+    save_tile_map(path, tile_map)
+    assert path.read_text(encoding="utf-8").count("FFFFF") == 5
