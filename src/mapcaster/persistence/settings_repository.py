@@ -63,7 +63,7 @@ class JsonSettingsRepository:
 
         try:
             raw = json.loads(self._file_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
             msg = f"Einstellungsdatei {self._file_path} ist nicht lesbar: {error}"
             raise SettingsFileError(msg) from error
 
@@ -115,6 +115,6 @@ class JsonSettingsRepository:
         values = {key: value for key, value in raw.items() if key in known}
         try:
             return AppSettings(**values)
-        except (TypeError, ValueError) as error:
+        except (TypeError, ValueError, OverflowError) as error:
             msg = f"Ungültiger Wert in {self._file_path}: {error}"
             raise SettingsFileError(msg) from error

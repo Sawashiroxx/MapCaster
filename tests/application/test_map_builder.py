@@ -153,3 +153,16 @@ def test_invalid_new_map_keeps_old_one() -> None:
 
     assert builder.tile_map.terrain(0, 0) is Terrain.STONE
     assert builder.can_undo
+
+
+def test_painting_on_after_undo_is_a_step_of_its_own() -> None:
+    builder = MapBuilder(6, 6)
+    builder.begin_stroke()
+    builder.paint(1, 1)
+    builder.undo()
+
+    builder.paint(2, 2)
+
+    assert builder.can_undo
+    builder.undo()
+    assert not builder.tile_map.is_open(2, 2)

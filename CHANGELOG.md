@@ -5,6 +5,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-01
+
+### Behoben
+
+- Spoiler: Figuren und offene Türen am Kartenrand ragten über den Nebel hinaus und waren auf dem Tisch zu sehen. An manchen Fenstergrößen schimmerte am Rand eine Linie der verdeckten Karte durch.
+- Kam das Loslassen der Maustaste nicht an (z. B. Dialog dazwischen), klebte die Figur an der Maus oder der Pinsel tat nichts mehr.
+- Zwei Türen übereinander: Beim Öffnen blieb eine zu. Eine neue Tür ersetzt jetzt die alte.
+- Zoomen per Tastatur mitten im Pinselstrich malte eine Linie.
+- Beschädigte Szenen, Karten, Vorlagen und Einstellungen mit unmöglichen Werten führen zu einer Meldung statt zu einem unbehandelten Fehler.
+- Ließ sich die letzte Sitzung nicht öffnen (z. B. Karte fehlt), ging sie beim Öffnen einer anderen Karte verloren. Sie bleibt jetzt als abgelehnte Sitzung erhalten.
+- Unerwartete Fehler landen jetzt im Log. Vorher verschwanden sie in der EXE spurlos.
+
 ## [0.11.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -224,7 +236,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.1
 [0.11.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.0
 [0.10.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.10.0
 [0.9.2]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.9.2

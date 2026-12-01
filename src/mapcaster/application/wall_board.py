@@ -123,7 +123,13 @@ class WallBoard:
             return None
         walls: list[Wall] = []
         for wall in self._walls:
-            walls.extend((wall,) if wall.door else cut_out(wall, door, ON_WALL_TOLERANCE))
+            rest = cut_out(wall, door, ON_WALL_TOLERANCE)
+            if not wall.door:
+                walls.extend(rest)
+            elif rest == (wall,):
+                # Eine Tür an derselben Stelle wird ersetzt, sonst lägen zwei
+                # übereinander und beim Öffnen bliebe eine zu.
+                walls.append(wall)
         walls.append(door)
         if len(walls) > MAX_WALLS:
             msg = f"Mehr als {MAX_WALLS} Wände gehen nicht."

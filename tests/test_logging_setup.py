@@ -1,13 +1,20 @@
 """Tests für die Logging-Einrichtung."""
 
 import logging
+import sys
+import threading
 from collections.abc import Iterator
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import pytest
 
-from mapcaster.logging_setup import LOG_BACKUP_COUNT, MAX_LOG_BYTES, configure_logging
+from mapcaster.logging_setup import (
+    LOG_BACKUP_COUNT,
+    MAX_LOG_BYTES,
+    configure_logging,
+    log_unhandled_exceptions,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -112,3 +119,22 @@ def test_without_console_and_without_file_does_not_crash(monkeypatch: pytest.Mon
     logging.getLogger("mapcaster.test").error("geht ins Leere, darf aber nicht abstürzen")
 
     assert logging.getLogger().handlers == []
+
+
+def test_unhandled_errors_are_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr(threading, "excepthook", threading.excepthook)
+    log_unhandled_exceptions()
+
+    def broken() -> None:
+        raise RuntimeError("im Thread")
+
+    sys.excepthook(ValueError, ValueError("im Fenster"), None)
+    thread = threading.Thread(target=broken)
+    thread.start()
+    thread.join()
+
+    assert "im Fenster" in caplog.text
+    assert "im Thread" in caplog.text

@@ -7,8 +7,12 @@ in die Konsole (falls vorhanden) und in eine rotierende Logdatei.
 
 import logging
 import sys
+import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from types import TracebackType
+
+logger = logging.getLogger(__name__)
 
 LOG_FORMAT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
 
@@ -54,3 +58,26 @@ def configure_logging(level: str, log_file: Path | None) -> None:
             log_file,
             file_error,
         )
+
+
+def log_unhandled_exceptions() -> None:
+    """Schreibt unerwartete Fehler ins Log.
+
+    MapCaster.exe hat keine Konsole: Ohne das hier verschwänden sie spurlos.
+    Das Programm läuft danach weiter, ein Spielabend soll nicht daran scheitern.
+    """
+
+    def log_error(
+        kind: type[BaseException], error: BaseException, traceback: TracebackType | None
+    ) -> None:
+        if issubclass(kind, KeyboardInterrupt):
+            sys.__excepthook__(kind, error, traceback)
+            return
+        logger.critical("Unerwarteter Fehler", exc_info=(kind, error, traceback))
+
+    def log_thread_error(args: threading.ExceptHookArgs) -> None:
+        if args.exc_value is not None:
+            log_error(args.exc_type, args.exc_value, args.exc_traceback)
+
+    sys.excepthook = log_error
+    threading.excepthook = log_thread_error

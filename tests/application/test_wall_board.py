@@ -226,3 +226,13 @@ def test_secret_door_is_revealed_by_opening() -> None:
     board.toggle_secret_near(50, 0, 10)
     assert board.toggle_secret_near(50, 0, 10) == Wall(0, 0, 100, 0, door=True)
     assert board.toggle_secret_near(50, 90, 10) is None
+
+
+def test_door_on_a_door_replaces_it() -> None:
+    board, _ = _board()
+    board.restore([Wall(0, 100, 300, 100)])
+
+    board.draw_door((100, 100, 200, 100), None, 10)
+    board.draw_door((110, 100, 210, 100), None, 10)
+
+    assert [w for w in board.walls if w.door] == [Wall(110, 100, 210, 100, door=True)]

@@ -64,6 +64,7 @@ class MapBuilder:
         """Übernimmt eine fertige Karte (z. B. aus einer Datei)."""
         self._map = tile_map
         self._undo.clear()
+        self._stroke_saved = False
         self._notify()
 
     def begin_stroke(self) -> None:
@@ -92,6 +93,8 @@ class MapBuilder:
         if not self._undo:
             return False
         self._map = self._undo.pop()
+        # Wird der Strich danach fortgesetzt, zählt der Rest als eigener Schritt.
+        self._stroke_saved = False
         self._notify()
         return True
 
