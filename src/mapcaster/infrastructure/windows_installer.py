@@ -16,6 +16,7 @@ schon gemachte Schritt zurückgenommen und die alte Fassung neu gestartet.
 """
 
 import logging
+import os
 import subprocess
 import sys
 import time
@@ -300,3 +301,24 @@ def _popen(command: list[str], flags: int) -> subprocess.Popen[bytes]:
         stderr=subprocess.DEVNULL,
         close_fds=True,
     )
+
+
+def install_from_zip(zip_path: Path, work_dir: Path, target: Path) -> None:
+    """Spielt ein Update aus einer vorhandenen ZIP ein (ohne Download).
+
+    Für ``MapCaster.exe --install-update <zip>``: offline aktualisieren und
+    in der CI die echte .exe ein Update auf sich selbst einspielen lassen.
+
+    Args:
+        zip_path: ZIP aus einem MapCaster-Release.
+        work_dir: Leerer Arbeitsordner.
+        target: Programmordner, der aktualisiert wird.
+
+    Raises:
+        UpdateError: Wenn die ZIP ungültig ist oder das Skript nicht anläuft.
+    """
+    prepared = prepare_update(zip_path, work_dir)
+    command = build_command(
+        prepared, target=target, process_id=os.getpid(), restart=target / EXE_NAME
+    )
+    launch_detached(command, prepared.log)

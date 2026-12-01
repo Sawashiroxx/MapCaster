@@ -9,7 +9,7 @@ Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben 
 - **DM-Fenster** auf dem Laptop: Hier steuert der Spielleiter alles.
 - **Beamer-Fenster** im Vollbild auf dem zweiten Bildschirm (dem Beamer): Die Spieler sehen nur, was freigegeben ist.
 - Alles läuft auf **einem Rechner**, ohne Server und ohne Cloud. Internet braucht es nur für die Update-Suche.
-- **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*).
+- **Updates**: MapCaster meldet neue Versionen und spielt sie auf Wunsch selbst ein (*Hilfe → Nach Updates suchen*). Ohne Internet: `MapCaster.exe --install-update <ZIP>` (siehe Handbuch).
 
 ## Windows-Programm (ohne Python)
 

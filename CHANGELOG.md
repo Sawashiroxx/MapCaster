@@ -5,6 +5,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Update ohne Internet: `MapCaster.exe --install-update <ZIP>` spielt eine heruntergeladene Release-ZIP ein und startet MapCaster neu.
+- CI: Die gebaute `MapCaster.exe` spielt ein Update auf sich selbst ein. Das prüft den echten Weg (Skript starten, beenden, austauschen, neu starten) bei jedem Build.
+
 ## [0.5.3] - 2026-12-01
 
 ### Behoben

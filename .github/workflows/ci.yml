@@ -104,6 +104,41 @@ jobs:
             $found = Get-ChildItem -Path "dist\MapCaster" -Recurse -Filter $asset -ErrorAction SilentlyContinue
             if (-not $found) { throw "$asset fehlt im Programmordner (Paketdaten)." }
           }
+      - name: Update mit der echten .exe
+        # Die gebaute MapCaster.exe spielt ein Update auf sich selbst ein, genau
+        # wie beim Nutzer: Skript starten, beenden, austauschen, neu starten.
+        # Hätte den Fehler aus 0.5.2 gefunden (Skript lief nie an).
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA "MapCaster\Logs\mapcaster.log"
+          $old = Join-Path $env:RUNNER_TEMP "alt\MapCaster"
+          New-Item -ItemType Directory -Force (Split-Path $old) | Out-Null
+          Copy-Item -Recurse "dist\MapCaster" $old
+          $stage = Join-Path $env:RUNNER_TEMP "neu"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Recurse "dist\MapCaster" (Join-Path $stage "MapCaster")
+          Set-Content (Join-Path $stage "MapCaster\update-markierung.txt") "neu"
+          $zip = Join-Path $env:RUNNER_TEMP "update.zip"
+          Compress-Archive -Path (Join-Path $stage "MapCaster") -DestinationPath $zip
+          # Ohne -Wait: das würde auch auf den neu gestarteten MapCaster warten.
+          $p = Start-Process -FilePath "$old\MapCaster.exe" -ArgumentList "--install-update", "`"$zip`"" -PassThru
+          if (-not $p.WaitForExit(60000)) { throw "--install-update hängt." }
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 30; throw "--install-update endete mit Code $($p.ExitCode)." }
+          $marker = Join-Path $old "update-markierung.txt"
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $marker); $i++) { Start-Sleep -Seconds 1 }
+          $updateLogs = Get-ChildItem $env:TEMP -Directory -Filter "mapcaster-update-*" |
+            ForEach-Object { Join-Path $_.FullName "update.log" } | Where-Object { Test-Path $_ }
+          $updateLogs | ForEach-Object { Get-Content $_ }
+          if (-not (Test-Path $marker)) { throw "Update wurde nicht eingespielt." }
+          $running = $null
+          for ($i = 0; $i -lt 30 -and -not $running; $i++) {
+            $running = Get-Process MapCaster -ErrorAction SilentlyContinue |
+              Where-Object { $_.Path -like "$old*" }
+            if (-not $running) { Start-Sleep -Seconds 1 }
+          }
+          if (-not $running) { throw "MapCaster wurde nach dem Update nicht neu gestartet." }
+          $running | Stop-Process
+          if (Get-ChildItem $old -Filter "*.alt") { throw ".alt-Reste im Programmordner." }
       - name: Als Artefakt hochladen
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
