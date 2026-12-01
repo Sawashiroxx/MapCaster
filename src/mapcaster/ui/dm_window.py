@@ -33,6 +33,7 @@ from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
 from mapcaster.ui.token_panel import TokenPanel
+from mapcaster.ui.wall_panel import WallPanel
 
 PLACEHOLDER_TEXT = (
     "Noch keine Karte geladen.\n\nZum Ausprobieren: Datei \u2192 Beispielkarte öffnen"
@@ -125,10 +126,12 @@ class DmWindow(QMainWindow):
         self.fog_panel = FogPanel()
         self.grid_panel = GridPanel()
         self.token_panel = TokenPanel()
+        self.wall_panel = WallPanel()
         self._connect_fog_panel()
-        # Ohne Karte gibt es keinen Nebel und keine Figuren zu bearbeiten.
-        self.fog_panel.setEnabled(False)
-        self.token_panel.setEnabled(False)
+        self._connect_wall_panel()
+        # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
+        for panel in self._map_panels:
+            panel.setEnabled(False)
 
         cards = QWidget()
         cards.setObjectName("sidebar")
@@ -137,6 +140,7 @@ class DmWindow(QMainWindow):
         side_layout.setSpacing(12)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
+        side_layout.addWidget(self.wall_panel)
         side_layout.addWidget(self.grid_panel)
         side_layout.addStretch()
         # Auf kleinen Bildschirmen passen nicht alle Flächen untereinander.
@@ -170,8 +174,22 @@ class DmWindow(QMainWindow):
         """
         self.map_view.set_pixmap(pixmap)
         self._pages.setCurrentWidget(self.map_view)
-        self.fog_panel.setEnabled(True)
-        self.token_panel.setEnabled(True)
+        for panel in self._map_panels:
+            panel.setEnabled(True)
+
+    @property
+    def _map_panels(self) -> tuple[QWidget, ...]:
+        return (self.fog_panel, self.token_panel, self.wall_panel)
+
+    def _connect_wall_panel(self) -> None:
+        """Wand-Werkzeug an die Karte; ein Nebel-Werkzeug schaltet es wieder ab."""
+        panel = self.wall_panel
+        panel.tool_changed.connect(lambda tool: self.map_view.set_wall_tool(tool or None))
+        panel.clear_action.triggered.connect(self._confirm_clear_walls)
+
+    def _confirm_clear_walls(self) -> None:
+        if self.ask_yes_no("Wände", "Alle Wände dieser Karte löschen?"):
+            self.wall_panel.clear_requested.emit()
 
     def _connect_fog_panel(self) -> None:
         """Leitet die Nebel-Fläche an die Signale des Fensters weiter."""
@@ -184,6 +202,8 @@ class DmWindow(QMainWindow):
     def _on_fog_tool(self, tool_value: str) -> None:
         tool = FogTool(tool_value)
         self.map_view.set_brush_mode(brush=tool.is_brush)
+        # Wer ein Nebel-Werkzeug wählt, will nicht mehr Wände zeichnen.
+        self.wall_panel.release_tool()
         self.fog_tool_selected.emit(tool.value)
 
     def _confirm_reveal_all(self) -> None:

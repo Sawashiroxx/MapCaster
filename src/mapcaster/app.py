@@ -24,10 +24,12 @@ from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.themes import THEMES
 from mapcaster.application.token_board import TokenBoard, TokenError, TokenState
 from mapcaster.application.updates import ReleaseFeed, UpdateError
+from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.wall import Wall
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
@@ -81,12 +83,14 @@ class Workspace:
         fog: Bearbeitet den Nebel.
         table: Raster, Maßstab und Beamer-Ausschnitt.
         tokens: Figuren auf der Karte.
+        walls: Wände der Karte.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
     fog: FogEditor = field(default_factory=FogEditor)
     table: TableView = field(default_factory=TableView)
     tokens: TokenBoard = field(default_factory=TokenBoard)
+    walls: WallBoard = field(default_factory=WallBoard)
     autosave_file: Path | None = None
 
 
@@ -128,10 +132,11 @@ def start_ui(
 
     dm_window.theme_selected.connect(on_theme_selected)
     _connect_maps(dm_window, beamer_window, session, tools)
-    connect_builder(dm_window, session)
+    connect_builder(dm_window, session, tools.walls)
     _connect_fog(dm_window, beamer_window, fog)
     _connect_table(dm_window, beamer_window, table, service)
     _connect_tokens(dm_window, beamer_window, tools.tokens, table)
+    _connect_walls(dm_window, tools.walls, table)
     connect_scenes(dm_window, session, tools)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
@@ -166,6 +171,7 @@ def _connect_maps(
         tools.fog.start_new_map(battle_map)
         tools.table.start_new_map(battle_map)
         tools.tokens.start_new_map(battle_map)
+        tools.walls.start_new_map(battle_map)
 
     dm_window.map_file_chosen.connect(on_map_file_chosen)
     session.add_listener(on_map_loaded)
@@ -248,6 +254,30 @@ def _connect_tokens(
     dm_window.map_view.token_dropped.connect(
         lambda token_id, x, y: board.drop(token_id, x, y, grid_for_snapping())
     )
+
+
+def _connect_walls(dm_window: DmWindow, board: WallBoard, table: TableView) -> None:
+    """Wände nachzeichnen und löschen; nur der DM sieht sie."""
+    panel = dm_window.wall_panel
+
+    def refresh(walls: tuple[Wall, ...]) -> None:
+        shown = walls if panel.visible_action.isChecked() else ()
+        dm_window.map_view.set_walls(shown)
+        panel.show_count(len(walls))
+
+    def on_drawn(x0: float, y0: float, x1: float, y1: float) -> None:
+        grid = table.state.grid if table.state.show_grid else None
+        try:
+            board.draw(x0, y0, x1, y1, grid)
+        except WallError as error:
+            dm_window.show_error(str(error))
+
+    board.add_listener(refresh)
+    panel.visibility_toggled.connect(lambda _visible: refresh(board.walls))
+    panel.undo_requested.connect(board.remove_last)
+    panel.clear_requested.connect(board.clear)
+    dm_window.map_view.wall_drawn.connect(on_drawn)
+    dm_window.map_view.wall_erase_at.connect(board.erase_near)
 
 
 def _connect_table(

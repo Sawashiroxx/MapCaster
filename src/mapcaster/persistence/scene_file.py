@@ -20,6 +20,7 @@ from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
 from mapcaster.domain.token import Token
+from mapcaster.domain.wall import Wall
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,8 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
             }
             for token in scene.tokens
         ],
+        # Kompakt als [x0, y0, x1, y1, Tür]: Baukasten-Karten haben Tausende Wände.
+        "walls": [[wall.x0, wall.y0, wall.x1, wall.y1, wall.door] for wall in scene.walls],
     }
 
 
@@ -183,6 +186,27 @@ def _tokens(data: object) -> tuple[Token, ...]:
     )
 
 
+MAX_WALLS_IN_FILE = 20_000
+WALL_FIELDS = 5
+
+
+def _walls(data: object) -> tuple[Wall, ...]:
+    if not isinstance(data, list):
+        msg = "Wände müssen eine Liste sein."
+        raise TypeError(msg)
+    if len(data) > MAX_WALLS_IN_FILE:
+        msg = f"Mehr als {MAX_WALLS_IN_FILE} Wände."
+        raise ValueError(msg)
+    walls: list[Wall] = []
+    for item in data:
+        if not isinstance(item, list) or len(item) != WALL_FIELDS:
+            msg = f"Wand braucht {WALL_FIELDS} Werte, bekommen: {item!r}"
+            raise ValueError(msg)
+        x0, y0, x1, y1, door = item
+        walls.append(Wall(_number(x0), _number(y0), _number(x1), _number(y1), _flag(door)))
+    return tuple(walls)
+
+
 def _fog_cells(encoded: str, columns: int, rows: int) -> bytes:
     """Entpackt die Nebel-Zellen, höchstens so viele wie erlaubt.
 
@@ -225,6 +249,7 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
             cell_size=_integer(fog["cell_size"]),
             cells=_fog_cells(str(fog["cells"]), columns, rows),
         ),
-        # Optional: Szenen aus der Zeit vor den Token haben keinen Eintrag.
+        # Optional: Szenen aus der Zeit vor Token und Wänden haben keinen Eintrag.
         tokens=_tokens(data.get("tokens", [])),
+        walls=_walls(data.get("walls", [])),
     )

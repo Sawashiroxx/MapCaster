@@ -102,6 +102,19 @@ Gut zu wissen:
 - Die Größe folgt dem Raster: Eine mittelgroße Figur ist genau ein Feld groß, im echten Maßstab also 1 Zoll, wie eine Miniatur.
 - Figuren werden mit der Szene gesichert. Eine neue Karte fängt ohne Figuren an.
 
+## Wände
+
+Wände sieht nur der DM (pink, Türen orange). Sie sind die Grundlage für Sicht und Licht, die in einer der nächsten Versionen kommen. Heute kannst du sie schon vorbereiten.
+
+- **Beispielkarte und Baukasten-Karten** ("Auf den Tisch") bringen ihre Wände automatisch mit.
+- **Bildkarten** zeichnest du selbst nach:
+  1. **Wand ziehen** (Taste W) wählen.
+  2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
+  3. **Letzte zurück** (Strg+Z) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
+- Solange ein Wand-Werkzeug aktiv ist, malst du keinen Nebel und verschiebst keine Figuren. Nochmal auf das Werkzeug klicken (oder ein Nebel-Werkzeug wählen) schaltet es ab.
+- **Wände anzeigen** blendet sie im DM-Fenster aus, ohne sie zu löschen.
+- Wände werden mit der Szene gesichert.
+
 ## Raster und echte 1-Zoll-Felder
 
 Damit eine Miniatur genau auf ein Feld passt, muss ein Feld auf dem Tisch 2,54 cm (1 Zoll) groß sein. Dafür gibt es darunter die Fläche **Raster**. Unter den Knöpfen steht, ob und wie der Beamer kalibriert ist.
@@ -134,7 +147,7 @@ Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. 
 
 ## Szenen speichern und weitermachen
 
-Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Figuren, Raster und Ausschnitt.
+Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Figuren, Wände, Raster und Ausschnitt.
 
 - **Automatisch gesichert:** MapCaster sichert den Stand ein paar Sekunden nach jeder Änderung und beim Beenden. Stürzt etwas ab oder schließt du aus Versehen, geht höchstens das Letzte verloren.
 - **Weitermachen:** Beim nächsten Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Ja** ist alles wieder wie vorher. Später geht das auch über **Datei → Letzte Sitzung fortsetzen**.
@@ -205,4 +218,4 @@ Ist der eingetragene Beamer gerade nicht angeschlossen, nimmt MapCaster wieder a
 
 ## Kommt später
 
-Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Wände, Licht und Animationen.
+Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Licht und Sicht (Fackeln, Figuren sehen nur, was nicht hinter Wänden liegt) und Animationen.

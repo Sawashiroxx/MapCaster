@@ -11,6 +11,7 @@ from mapcaster.application.fog_tools import FogEditor
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.table_view import TableView
 from mapcaster.application.token_board import TokenBoard, TokenError
+from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.domain.scene import Scene
 
 logger = logging.getLogger(__name__)
@@ -24,13 +25,19 @@ class SceneKeeper:
     """Verbindet Kartensitzung, Nebel und Tischansicht zu einer Szene."""
 
     def __init__(
-        self, session: MapSession, fog: FogEditor, table: TableView, tokens: TokenBoard
+        self,
+        session: MapSession,
+        fog: FogEditor,
+        table: TableView,
+        tokens: TokenBoard,
+        walls: WallBoard,
     ) -> None:
         """Merkt sich die Werkzeuge der laufenden Sitzung."""
         self._session = session
         self._fog = fog
         self._table = table
         self._tokens = tokens
+        self._walls = walls
 
     def capture(self) -> Scene | None:
         """Hält den aktuellen Stand fest; ohne Karte ``None``."""
@@ -48,10 +55,13 @@ class SceneKeeper:
             center=state.center,
             fog=layer.snapshot(),
             tokens=self._tokens.tokens,
+            walls=self._walls.walls,
         )
 
     def apply(self, scene: Scene) -> bool:
-        """Lädt die Karte der Szene und stellt Raster, Ausschnitt, Token und Nebel wieder her.
+        """Lädt die Karte der Szene und stellt den gespeicherten Stand wieder her.
+
+        Raster, Ausschnitt, Token, Wände und Nebel.
 
         Returns:
             ``True``, wenn auch der Nebel wiederhergestellt wurde. ``False``,
@@ -60,7 +70,7 @@ class SceneKeeper:
 
         Raises:
             SceneError: Die Karte der Szene lässt sich nicht laden (die bisher
-                geladene Karte bleibt dann erhalten) oder die Figuren sind ungültig.
+                geladene Karte bleibt dann erhalten) oder Figuren bzw. Wände sind ungültig.
         """
         try:
             battle_map = self._session.load_map(scene.map_path)
@@ -73,8 +83,9 @@ class SceneKeeper:
         )
         try:
             self._tokens.restore(scene.tokens)
-        except TokenError as error:
-            msg = f"Die Figuren der Szene sind ungültig: {error}"
+            self._walls.restore(scene.walls)
+        except (TokenError, WallError) as error:
+            msg = f"Figuren oder Wände der Szene sind ungültig: {error}"
             raise SceneError(msg) from error
         if (battle_map.width, battle_map.height) != scene.map_size:
             logger.warning(

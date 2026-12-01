@@ -5,9 +5,10 @@ Gezeichnet wird von unten nach oben: Kartenbild, Raster, Token, Nebel.
 * Beamer: Nebel deckt komplett (schwarz), Spieler sehen nur Aufgedecktes;
   Token im Nebel und versteckte Token sehen sie nicht.
   Mit Kalibrierung zeigt er im echten Maßstab einen Ausschnitt der Karte.
-* DM: immer die ganze Karte, Nebel halbdurchsichtig, Token über dem Nebel
-  (versteckte gestrichelt). Mit der linken Maustaste wird ein Token gezogen,
-  sonst Nebel bearbeitet; mit der rechten wird der Beamer-Ausschnitt
+* DM: immer die ganze Karte, Nebel halbdurchsichtig, Wände und Token über
+  dem Nebel (versteckte Token gestrichelt). Mit der linken Maustaste wird
+  mit einem Wand-Werkzeug eine Wand gezogen bzw. gelöscht, sonst ein Token
+  gezogen oder Nebel bearbeitet; mit der rechten wird der Beamer-Ausschnitt
   verschoben, der als Rahmen eingezeichnet ist.
 
 Wie die Karte im Fenster liegt, steckt in einer
@@ -35,6 +36,7 @@ from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.token import Token
 from mapcaster.domain.view_transform import ViewTransform
+from mapcaster.domain.wall import Wall
 
 BEAMER_FOG_OPACITY = 1.0
 DM_FOG_OPACITY = 0.6
@@ -51,6 +53,12 @@ TOKEN_OUTLINE = QColor(20, 20, 20)
 TOKEN_SELECTED = QColor("#f5d76e")
 TOKEN_TEXT = QColor("white")
 HIDDEN_TOKEN_OPACITY = 0.45
+WALL_COLOR = QColor("#ff4fd8")
+DOOR_COLOR = QColor("#ffb347")
+WALL_WIDTH = 3
+WALL_DRAW = "draw"
+WALL_ERASE = "erase"
+WALL_ERASE_TOLERANCE = 10.0
 
 
 class MapView(QWidget):
@@ -64,6 +72,8 @@ class MapView(QWidget):
         token_pressed: Token (Nummer) angeklickt; -1 = Klick daneben.
         token_dragged: Token (Nummer) wird nach (x, y) gezogen (Kartenpixel).
         token_dropped: Token (Nummer) bei (x, y) losgelassen.
+        wall_drawn: Wand von (x0, y0) nach (x1, y1) gezogen (Werkzeug "Wand ziehen").
+        wall_erase_at: Wand nahe (x, y) löschen; dazu die Toleranz in Kartenpixeln.
     """
 
     brush_point = Signal(float, float)
@@ -73,6 +83,8 @@ class MapView(QWidget):
     token_pressed = Signal(int)
     token_dragged = Signal(int, float, float)
     token_dropped = Signal(int, float, float)
+    wall_drawn = Signal(float, float, float, float)
+    wall_erase_at = Signal(float, float, float)
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
@@ -98,6 +110,9 @@ class MapView(QWidget):
         self._token_grid = GridSpec(100.0)
         self._selected_token: int | None = None
         self._dragged_token: int | None = None
+        self._walls: tuple[Wall, ...] = ()
+        self._wall_tool: str | None = None
+        self._wall_start: QPointF | None = None
         self._brush_mode = True
         self._brush_radius = 0.0
         self._mouse: QPointF | None = None
@@ -149,6 +164,17 @@ class MapView(QWidget):
         self._tokens = tokens
         self._token_grid = grid
         self._selected_token = selected
+        self.update()
+
+    def set_walls(self, walls: tuple[Wall, ...]) -> None:
+        """Wände anzeigen (nur im DM-Fenster sinnvoll; leer = ausgeblendet)."""
+        self._walls = walls
+        self.update()
+
+    def set_wall_tool(self, tool: str | None) -> None:
+        """Wand-Werkzeug: :data:`WALL_DRAW`, :data:`WALL_ERASE` oder ``None`` (Nebel/Token)."""
+        self._wall_tool = tool
+        self._wall_start = None
         self.update()
 
     def token_at(self, x: float, y: float) -> int | None:
@@ -243,6 +269,9 @@ class MapView(QWidget):
             super().mousePressEvent(event)
             return
         mapped = self._to_map(position)
+        if self._wall_tool is not None:
+            self._press_wall_tool(position, mapped)
+            return
         hit = None if mapped is None else self.token_at(*mapped)
         self.token_pressed.emit(-1 if hit is None else hit)
         if hit is not None:
@@ -264,6 +293,10 @@ class MapView(QWidget):
         position = event.position()
         if self._pan_last is not None and event.buttons() & Qt.MouseButton.RightButton:
             self._emit_pan(position)
+        if self._wall_start is not None:
+            self._mouse = position
+            self.update()
+            return
         if self._dragged_token is not None:
             mapped = self._to_map(position)
             if mapped is not None:
@@ -278,6 +311,13 @@ class MapView(QWidget):
         """Beendet das Verschieben bzw. schließt ein aufgezogenes Rechteck ab."""
         if self._interactive and event.button() == Qt.MouseButton.RightButton:
             self._pan_last = None
+            return
+        if self._wall_start is not None and event.button() == Qt.MouseButton.LeftButton:
+            start, end = self._to_map(self._wall_start), self._to_map(event.position())
+            self._wall_start = None
+            if start is not None and end is not None:
+                self.wall_drawn.emit(start[0], start[1], end[0], end[1])
+            self.update()
             return
         if self._dragged_token is not None and event.button() == Qt.MouseButton.LeftButton:
             token_id, self._dragged_token = self._dragged_token, None
@@ -298,6 +338,17 @@ class MapView(QWidget):
         if start is not None and end is not None:
             self.rect_finished.emit(start[0], start[1], end[0], end[1])
         self.update()
+
+    def _press_wall_tool(self, position: QPointF, mapped: tuple[float, float] | None) -> None:
+        transform = self.view_transform()
+        if mapped is None or transform is None:
+            return
+        if self._wall_tool == WALL_ERASE:
+            # Etwa 10 Bildschirmpixel Spielraum, egal wie stark die Karte verkleinert ist.
+            self.wall_erase_at.emit(mapped[0], mapped[1], WALL_ERASE_TOLERANCE / transform.scale)
+        else:
+            self._wall_start = position
+            self._mouse = position
 
     def leaveEvent(self, event: object) -> None:  # noqa: N802 - Name von Qt
         """Blendet die Pinselvorschau aus, wenn die Maus das Fenster verlässt."""
@@ -351,6 +402,7 @@ class MapView(QWidget):
             painter.drawImage(QRectF(0, 0, map_width, map_height), self._fog, source)
             painter.setOpacity(1.0)
         if self._interactive:
+            self._paint_walls(painter)
             self._paint_tokens(painter)
         painter.resetTransform()
 
@@ -369,6 +421,16 @@ class MapView(QWidget):
             painter.drawLine(QPointF(x, 0), QPointF(x, map_height))
         for y in grid.horizontal_lines(map_height):
             painter.drawLine(QPointF(0, y), QPointF(map_width, y))
+
+    def _paint_walls(self, painter: QPainter) -> None:
+        for door in (False, True):
+            pen = QPen(DOOR_COLOR if door else WALL_COLOR, WALL_WIDTH)
+            pen.setCosmetic(True)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(pen)
+            for wall in self._walls:
+                if wall.door == door:
+                    painter.drawLine(QPointF(wall.x0, wall.y0), QPointF(wall.x1, wall.y1))
 
     def _paint_tokens(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
@@ -407,7 +469,12 @@ class MapView(QWidget):
         pen = QPen(PREVIEW_COLOR, 2, Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        if self._drag_start is not None and self._mouse is not None:
+        if self._wall_start is not None and self._mouse is not None:
+            painter.setPen(QPen(WALL_COLOR, WALL_WIDTH, Qt.PenStyle.DashLine))
+            painter.drawLine(self._wall_start, self._mouse)
+        elif self._wall_tool is not None:
+            return
+        elif self._drag_start is not None and self._mouse is not None:
             painter.drawRect(QRectF(self._drag_start, self._mouse).normalized())
         elif self._brush_mode and self._mouse is not None:
             radius = self._brush_radius * transform.scale

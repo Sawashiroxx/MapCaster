@@ -12,6 +12,7 @@ from pytestqt.qtbot import QtBot
 from mapcaster.application.map_builder import MapBuilder
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
+from mapcaster.application.wall_board import WallBoard
 from mapcaster.builder_setup import EXPORT_CELL_PX, connect_builder, create_builder_window
 from mapcaster.domain.tile_map import Prop, Terrain, TileMap
 from mapcaster.persistence.tile_map_file import save_tile_map
@@ -471,7 +472,10 @@ def test_close_asks_only_when_dirty(qtbot: QtBot, monkeypatch: pytest.MonkeyPatc
 def _setup(qtbot: QtBot) -> tuple[BuilderWindow, MapBuilder, MapSession, list[str]]:
     session = MapSession(QtImageSizeReader())
     builder = MapBuilder(6, 5)
-    window = create_builder_window(session, builder)
+    walls = WallBoard()
+    # Wie in app.py: Eine neue Karte leert die Wände, bevor der Baukasten seine setzt.
+    session.add_listener(walls.start_new_map)
+    window = create_builder_window(session, builder, walls)
     qtbot.addWidget(window)
     window.ask_yes_no = lambda *_a: True  # type: ignore[method-assign]
     errors: list[str] = []
@@ -570,7 +574,7 @@ def test_show_on_table_errors(
 def test_menu_opens_one_builder_window(qtbot: QtBot) -> None:
     dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(dm_window)
-    connect_builder(dm_window, MapSession(QtImageSizeReader()))
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard())
 
     dm_window.builder_requested.emit()
     dm_window.builder_requested.emit()
@@ -602,7 +606,7 @@ def test_saved_file_round_trip_with_persistence(tmp_path: Path) -> None:
 def test_quitting_asks_builder_about_unsaved_changes(qtbot: QtBot) -> None:
     dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(dm_window)
-    connect_builder(dm_window, MapSession(QtImageSizeReader()))
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard())
     closed: list[bool] = []
     dm_window.closed.connect(lambda: closed.append(True))
     with qtbot.waitExposed(dm_window):
@@ -634,7 +638,7 @@ def test_quitting_asks_builder_about_unsaved_changes(qtbot: QtBot) -> None:
 def test_quitting_without_builder_or_with_hidden_builder(qtbot: QtBot) -> None:
     dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(dm_window)
-    connect_builder(dm_window, MapSession(QtImageSizeReader()))
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard())
     with qtbot.waitExposed(dm_window):
         dm_window.show()
 

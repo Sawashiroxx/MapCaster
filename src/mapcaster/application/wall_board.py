@@ -1,0 +1,126 @@
+"""Anwendungsfall: Wände nachzeichnen, löschen und anzeigen.
+
+Wände gehören zur aktuellen Karte. Eine neue Karte räumt sie ab; Szenen und
+Baukasten-Karten bringen ihre Wände mit.
+"""
+
+import logging
+from collections.abc import Callable, Iterable
+
+from mapcaster.domain.battle_map import BattleMap
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.wall import Wall, snap_to_corner
+
+logger = logging.getLogger(__name__)
+
+# Große Baukasten-Karten haben einige Tausend Wandstücke; mehr deutet auf
+# eine manipulierte Datei.
+MAX_WALLS = 20_000
+
+WallListener = Callable[[tuple[Wall, ...]], None]
+
+
+class WallError(Exception):
+    """Aktion mit Wänden nicht möglich. Die Meldung ist für den Nutzer."""
+
+
+class WallBoard:
+    """Hält die Wände der aktuellen Karte und meldet jede Änderung."""
+
+    def __init__(self) -> None:
+        """Startet ohne Karte und ohne Wände."""
+        self._walls: list[Wall] = []
+        self._has_map = False
+        self._listeners: list[WallListener] = []
+
+    @property
+    def walls(self) -> tuple[Wall, ...]:
+        """Alle Wände in der Reihenfolge, in der sie entstanden sind."""
+        return tuple(self._walls)
+
+    def add_listener(self, listener: WallListener) -> None:
+        """Meldet künftig jede Änderung an ``listener``."""
+        self._listeners.append(listener)
+
+    def start_new_map(self, _battle_map: BattleMap) -> None:
+        """Neue Karte: keine Wände."""
+        self._has_map = True
+        self._walls.clear()
+        self._notify()
+
+    def draw(
+        self, x0: float, y0: float, x1: float, y1: float, grid: GridSpec | None
+    ) -> Wall | None:
+        """Zeichnet eine Wand. Mit Raster rasten die Enden an Linienkreuzungen ein.
+
+        Returns:
+            Die neue Wand oder ``None``, wenn sie zu kurz wäre (Klick ohne Ziehen).
+
+        Raises:
+            WallError: Keine Karte oder zu viele Wände.
+        """
+        self._require_map()
+        if grid is not None:
+            x0, y0 = snap_to_corner(x0, y0, grid)
+            x1, y1 = snap_to_corner(x1, y1, grid)
+        try:
+            wall = Wall(x0, y0, x1, y1)
+        except ValueError:
+            return None
+        self._check_room(1)
+        self._walls.append(wall)
+        self._notify()
+        return wall
+
+    def erase_near(self, x: float, y: float, tolerance: float) -> bool:
+        """Löscht die Wand, die dem Punkt am nächsten ist, wenn sie nah genug liegt."""
+        if not self._walls:
+            return False
+        nearest = min(self._walls, key=lambda wall: wall.distance_to(x, y))
+        if nearest.distance_to(x, y) > tolerance:
+            return False
+        self._walls.remove(nearest)
+        self._notify()
+        return True
+
+    def remove_last(self) -> None:
+        """Nimmt die zuletzt gezeichnete Wand weg (Rückgängig)."""
+        if self._walls:
+            self._walls.pop()
+            self._notify()
+
+    def clear(self) -> None:
+        """Entfernt alle Wände."""
+        if self._walls:
+            self._walls.clear()
+            self._notify()
+
+    def restore(self, walls: Iterable[Wall]) -> None:
+        """Übernimmt die Wände einer Szene oder Baukasten-Karte.
+
+        Raises:
+            WallError: Keine Karte oder zu viele Wände.
+        """
+        self._require_map()
+        restored = list(walls)
+        if len(restored) > MAX_WALLS:
+            msg = f"Mehr als {MAX_WALLS} Wände gehen nicht."
+            raise WallError(msg)
+        self._walls = restored
+        logger.info("%d Wände übernommen.", len(restored))
+        self._notify()
+
+    def _require_map(self) -> None:
+        if not self._has_map:
+            msg = "Erst eine Karte öffnen, dann Wände zeichnen."
+            raise WallError(msg)
+
+    def _check_room(self, extra: int) -> None:
+        if len(self._walls) + extra > MAX_WALLS:
+            msg = f"Mehr als {MAX_WALLS} Wände gehen nicht."
+            raise WallError(msg)
+
+    def _notify(self) -> None:
+        walls = self.walls
+        for listener in self._listeners:
+            listener(walls)
