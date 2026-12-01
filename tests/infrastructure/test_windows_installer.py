@@ -98,29 +98,101 @@ def test_installation_dir_is_none_when_not_frozen() -> None:
     assert installation_dir() is None
 
 
-def test_launch_starts_process_without_shell(monkeypatch: pytest.MonkeyPatch) -> None:
-    started: list[list[str]] = []
+class FakeProcess:
+    """Steht für den PowerShell-Prozess; legt die Logdatei an wie das Skript."""
 
-    class FakePopen:
-        def __init__(self, command: list[str], **kwargs: object) -> None:
-            assert "shell" not in kwargs
-            started.append(command)
+    def __init__(self, log: Path | None, exit_code: int | None = None) -> None:
+        self.log = log
+        self.exit_code = exit_code
+        self.killed = False
 
-    monkeypatch.setattr("subprocess.Popen", FakePopen)
+    def poll(self) -> int | None:
+        if self.log is not None:
+            self.log.write_text("Transcript gestartet")
+        return self.exit_code
 
-    launch_detached(["powershell.exe", "-File", "x.ps1"])
+    def kill(self) -> None:
+        self.killed = True
 
-    assert started == [["powershell.exe", "-File", "x.ps1"]]
+
+def _fake_popen(
+    monkeypatch: pytest.MonkeyPatch, process: FakeProcess, calls: list[dict[str, object]]
+) -> None:
+    def popen(command: list[str], **kwargs: object) -> FakeProcess:
+        assert "shell" not in kwargs
+        calls.append({"command": command, **kwargs})
+        return process
+
+    monkeypatch.setattr("subprocess.Popen", popen)
 
 
-def test_launch_error_becomes_update_error(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_launch_returns_once_script_has_written_its_log(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: list[dict[str, object]] = []
+    _fake_popen(monkeypatch, FakeProcess(tmp_path / "update.log"), calls)
+
+    launch_detached(["powershell.exe", "-File", "x.ps1"], tmp_path / "update.log")
+
+    assert calls[0]["command"] == ["powershell.exe", "-File", "x.ps1"]
+    # Fensterprogramm ohne Ein-/Ausgabe: alles explizit auf DEVNULL.
+    assert calls[0]["stdin"] == subprocess.DEVNULL
+    assert calls[0]["stdout"] == subprocess.DEVNULL
+    assert calls[0]["stderr"] == subprocess.DEVNULL
+
+
+def test_launch_reports_script_that_exits_immediately(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _fake_popen(monkeypatch, FakeProcess(None, exit_code=1), [])
+
+    with pytest.raises(UpdateError, match=r"sofort beendet \(Code 1\)"):
+        launch_detached(["powershell.exe"], tmp_path / "update.log")
+
+
+def test_launch_kills_script_that_never_starts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    process = FakeProcess(None)
+    _fake_popen(monkeypatch, process, [])
+
+    with pytest.raises(UpdateError, match="nicht angelaufen"):
+        launch_detached(["powershell.exe"], tmp_path / "update.log", timeout=0.3)
+
+    assert process.killed
+
+
+def test_launch_error_becomes_update_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     def broken(*_args: object, **_kwargs: object) -> None:
         raise OSError("nicht gefunden")
 
     monkeypatch.setattr("subprocess.Popen", broken)
 
-    with pytest.raises(UpdateError, match="nicht gestartet"):
-        launch_detached(["powershell.exe"])
+    with pytest.raises(UpdateError, match=r"nicht gestartet.*nicht gefunden"):
+        launch_detached(["powershell.exe"], tmp_path / "update.log")
+
+
+def test_launch_retries_without_breakaway_when_job_forbids_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Unter Linux gibt es die Windows-Flags nicht, darum hier nachgebildet.
+    monkeypatch.setattr("subprocess.CREATE_NO_WINDOW", 0x1, raising=False)
+    monkeypatch.setattr("subprocess.CREATE_NEW_PROCESS_GROUP", 0x2, raising=False)
+    monkeypatch.setattr("subprocess.CREATE_BREAKAWAY_FROM_JOB", 0x4, raising=False)
+    flags_seen: list[object] = []
+    process = FakeProcess(tmp_path / "update.log")
+
+    def popen(_command: list[str], **kwargs: object) -> FakeProcess:
+        flags_seen.append(kwargs["creationflags"])
+        if len(flags_seen) == 1:
+            raise PermissionError("Zugriff verweigert")
+        return process
+
+    monkeypatch.setattr("subprocess.Popen", popen)
+
+    launch_detached(["powershell.exe"], tmp_path / "update.log")
+
+    assert flags_seen == [0x7, 0x3]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="PowerShell-Austausch nur unter Windows")
@@ -243,12 +315,17 @@ def test_script_started_from_windowed_app_survives_its_exit(tmp_path: Path) -> N
     starter = tmp_path / "starter.py"
     starter.write_text(
         "import json, sys\n"
+        "from pathlib import Path\n"
         "from mapcaster.infrastructure.windows_installer import launch_detached\n"
-        "launch_detached(json.loads(sys.argv[1]))\n",
+        "launch_detached(json.loads(sys.argv[1]), Path(sys.argv[2]))\n",
         encoding="utf-8",
     )
     pythonw = Path(sys.executable).with_name("pythonw.exe")
-    subprocess.run([str(pythonw), str(starter), json.dumps(command)], timeout=60, check=True)
+    subprocess.run(
+        [str(pythonw), str(starter), json.dumps(command), str(prepared.log)],
+        timeout=60,
+        check=True,
+    )
 
     assert _wait_for_restart(target), (
         prepared.log.read_text(encoding="utf-8", errors="replace")

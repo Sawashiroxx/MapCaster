@@ -18,6 +18,7 @@ schon gemachte Schritt zurückgenommen und die alte Fassung neu gestartet.
 import logging
 import subprocess
 import sys
+import time
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 APP_FOLDER = "MapCaster"
 EXE_NAME = "MapCaster.exe"
 SCRIPT_NAME = "mapcaster-update.ps1"
+START_TIMEOUT_SECONDS = 15.0
 
 # Läuft ohne Nutzereingaben. Pfade kommen als Parameter, nicht als Text im Skript.
 UPDATE_SCRIPT = r"""
@@ -231,23 +233,70 @@ def build_command(
     return command
 
 
-def launch_detached(command: list[str]) -> None:
-    """Startet das Update-Skript losgelöst, damit es MapCaster überlebt.
+def launch_detached(command: list[str], log: Path, timeout: float = START_TIMEOUT_SECONDS) -> None:
+    """Startet das Update-Skript losgelöst und prüft, dass es wirklich läuft.
+
+    Das Skript legt als Erstes seine Logdatei an. Erst wenn sie da ist, darf
+    MapCaster sich beenden. Vorher hat MapCaster sich blind beendet, und wenn
+    das Skript nicht anlief, passierte einfach nichts.
 
     Args:
         command: Ergebnis von :func:`build_command`.
+        log: Logdatei, die das Skript beim Start anlegt.
+        timeout: So lange wird höchstens auf die Logdatei gewartet (Sekunden).
 
     Raises:
-        UpdateError: Wenn das Skript nicht gestartet werden kann.
+        UpdateError: Wenn das Skript nicht startet, sofort abbricht oder
+            innerhalb von ``timeout`` keine Logdatei anlegt.
     """
-    # Diese Flags gibt es nur unter Windows. DETACHED_PROCESS: eigener Prozess
-    # ohne Konsolenfenster, läuft weiter, wenn MapCaster sich beendet.
-    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+    process = _start_process(command)
+    deadline = time.monotonic() + timeout
+    while not log.exists():
+        exit_code = process.poll()
+        if exit_code is not None:
+            msg = f"Update-Skript hat sich sofort beendet (Code {exit_code})."
+            raise UpdateError(msg)
+        if time.monotonic() > deadline:
+            process.kill()
+            msg = "Update-Skript ist nicht angelaufen (keine Logdatei)."
+            raise UpdateError(msg)
+        time.sleep(0.1)
+    logger.info("Update-Skript läuft, MapCaster beendet sich.")
+
+
+def _start_process(command: list[str]) -> subprocess.Popen[bytes]:
+    """Startet PowerShell unsichtbar und unabhängig von MapCaster.
+
+    - ``CREATE_NO_WINDOW``: PowerShell bekommt eine eigene, versteckte Konsole.
+      Ohne Konsole (``DETACHED_PROCESS``) lief das Skript aus der .exe heraus
+      nicht an.
+    - ``CREATE_BREAKAWAY_FROM_JOB``: Läuft MapCaster in einem Windows-Job, der
+      beim Beenden alle Kindprozesse mitnimmt, löst sich das Skript davon. Lässt
+      der Job das nicht zu, wird ohne diese Option gestartet.
+    - Ein-/Ausgabe auf ``DEVNULL``: MapCaster hat als Fensterprogramm keine.
+    """
+    base = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
         subprocess, "CREATE_NEW_PROCESS_GROUP", 0
     )
-    try:
-        subprocess.Popen(command, creationflags=flags, close_fds=True)
-    except OSError as error:
-        msg = f"Update-Skript konnte nicht gestartet werden: {error}"
-        raise UpdateError(msg) from error
-    logger.info("Update-Skript gestartet, MapCaster beendet sich.")
+    breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)
+    attempts = [base | breakaway, base] if breakaway else [base]
+    last_error = OSError("kein Startversuch")
+    for flags in attempts:
+        try:
+            return _popen(command, flags)
+        except OSError as error:
+            logger.warning("Start mit Flags %#x abgelehnt: %s", flags, error)
+            last_error = error
+    msg = f"Update-Skript konnte nicht gestartet werden: {last_error}"
+    raise UpdateError(msg) from last_error
+
+
+def _popen(command: list[str], flags: int) -> subprocess.Popen[bytes]:
+    return subprocess.Popen(
+        command,
+        creationflags=flags,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        close_fds=True,
+    )

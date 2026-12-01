@@ -66,6 +66,8 @@ class Recorder:
         self.install_dir: Path | None = tmp_path / "MapCaster"
         self.download_error: str | None = None
         self.prepare_error: str | None = None
+        self.launch_error: str | None = None
+        self.launched_logs: list[Path] = []
 
     def attach(self, window: DmWindow, monkeypatch: pytest.MonkeyPatch) -> None:
         def ask(_title: str, text: str, _details: str = "") -> bool:
@@ -91,12 +93,18 @@ class Recorder:
             source=work_dir / "neu", script=work_dir / "s.ps1", log=work_dir / "l"
         )
 
+    def launch(self, command: list[str], log: Path) -> None:
+        self.launched_logs.append(log)
+        if self.launch_error:
+            raise UpdateError(self.launch_error)
+        self.launched.append(command)
+
     def steps(self) -> InstallSteps:
         return InstallSteps(
             installation_dir=lambda: self.install_dir,
             download=self.download,
             prepare=self.prepare,
-            launch=self.launched.append,
+            launch=self.launch,
             open_url=self.opened.append,
         )
 
@@ -229,6 +237,20 @@ def test_install_error_is_shown_and_app_keeps_running(
 
     assert "fehlt MapCaster/MapCaster.exe" in rec.errors[0]
     assert rec.launched == []
+    assert rec.quit_calls == 0
+
+
+def test_script_that_does_not_start_keeps_app_open(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Früher beendete sich MapCaster blind, auch wenn das Skript nie lief.
+    controller, rec = _setup(qtbot, monkeypatch, tmp_path, Feed(NEW))
+    rec.launch_error = "Update-Skript ist nicht angelaufen (keine Logdatei)."
+
+    _run(qtbot, controller, manual=False)
+
+    assert "nicht angelaufen" in rec.errors[0]
+    assert rec.launched_logs[0].name == "l"
     assert rec.quit_calls == 0
 
 
