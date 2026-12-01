@@ -24,4 +24,4 @@ Der Tisch kann ein Beamer von oben oder ein fest eingebauter Fernseher sein, auc
 
 - Jedes Gerät wird einmal kalibriert, auch nach einer Änderung der Auflösung.
 - Zwei baugleiche Geräte ohne Seriennummer teilen sich ein Profil.
-- Ein Profil unterscheidet nicht, wie der Beamer aufgestellt ist. Das kann mit der 4-Ecken-Entzerrung dazukommen.
+- Ein Profil unterscheidet nicht, wie der Beamer aufgestellt ist. Wer ihn umstellt, passt die Ecken (seit 0.17.0 Teil des Profils) und die Kalibrierung neu an.

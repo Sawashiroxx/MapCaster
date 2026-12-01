@@ -147,7 +147,8 @@ def test_file_that_is_not_utf8_is_a_settings_error(tmp_path: Path) -> None:
 
 
 def test_display_profiles_survive(settings_file: Path) -> None:
-    settings = AppSettings(display_profiles={"TV 1920x1080": DisplayProfile(41.5, 90, 70)})
+    corners = ((0.0, 0.0), (0.9, 0.05), (1.0, 1.0), (0.0, 1.0))
+    settings = AppSettings(display_profiles={"TV 1920x1080": DisplayProfile(41.5, 90, 70, corners)})
     repository = JsonSettingsRepository(settings_file)
 
     repository.save(settings)
@@ -168,6 +169,11 @@ def test_display_profiles_survive(settings_file: Path) -> None:
         {"TV": {"brightness": 0}},
         {"TV": {"pixels_per_inch": 1}},
         {"TV": {"pixels_per_inch": "40"}},
+        {"TV": {"corners": 5}},
+        {"TV": {"corners": [[0, 0], [1, 0], [1, 1]]}},
+        {"TV": {"corners": [[0, 0], [1, 0], [1, 1], [0]]}},
+        {"TV": {"corners": [["0", 0], [1, 0], [1, 1], [0, 1]]}},
+        {"TV": {"corners": [[0.6, 0], [1, 0], [1, 1], [0, 1]]}},
     ],
 )
 def test_invalid_display_profiles_are_rejected(settings_file: Path, profiles: object) -> None:

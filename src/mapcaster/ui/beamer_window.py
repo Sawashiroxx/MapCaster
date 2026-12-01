@@ -9,7 +9,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPixmap, QScreen
 from PySide6.QtWidgets import QStackedWidget, QStyle, QStyleOption, QVBoxLayout, QWidget
 
+from mapcaster.domain.keystone import Keystone
 from mapcaster.ui.calibration_pattern import CalibrationPattern
+from mapcaster.ui.keystone_pattern import KeystonePattern
 from mapcaster.ui.map_view import MapView
 
 BACKGROUND_COLOR = QColor("black")
@@ -41,12 +43,15 @@ class BeamerWindow(QWidget):
         self._pages = QStackedWidget()
         self._pages.addWidget(self.map_view)
         self._pages.addWidget(self.calibration)
+        self.keystone_pattern = KeystonePattern()
+        self._pages.addWidget(self.keystone_pattern)
         self._blackout_page = QWidget()
         self._blackout_page.setObjectName(OBJECT_NAME)
         self._blackout_page.setAutoFillBackground(True)
         self._pages.addWidget(self._blackout_page)
         self._blackout = False
         self._calibrating = False
+        self._adjusting = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._pages)
@@ -79,9 +84,23 @@ class BeamerWindow(QWidget):
         self._blackout = enabled
         self._show_page()
 
+    def set_keystone(self, keystone: Keystone) -> None:
+        """Entzerrt alles, was auf dem Tisch zu sehen ist."""
+        self.map_view.set_keystone(keystone)
+        self.calibration.set_keystone(keystone)
+        self.keystone_pattern.set_keystone(keystone)
+
+    def show_keystone_pattern(self, visible: bool) -> None:
+        """Zeigt statt der Karte das Gitter zum Anpassen der Ecken (``True``)."""
+        self._adjusting = visible
+        self._show_page()
+
     def _show_page(self) -> None:
-        if self._calibrating:
-            page: QWidget = self.calibration
+        page: QWidget
+        if self._adjusting:
+            page = self.keystone_pattern
+        elif self._calibrating:
+            page = self.calibration
         else:
             page = self._blackout_page if self._blackout else self.map_view
         self._pages.setCurrentWidget(page)

@@ -43,6 +43,7 @@ class TableController(QObject):
         panel.brightness_changed.connect(beamer_window.map_view.set_brightness)
         panel.brightness_chosen.connect(lambda value: self._save(brightness=value))
         dm_window.rotation_chosen.connect(self.set_rotation)
+        dm_window.keystone_requested.connect(self.adjust_corners)
         beamer_window.map_view.resized.connect(self.refresh_outline)
 
     def use_display(self, placement: BeamerPlacement) -> None:
@@ -72,6 +73,32 @@ class TableController(QObject):
         self._beamer.map_view.set_rotation(degrees)
         self.refresh_outline()
 
+    def adjust_corners(self) -> None:
+        """Lässt den DM die Ecken anpassen; auf dem Tisch ist dabei ein Gitter zu sehen.
+
+        Eine neue Lage macht die Kalibrierung ungültig: Die Pixel sind auf dem
+        Tisch danach anders groß.
+        """
+        if self._key is None:
+            return
+        before = self._service.profile(self._key).keystone
+        self._beamer.show_keystone_pattern(True)
+        try:
+            chosen = self._dm.ask_keystone(before, self._beamer.set_keystone)
+        finally:
+            self._beamer.show_keystone_pattern(False)
+            self._beamer.set_keystone(before)
+        if chosen is None or chosen == before:
+            return
+        self._beamer.set_keystone(chosen)
+        profile = self._service.profile(self._key)
+        self._service.set_profile(
+            self._key, dataclasses.replace(profile, corners=chosen.corners, pixels_per_inch=None)
+        )
+        self._table.set_pixels_per_inch(None)
+        self._dm.grid_panel.set_calibration(None)
+        self._dm.show_info("Ecken gespeichert. Bitte den Tisch jetzt neu kalibrieren.")
+
     def set_overview(self, enabled: bool) -> None:
         """Ganze Karte zeigen oder zurück zum Ausschnitt."""
         self._beamer.map_view.set_overview(enabled)
@@ -92,6 +119,7 @@ class TableController(QObject):
         view = self._beamer.map_view
         view.set_rotation(profile.rotation)
         view.set_brightness(profile.brightness)
+        self._beamer.set_keystone(profile.keystone)
         self._dm.table_panel.show_brightness(profile.brightness)
         self._dm.show_rotation(profile.rotation)
         self.refresh_outline()

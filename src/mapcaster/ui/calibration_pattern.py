@@ -8,6 +8,9 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
+from mapcaster.domain.keystone import Keystone
+from mapcaster.ui.warp import paint_warped
+
 LINE_COLOR = QColor("white")
 LINE_WIDTH = 4
 TICK_HEIGHT = 40
@@ -24,6 +27,12 @@ class CalibrationPattern(QWidget):
         """Startet ohne Linie."""
         super().__init__(parent)
         self._line_px = 0
+        self._keystone = Keystone()
+
+    def set_keystone(self, keystone: Keystone) -> None:
+        """Entzerrt die Linie wie die Karte, sonst stimmte die Messung nicht."""
+        self._keystone = keystone
+        self.update()
 
     @property
     def line_px(self) -> int:
@@ -45,7 +54,9 @@ class CalibrationPattern(QWidget):
 
     def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Name von Qt
         """Zeichnet Linie, Endstriche und Hinweis mittig."""
-        painter = QPainter(self)
+        paint_warped(self, self._keystone, self._paint)
+
+    def _paint(self, painter: QPainter) -> None:
         painter.fillRect(self.rect(), QColor("black"))
         if self._line_px > 0:
             left = (self.width() - self._line_px) / 2
@@ -63,4 +74,3 @@ class CalibrationPattern(QWidget):
             painter.setFont(font)
             text_area = QRectF(0, middle - 3 * TICK_HEIGHT, self.width(), TICK_HEIGHT * 1.5)
             painter.drawText(text_area, Qt.AlignmentFlag.AlignCenter, HINT_TEXT)
-        painter.end()

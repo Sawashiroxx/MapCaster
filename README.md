@@ -2,12 +2,12 @@
 
 Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beamer von oben oder auf einem Fernseher im Tisch. Mit Fog of War, echtem 1-Zoll-Maßstab für Miniaturen, Figuren, Türen und Kampf-Werkzeugen. Gebaut für D&D, für andere Pen-&-Paper-Systeme genauso brauchbar. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.16.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
+> **Stand:** Version `0.17.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
 
 ## Was MapCaster macht
 
 - **Zwei Fenster, ein Rechner:** Am Laptop steuert der Spielleiter, auf dem Tisch sehen die Spieler nur, was freigegeben ist. Ohne Server und ohne Cloud, Internet braucht es nur für die Update-Suche.
-- **Tisch:** Beamer oder Fernseher, im laufenden Spiel ansteckbar. Echter Maßstab, Überblick, Schwarzbild, drehen, dimmen. Kalibrierung und Ansicht merkt sich MapCaster je Gerät.
+- **Tisch:** Beamer oder Fernseher, im laufenden Spiel ansteckbar. Echter Maßstab, Überblick, Schwarzbild, drehen, dimmen, schräges Bild entzerren. Kalibrierung und Ansicht merkt sich MapCaster je Gerät.
 - **Karten:** PNG, JPG und WEBP öffnen oder im Karten-Baukasten selbst bauen.
 - **Nebel:** mit Pinsel und Rechteck, mit Rückgängig. Auf Wunsch lichtet er sich um die Figuren, Wände halten die Sicht auf.
 - **Figuren, Monster, Fallen, Rätsel:** aus Vorlagen oder frei, mit Zuständen und Notizen nur für den Spielleiter.
@@ -89,7 +89,7 @@ Beispiel:
 | `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Einfacher über *Beamer → Bildschirm*. |
 | `check_for_updates` | `true` | Beim Start nach einer neuen Version suchen. Auch über *Hilfe → Beim Start nach Updates suchen*. |
 | `beamer_pixels_per_inch` | `null` | Kalibrierung aus der Zeit vor den Geräteprofilen. Das erste Gerät im Vollbild übernimmt sie, danach steht hier `null`. |
-| `display_profiles` | `{}` | Kalibrierung, Drehung und Helligkeit je Gerät. Trägt MapCaster selbst ein. |
+| `display_profiles` | `{}` | Kalibrierung, Drehung, Helligkeit und Ecken je Gerät. Trägt MapCaster selbst ein. |
 | `auto_reveal` | `false` | Nebel um Figuren lichten. Einfacher über *Nebel → Sicht der Figuren*. |
 | `show_combat` | `false` | Kampf-Werkzeuge einblenden. Einfacher über *Ansicht → Kampf-Werkzeuge*. |
 | `units` | `"metrisch"` | Maßeinheiten: `metrisch` oder `imperial`. Einfacher über *Ansicht → Maßeinheiten*. |
@@ -151,7 +151,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.14.0 | Kampf-Werkzeuge (Messen, Flächen), Zustände an Figuren ✅ |
 | 0.15.0 | Maßeinheiten metrisch/imperial, Doku überarbeitet ✅ |
 | 0.16.0 | Dunkelheit, Licht und Schatten (stehend) ✅ |
-| … | 4-Ecken-Entzerrung für schräg stehende Beamer |
+| 0.17.0 | 4-Ecken-Entzerrung für schräg stehende Beamer ✅ |
 | … | Animationen (Flackern, Wasser) |
 | … | Komfort: Rückgängig für Figuren, zuletzt benutzte Szenen, Baukasten-Werkzeuge |
 | zum Schluss | Kamera erkennt, auf welchem Feld eine Miniatur steht |

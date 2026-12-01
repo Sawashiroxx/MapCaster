@@ -31,12 +31,14 @@ from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.domain.display import Display
+from mapcaster.domain.keystone import Keystone
 from mapcaster.domain.token import Condition, Token
 from mapcaster.domain.units import Units
 from mapcaster.ui.combat_panel import CombatPanel
 from mapcaster.ui.condition_dialog import ConditionDialog
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
+from mapcaster.ui.keystone_dialog import KeystoneDialog
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
 from mapcaster.ui.table_panel import TablePanel
@@ -99,6 +101,7 @@ class DmWindow(QMainWindow):
         beamer_show_requested: Beamer-Fenster (wieder) zeigen.
         beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
         rotation_chosen: Drehung des Tisch-Bilds in Grad.
+        keystone_requested: Ecken des Tisch-Bilds anpassen.
         combat_toggled: Kampf-Werkzeuge zeigen (``True``) oder nicht.
         units_chosen: Maßeinheiten gewählt (``Units.value``).
     """
@@ -121,6 +124,7 @@ class DmWindow(QMainWindow):
     beamer_show_requested = Signal()
     beamer_display_chosen = Signal(str)
     rotation_chosen = Signal(int)
+    keystone_requested = Signal()
     combat_toggled = Signal(bool)
     units_chosen = Signal(str)
 
@@ -497,6 +501,30 @@ class DmWindow(QMainWindow):
         self._rotation_group.triggered.connect(
             lambda action: self.rotation_chosen.emit(int(action.data()))
         )
+
+        keystone_action = QAction("&Ecken anpassen …", self)
+        keystone_action.setToolTip("Schräg stehenden Beamer entzerren")
+        keystone_action.triggered.connect(self.keystone_requested.emit)
+        menu.addAction(keystone_action)
+
+    def ask_keystone(
+        self, keystone: Keystone, on_change: Callable[[Keystone], None]
+    ) -> Keystone | None:
+        """Lässt den DM die Ecken anpassen.
+
+        Args:
+            keystone: Jetzige Lage.
+            on_change: Erfährt jede Änderung sofort (Vorschau auf dem Tisch).
+
+        Returns:
+            Die neue Lage oder ``None``, wenn abgebrochen wurde.
+        """
+        dialog = KeystoneDialog(keystone, self)
+        dialog.changed.connect(on_change)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        result = dialog.keystone
+        dialog.deleteLater()
+        return result if accepted else None
 
     def show_rotation(self, degrees: int) -> None:
         """Hakt die Drehung im Menü ab, ohne sie zurückzumelden."""
