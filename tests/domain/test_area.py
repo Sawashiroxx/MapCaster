@@ -6,6 +6,7 @@ import pytest
 
 from mapcaster.domain.area import CIRCLE_POINTS, Area, AreaShape, snap_to_half_fields
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.units import Units
 
 GRID = GridSpec(100)
 
@@ -14,12 +15,15 @@ def test_distance_counts_diagonals_like_straight_fields() -> None:
     area = Area(AreaShape.MEASURE, 50, 50, 450, 350)
 
     assert area.fields(GRID) == 4
-    assert area.text(GRID) == "4 Felder, 20 Fuß (6 m)"
+    assert area.text(GRID, Units.METRIC) == "4 Felder, 6 m"
+    assert area.text(GRID, Units.IMPERIAL) == "4 Felder, 20 Fuß"
     assert area.outline(GRID) == ((50, 50), (450, 350))
 
 
 def test_text_for_one_field_and_half_meters() -> None:
-    assert Area(AreaShape.MEASURE, 0, 0, 100, 0).text(GRID) == "1 Feld, 5 Fuß (1,5 m)"
+    area = Area(AreaShape.MEASURE, 0, 0, 100, 0)
+    assert area.text(GRID, Units.METRIC) == "1 Feld, 1,5 m"
+    assert area.text(GRID, Units.IMPERIAL) == "1 Feld, 5 Fuß"
 
 
 def test_circle_radius_is_rounded_to_fields() -> None:

@@ -1,4 +1,4 @@
-"""Wände: Strecken auf der Karte, die später Sicht und Licht blockieren.
+"""Wände: Strecken auf der Karte, die die Sicht blockieren.
 
 Bildkarten wissen nichts über ihre Wände; der DM zeichnet sie nach.
 Baukasten-Karten liefern sie selbst: überall, wo ein offenes Feld an Fels

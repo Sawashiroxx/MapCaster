@@ -41,6 +41,7 @@ from mapcaster.domain.area import Area, AreaShape
 from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.token import Condition, Token, TokenKind
+from mapcaster.domain.units import Units
 from mapcaster.domain.view_transform import ViewTransform
 from mapcaster.domain.wall import Wall
 
@@ -280,6 +281,7 @@ class MapView(QWidget):
         self._area_tool = False
         self._area_start: QPointF | None = None
         self._areas: tuple[Area, ...] = ()
+        self._units = Units.METRIC
         self._brush_mode = True
         self._brush_radius = 0.0
         self._mouse: QPointF | None = None
@@ -360,6 +362,11 @@ class MapView(QWidget):
         """Kampf-Flächen anzeigen; ``grid`` bestimmt ihre Größe."""
         self._areas = areas
         self._area_grid = grid
+        self.update()
+
+    def set_units(self, units: Units) -> None:
+        """Maßeinheiten für die Beschriftung der Kampf-Flächen."""
+        self._units = units
         self.update()
 
     def _cancel_area(self) -> None:
@@ -978,7 +985,9 @@ class MapView(QWidget):
         font.setPixelSize(max(1, int(cell * AREA_TEXT_SIZE)))
         font.setBold(True)
         path = QPainterPath()
-        path.addText(area.x1 + cell / 4, area.y1 - cell / 4, font, area.text(self._area_grid))
+        path.addText(
+            area.x1 + cell / 4, area.y1 - cell / 4, font, area.text(self._area_grid, self._units)
+        )
         painter.setBrush(QBrush(AREA_TEXT))
         painter.strokePath(path, QPen(TOKEN_OUTLINE, cell * AREA_TEXT_SIZE / 6))
         painter.fillPath(path, QBrush(AREA_TEXT))

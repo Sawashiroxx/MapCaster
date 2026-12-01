@@ -51,6 +51,7 @@ from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.single_instance import SingleInstance
 from mapcaster.ui.theming import apply_theme, init_style
 from mapcaster.ui.update_controller import UpdateController
+from mapcaster.units_setup import connect_units
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +169,7 @@ def start_ui(
     _connect_walls(dm_window, beamer_window, tools.walls, table)
     connect_sight(dm_window, tools, service)
     connect_combat(dm_window, beamer_window, session, tools, service)
+    connect_units(dm_window, beamer_window, service)
     _connect_undo(dm_window, tools)
     connect_scenes(dm_window, session, tools)
 
@@ -338,8 +340,9 @@ def _connect_table(
         tabletop.save_calibration(value)
         panel.set_calibration(value)
         dm_window.show_info(
-            f"Kalibriert: 1 Zoll = {value:.1f} Beamerpixel.\n"
-            'Mit "Echter Maßstab" ist jetzt ein Rasterfeld 1 Zoll groß.'
+            f"Kalibriert: 1 Feld = {value:.1f} Beamerpixel.\n"
+            'Mit "Echter Maßstab" ist jetzt ein Rasterfeld '
+            f"{dm_window.units.field_on_table} groß."
         )
 
     table.add_listener(on_table_changed)

@@ -31,6 +31,7 @@ from mapcaster.domain.token import (
     next_name,
 )
 from mapcaster.domain.token_template import TokenTemplate
+from mapcaster.domain.units import Units
 from mapcaster.ui.card import Card
 
 # (Anzeige, Felder) in der Reihenfolge der D&D-Größenklassen.
@@ -70,18 +71,30 @@ def color_icon(color: str) -> QIcon:
     return QIcon(pixmap)
 
 
-def sight_box(value: int) -> QSpinBox:
-    """Eingabe der Sichtweite in Feldern."""
-    box = QSpinBox()
-    box.setRange(0, MAX_SIGHT)
-    box.setSpecialValueText("keine")
-    box.setSuffix(" Felder")
-    box.setValue(value)
-    box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
-    # Nur per Klick, sonst landen Tastenkürzel als Ziffern im Feld.
-    box.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-    box.setToolTip("So weit lichtet sich der Nebel, wenn die Sicht der Figuren an ist")
-    return box
+class SightBox(QSpinBox):
+    """Eingabe der Sichtweite in Feldern; daneben steht die Entfernung im Spiel."""
+
+    def __init__(self, value: int, units: Units, parent: QWidget | None = None) -> None:
+        """Startet mit einem Wert."""
+        super().__init__(parent)
+        self._units = units
+        self.setRange(0, MAX_SIGHT)
+        self.setSpecialValueText("keine")
+        self.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        # Nur per Klick, sonst landen Tastenkürzel als Ziffern im Feld.
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setToolTip("So weit lichtet sich der Nebel, wenn die Sicht der Figuren an ist")
+        self.valueChanged.connect(self._update_suffix)
+        self.setValue(value)
+        self._update_suffix()
+
+    def set_units(self, units: Units) -> None:
+        """Zeigt die Entfernung in anderen Maßeinheiten."""
+        self._units = units
+        self._update_suffix()
+
+    def _update_suffix(self) -> None:
+        self.setSuffix(f" Felder ({self._units.distance(self.value())})")
 
 
 class TokenPanel(Card):
@@ -156,7 +169,7 @@ class TokenPanel(Card):
             self.color_box.addItem(color_icon(color), text, color)
         form.addRow("Farbe", self.color_box)
 
-        self.sight_box = sight_box(0)
+        self.sight_box = SightBox(0, Units.METRIC)
         self.sight_box.setObjectName("token_sight")
         self.sight_box.editingFinished.connect(self.sight_box.clearFocus)
         form.addRow("Sicht", self.sight_box)

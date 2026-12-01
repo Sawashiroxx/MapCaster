@@ -7,6 +7,7 @@ from typing import Protocol
 from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.themes import Theme, get_theme
+from mapcaster.domain.units import Units
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,11 @@ class SettingsService:
         """Merkt sich, ob die Kampf-Werkzeuge eingeblendet sind."""
         self._settings = dataclasses.replace(self._settings, show_combat=visible)
         self._save(f"Kampf-Werkzeuge: {'an' if visible else 'aus'}")
+
+    def set_units(self, units: Units) -> None:
+        """Speichert die Maßeinheiten."""
+        self._settings = dataclasses.replace(self._settings, units=units.value)
+        self._save(f"Maßeinheiten: {units.value}")
 
     def set_beamer_display_name(self, name: str | None) -> None:
         """Speichert, auf welchen Bildschirm das Beamer-Fenster gehört.

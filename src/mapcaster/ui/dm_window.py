@@ -1,6 +1,6 @@
 """Das Kontrollfenster des Spielleiters (DM).
 
-Von hier aus wird später alles gesteuert: Karte, Fog of War, Token, Szenen.
+Von hier aus wird alles gesteuert: Karte, Tisch, Nebel, Figuren, Wände, Szenen.
 Es zeigt die geladene Karte (oder einen Hinweis, solange keine geladen ist),
 das Menü "Datei" zum Öffnen einer Karte und zum Beenden sowie das Menü
 "Ansicht" zur Theme-Auswahl.
@@ -32,6 +32,7 @@ from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.domain.display import Display
 from mapcaster.domain.token import Condition, Token
+from mapcaster.domain.units import Units
 from mapcaster.ui.combat_panel import CombatPanel
 from mapcaster.ui.condition_dialog import ConditionDialog
 from mapcaster.ui.fog_panel import FogPanel
@@ -62,10 +63,12 @@ SCENE_FILE_FILTER = "MapCaster-Szenen (*.mcscene)"
 CALIBRATION_QUESTION = (
     "Auf dem Tisch ist jetzt eine weiße Linie zu sehen.\n"
     "Miss sie mit einem Lineal von Ende zu Ende\n"
-    "und trag die Länge in Zentimetern ein:"
+    "und trag die Länge in {unit} ein:"
 )
 CALIBRATION_DEFAULT_CM = 30.0
 CALIBRATION_MAX_CM = 1000.0
+# Zoll sind größer als Zentimeter, deshalb eine Stelle mehr.
+CALIBRATION_DECIMALS = {Units.METRIC: 1, Units.IMPERIAL: 2}
 MAP_FILE_FILTER = "Kartenbilder ({})".format(
     " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
 )
@@ -97,6 +100,7 @@ class DmWindow(QMainWindow):
         beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
         rotation_chosen: Drehung des Tisch-Bilds in Grad.
         combat_toggled: Kampf-Werkzeuge zeigen (``True``) oder nicht.
+        units_chosen: Maßeinheiten gewählt (``Units.value``).
     """
 
     closed = Signal()
@@ -118,6 +122,7 @@ class DmWindow(QMainWindow):
     beamer_display_chosen = Signal(str)
     rotation_chosen = Signal(int)
     combat_toggled = Signal(bool)
+    units_chosen = Signal(str)
 
     def __init__(
         self,
@@ -135,6 +140,7 @@ class DmWindow(QMainWindow):
         """
         super().__init__()
         self._close_guards: list[Callable[[], bool]] = []
+        self._units = Units.METRIC
         self.setWindowTitle(f"MapCaster {__version__}")
         self.resize(1024, 768)
 
@@ -262,8 +268,8 @@ class DmWindow(QMainWindow):
         return value if accepted else None
 
     def ask_token_values(self, token: Token) -> TokenValues | None:
-        """Fragt Name, Größe und Farbe einer Figur ab. ``None``, wenn abgebrochen wurde."""
-        dialog = TokenDialog(token, self)
+        """Fragt Werte einer Figur ab. ``None``, wenn abgebrochen wurde."""
+        dialog = TokenDialog(token, self, self._units)
         accepted = dialog.exec() == QDialog.DialogCode.Accepted
         values = dialog.values()
         dialog.deleteLater()
@@ -288,16 +294,31 @@ class DmWindow(QMainWindow):
         Returns:
             Länge in Zentimetern oder ``None``, wenn abgebrochen wurde.
         """
+        units = self._units
         value, accepted = QInputDialog.getDouble(
             self,
-            "Beamer kalibrieren",
-            CALIBRATION_QUESTION,
-            CALIBRATION_DEFAULT_CM,
+            "Tisch kalibrieren",
+            CALIBRATION_QUESTION.format(unit=units.short_name),
+            units.from_cm(CALIBRATION_DEFAULT_CM),
             0.1,
-            CALIBRATION_MAX_CM,
-            1,
+            units.from_cm(CALIBRATION_MAX_CM),
+            CALIBRATION_DECIMALS[units],
         )
-        return value if accepted else None
+        return units.to_cm(value) if accepted else None
+
+    def set_units(self, units: Units) -> None:
+        """Zeigt Entfernungen und Längen in diesen Einheiten."""
+        self._units = units
+        self.map_view.set_units(units)
+        self.grid_panel.set_units(units)
+        self.token_panel.sight_box.set_units(units)
+        for action in self._units_group.actions():
+            action.setChecked(action.data() == units.value)
+
+    @property
+    def units(self) -> Units:
+        """Die eingestellten Maßeinheiten."""
+        return self._units
 
     def show_error(self, message: str) -> None:
         """Zeigt dem Nutzer eine Fehlermeldung.
@@ -431,6 +452,19 @@ class DmWindow(QMainWindow):
         self.combat_action.toggled.connect(self.combat_panel.setVisible)
         self.combat_action.toggled.connect(self.combat_toggled.emit)
         view_menu.addAction(self.combat_action)
+        units_menu = view_menu.addMenu("&Maßeinheiten")
+        self._units_group = QActionGroup(self)
+        self._units_group.setExclusive(True)
+        for units in Units:
+            action = QAction(units.label, self)
+            action.setCheckable(True)
+            action.setData(units.value)
+            action.setChecked(units is self._units)
+            self._units_group.addAction(action)
+            units_menu.addAction(action)
+        self._units_group.triggered.connect(
+            lambda action: self.units_chosen.emit(str(action.data()))
+        )
         # triggered kommt nur bei Klicks des Nutzers, nicht bei setChecked().
         group.triggered.connect(self._on_theme_action)
 

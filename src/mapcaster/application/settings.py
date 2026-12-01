@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.themes import DEFAULT_THEME_ID, theme_ids
 from mapcaster.domain.grid import check_pixels_per_inch
+from mapcaster.domain.units import Units
 
 # Erlaubte Log-Stufen, wie sie das Standardmodul ``logging`` kennt.
 LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
@@ -32,6 +33,7 @@ class AppSettings:
         display_profiles: Kalibrierung, Drehung und Helligkeit je Gerät.
         auto_reveal: Nebel um Figuren mit Sichtweite lichten.
         show_combat: Kampf-Werkzeuge einblenden.
+        units: Maßeinheiten, siehe :class:`mapcaster.domain.units.Units`.
     """
 
     log_level: str = "INFO"
@@ -42,6 +44,7 @@ class AppSettings:
     display_profiles: Mapping[str, DisplayProfile] = field(default_factory=dict)
     auto_reveal: bool = False
     show_combat: bool = False
+    units: str = Units.METRIC.value
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -69,6 +72,7 @@ class AppSettings:
                 msg = f"{name} muss true oder false sein."
                 raise TypeError(msg)
 
+        _check_units(self.units)
         profiles = self.display_profiles
         if not isinstance(profiles, Mapping) or not all(
             isinstance(key, str) and isinstance(profile, DisplayProfile)
@@ -96,3 +100,12 @@ class AppSettings:
             raise ValueError(msg)
         if ppi is not None:
             check_pixels_per_inch(ppi)
+
+
+def _check_units(value: object) -> None:
+    if not isinstance(value, str):
+        msg = "units muss ein Text sein."
+        raise TypeError(msg)
+    if value not in {units.value for units in Units}:
+        msg = f"Unbekannte Maßeinheiten '{value}'."
+        raise ValueError(msg)

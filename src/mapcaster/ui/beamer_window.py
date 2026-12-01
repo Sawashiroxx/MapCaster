@@ -1,6 +1,6 @@
-"""Das Fenster, das der Beamer auf den Spieltisch wirft.
+"""Das Fenster für den Tisch (Beamer von oben oder Fernseher im Tisch).
 
-Hier sehen die Spieler die Karte (später nur das, was der DM freigibt).
+Hier sehen die Spieler nur das, was der DM freigibt.
 Alles außerhalb der Karte bleibt schwarz: Schwarz projiziert der Beamer als
 "aus", der Tisch bleibt dort dunkel. Das gilt unabhängig vom gewählten Theme.
 """
