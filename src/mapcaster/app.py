@@ -137,7 +137,7 @@ def start_ui(
 
     dm_window.theme_selected.connect(on_theme_selected)
     _connect_maps(dm_window, beamer_window, session, tools)
-    connect_builder(dm_window, session, tools.walls)
+    connect_builder(dm_window, session, tools.walls, table)
     _connect_fog(dm_window, beamer_window, fog)
     _connect_table(dm_window, beamer_window, table, service)
     connect_tokens(dm_window, beamer_window, tools)
@@ -224,7 +224,7 @@ def _connect_walls(
         dm_window.map_view.set_walls(shown)
         # Spieler sehen nur Türen (zu, offen, verschlossen), keine Wandlinien.
         beamer_window.map_view.set_walls(tuple(wall for wall in walls if wall.door))
-        panel.show_count(len(walls))
+        panel.show_count(len(walls), can_undo=board.can_undo)
 
     def on_drawn(x0: float, y0: float, x1: float, y1: float) -> None:
         grid = table.state.grid if table.state.show_grid else None
@@ -235,7 +235,7 @@ def _connect_walls(
 
     board.add_listener(refresh)
     panel.visibility_toggled.connect(lambda _visible: refresh(board.walls))
-    panel.undo_requested.connect(board.remove_last)
+    panel.undo_requested.connect(board.undo)
     panel.clear_requested.connect(board.clear)
     dm_window.map_view.wall_drawn.connect(on_drawn)
     dm_window.map_view.wall_erase_at.connect(board.erase_near)
@@ -244,11 +244,11 @@ def _connect_walls(
 
 
 def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
-    """Strg+Z: beim Wand-Werkzeug die letzte Wand, sonst der letzte Nebel-Schritt."""
+    """Strg+Z: beim Wand-Werkzeug der letzte Wand-Schritt, sonst der letzte Nebel-Schritt."""
 
     def on_undo() -> None:
         if dm_window.wall_panel.current_tool:
-            tools.walls.remove_last()
+            tools.walls.undo()
         else:
             tools.fog.undo()
 
@@ -361,7 +361,7 @@ def install_update_from_file(zip_path: Path) -> int:
     if target is None:
         logger.error("--install-update geht nur mit MapCaster.exe unter Windows.")
         return 2
-    work_dir = Path(tempfile.mkdtemp(prefix="mapcaster-update-"))
+    work_dir = Path(tempfile.mkdtemp(prefix=windows_installer.WORK_DIR_PREFIX))
     try:
         windows_installer.install_from_zip(zip_path, work_dir, target)
     except UpdateError:
@@ -392,6 +392,9 @@ def main(argv: list[str] | None = None) -> int:
     logger.info("MapCaster %s startet. Einstellungen: %s", __version__, paths.settings_file)
     if args.install_update is not None:
         return install_update_from_file(args.install_update)
+
+    if windows_installer.installation_dir() is not None:
+        windows_installer.remove_old_work_dirs(Path(tempfile.gettempdir()))
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)

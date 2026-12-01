@@ -80,6 +80,7 @@ class DmWindow(QMainWindow):
         scene_save_chosen: Szene unter diesem Pfad speichern (endet auf ``.mcscene``).
         scene_open_chosen: Diese Szenendatei öffnen.
         restore_last_requested: Die automatisch gesicherte letzte Sitzung laden.
+        restore_previous_requested: Die beim Start abgelehnte Sitzung laden.
     """
 
     closed = Signal()
@@ -96,6 +97,7 @@ class DmWindow(QMainWindow):
     undo_requested = Signal()
     scene_open_chosen = Signal(str)
     restore_last_requested = Signal()
+    restore_previous_requested = Signal()
 
     def __init__(
         self,
@@ -287,6 +289,10 @@ class DmWindow(QMainWindow):
         restore_action.setToolTip("Lädt den automatisch gesicherten Stand")
         restore_action.triggered.connect(self.restore_last_requested.emit)
 
+        previous_action = QAction("&Abgelehnte Sitzung öffnen", self)
+        previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
+        previous_action.triggered.connect(self.restore_previous_requested.emit)
+
         quit_action = QAction("&Beenden", self)
         # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
         quit_action.setShortcut(QKeySequence(QUIT_SHORTCUT))
@@ -299,6 +305,7 @@ class DmWindow(QMainWindow):
         file_menu.addAction(save_scene_action)
         file_menu.addAction(open_scene_action)
         file_menu.addAction(restore_action)
+        file_menu.addAction(previous_action)
         file_menu.addSeparator()
         file_menu.addAction(builder_action)
         file_menu.addSeparator()
@@ -328,7 +335,7 @@ class DmWindow(QMainWindow):
         undo_action = QAction("&Rückgängig", self)
         undo_action.setShortcut(QKeySequence(UNDO_SHORTCUT))
         undo_action.setToolTip(
-            "Nimmt den letzten Nebel-Schritt zurück, beim Wand-Werkzeug die letzte Wand"
+            "Nimmt den letzten Nebel-Schritt zurück, beim Wand-Werkzeug die letzte Wand-Änderung"
         )
         undo_action.triggered.connect(self.undo_requested.emit)
         self.menuBar().addMenu("&Bearbeiten").addAction(undo_action)
@@ -422,9 +429,13 @@ class DmWindow(QMainWindow):
         """
         self._close_guards.append(guard)
 
+    def may_close(self) -> bool:
+        """Fragt alle Wächter, ob MapCaster sich beenden darf."""
+        return all(guard() for guard in self._close_guards)
+
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Name ist von Qt vorgegeben
         """Fragt die Wächter, meldet das Schließen per Signal und schließt dann normal."""
-        if not all(guard() for guard in self._close_guards):
+        if not self.may_close():
             event.ignore()
             return
         self.closed.emit()

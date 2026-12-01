@@ -8,10 +8,12 @@
 
 Karten aus dem Baukasten ("Auf den Tisch") liegen im Temp-Ordner und werden
 jedes Mal überschrieben. Deshalb kopiert das Speichern solche Karten
-neben die Szene.
+neben die Szene. Dasselbe gilt für die Kopie der automatischen Sicherung:
+Auch sie wird von der nächsten Baukasten-Karte überschrieben.
 """
 
 import dataclasses
+import filecmp
 import logging
 import shutil
 from pathlib import Path
@@ -36,23 +38,49 @@ logger = logging.getLogger(__name__)
 AUTOSAVE_DELAY_MS = 2000
 # Nach dem Start kurz warten, damit das Fenster steht, bevor gefragt wird.
 RESTORE_QUESTION_DELAY_MS = 300
+# Beim Start abgelehnte Sitzung, liegt neben der automatischen Sicherung.
+PREVIOUS_FILE_NAME = "abgelehnt.mcscene"
 
 
 def _is_builder_output(path: Path) -> bool:
     return path.resolve().parent == table_map_path().parent.resolve()
 
 
-def keep_map_with_scene(scene: Scene, scene_path: Path) -> Scene:
-    """Kopiert eine Baukasten-Karte ("Auf den Tisch") neben die Szene.
+def _map_copy_path(scene_path: Path, suffix: str) -> Path:
+    return scene_path.with_name(f"{scene_path.stem}-karte{suffix}")
+
+
+def _is_own_copy(source: Path, autosave_file: Path | None) -> bool:
+    """Ob die Karte eine Kopie der automatischen Sicherung oder der abgelehnten Sitzung ist."""
+    if autosave_file is None:
+        return False
+    scene_files = (autosave_file, autosave_file.with_name(PREVIOUS_FILE_NAME))
+    return any(source == _map_copy_path(f, source.suffix).resolve() for f in scene_files)
+
+
+def keep_map_with_scene(scene: Scene, scene_path: Path, autosave_file: Path | None = None) -> Scene:
+    """Kopiert eine Karte, die später überschrieben wird, neben die Szene.
+
+    Das sind Baukasten-Karten ("Auf den Tisch") und die Kartenkopien der
+    automatischen Sicherung und der abgelehnten Sitzung.
+
+    Args:
+        scene: Die Szene, die gespeichert werden soll.
+        scene_path: Wohin sie gespeichert wird.
+        autosave_file: Datei der automatischen Sicherung, falls es eine gibt.
 
     Returns:
         Die Szene mit dem Pfad der Kopie, oder unverändert bei anderen Karten.
     """
-    if not _is_builder_output(scene.map_path):
+    source = scene.map_path.resolve()
+    if not _is_own_copy(source, autosave_file) and not _is_builder_output(source):
         return scene
-    copy = scene_path.with_name(f"{scene_path.stem}-karte{scene.map_path.suffix}")
-    source_time = scene.map_path.stat().st_mtime
-    if not copy.is_file() or copy.stat().st_mtime < source_time:
+    copy = _map_copy_path(scene_path, scene.map_path.suffix)
+    if source == copy.resolve():
+        return scene
+    # Inhalt vergleichen, nicht nur das Datum: Unter diesem Namen kann schon
+    # eine andere, neuere Karte liegen.
+    if not copy.is_file() or not filecmp.cmp(source, copy):
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(scene.map_path, copy)
     return dataclasses.replace(scene, map_path=copy)
@@ -81,6 +109,7 @@ class SceneController:
         dm_window.scene_save_chosen.connect(lambda path: self.save_to(Path(path)))
         dm_window.scene_open_chosen.connect(lambda path: self.open_file(Path(path)))
         dm_window.restore_last_requested.connect(self.restore_last)
+        dm_window.restore_previous_requested.connect(self.restore_previous)
         dm_window.closed.connect(self.autosave_now)
 
     @property
@@ -99,7 +128,8 @@ class SceneController:
         if scene is None or self._autosave_file is None:
             return
         try:
-            save_scene(self._autosave_file, keep_map_with_scene(scene, self._autosave_file))
+            file = self._autosave_file
+            save_scene(file, keep_map_with_scene(scene, file, file))
         except SceneFileError, OSError:
             logger.exception("Automatisches Sichern fehlgeschlagen.")
 
@@ -110,7 +140,7 @@ class SceneController:
             self._window.show_error("Es ist keine Karte geöffnet, die gespeichert werden kann.")
             return False
         try:
-            save_scene(path, keep_map_with_scene(scene, path))
+            save_scene(path, keep_map_with_scene(scene, path, self._autosave_file))
         except (SceneFileError, OSError) as error:
             logger.warning("Szene nicht gespeichert: %s", error)
             self._window.show_error(f"Die Szene wurde nicht gespeichert.\n\n{error}")
@@ -141,6 +171,29 @@ class SceneController:
             return False
         return self.open_file(self._autosave_file)
 
+    def restore_previous(self) -> bool:
+        """Lädt die Sitzung, die beim Start nicht fortgesetzt wurde (Menü)."""
+        if self._previous_file is None or not self._previous_file.is_file():
+            self._window.show_info("Es gibt keine abgelehnte Sitzung.")
+            return False
+        return self.open_file(self._previous_file)
+
+    @property
+    def _previous_file(self) -> Path | None:
+        if self._autosave_file is None:
+            return None
+        return self._autosave_file.with_name(PREVIOUS_FILE_NAME)
+
+    def _keep_declined(self, scene: Scene) -> None:
+        """Hebt eine abgelehnte Sitzung auf, bevor die nächste Karte sie überschreibt."""
+        previous = self._previous_file
+        if previous is None:
+            return
+        try:
+            save_scene(previous, keep_map_with_scene(scene, previous, self._autosave_file))
+        except SceneFileError, OSError:
+            logger.exception("Abgelehnte Sitzung konnte nicht aufgehoben werden.")
+
     def offer_restore(self) -> None:
         """Fragt beim Start, ob die gesicherte letzte Sitzung weitergehen soll.
 
@@ -160,6 +213,8 @@ class SceneController:
             f"Mit der letzten Sitzung weitermachen?\n\nKarte: {scene.map_path.name}",
         ):
             self.open_file(self._autosave_file)
+        else:
+            self._keep_declined(scene)
 
 
 def connect_scenes(dm_window: DmWindow, session: MapSession, tools: Workspace) -> SceneController:

@@ -148,6 +148,11 @@ def test_rect_drag_emits_corners(qtbot: QtBot) -> None:
 
     assert blocker.args == pytest.approx([20, 40, 120, 140])
 
+    with qtbot.assertNotEmitted(view.rect_finished):
+        QTest.mouseClick(
+            view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(10, 20)
+        )
+
 
 def test_beamer_view_ignores_mouse(qtbot: QtBot) -> None:
     view = MapView()

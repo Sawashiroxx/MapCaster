@@ -131,3 +131,11 @@ def test_back_up_broken_file_renames_and_replaces_old_backup(settings_file: Path
 
 def test_back_up_without_file_does_nothing(settings_file: Path) -> None:
     assert JsonSettingsRepository(settings_file).back_up_broken_file() is None
+
+
+def test_file_that_is_not_utf8_is_a_settings_error(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_bytes('{"beamer_display_name": "Küche"}'.encode("cp1252"))
+
+    with pytest.raises(SettingsFileError):
+        JsonSettingsRepository(path).load()

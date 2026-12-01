@@ -79,6 +79,23 @@ def test_dragging_a_token_moves_it_instead_of_painting_fog(qtbot: QtBot) -> None
     assert not [e for e in events if e[0] == "brush"]
 
 
+def test_clicking_a_token_does_not_move_it_and_dragging_keeps_the_grip(qtbot: QtBot) -> None:
+    view = _view(qtbot, interactive=True)
+    view.set_tokens((Token(7, "Drache", 500, 500, size=4.0),), GRID)
+    with qtbot.waitExposed(view):
+        view.show()
+    drops: list[tuple[float, float]] = []
+    view.token_dropped.connect(lambda _i, x, y: drops.append((x, y)))
+
+    # Angefasst 50 Kartenpixel rechts der Mitte.
+    _press_drag_release(view, QPoint(220, 200), QPoint(220, 200))
+    assert drops == []
+
+    _press_drag_release(view, QPoint(220, 200), QPoint(260, 200))
+    assert len(drops) == 1
+    assert drops[0] == pytest.approx((600, 500))
+
+
 def test_click_next_to_tokens_deselects_and_paints(qtbot: QtBot) -> None:
     view = _view(qtbot, interactive=True)
     view.set_tokens((Token(7, "Ork", 500, 500),), GRID)
@@ -421,13 +438,14 @@ def test_edit_notes_of_selected(
     t.dm.map_file_chosen.emit(str(map_file))
     t.panel.add_action.trigger()
 
-    messages.texts = ["Hat den Schlüssel", None, "x" * 600]
+    messages.texts = ["Hat den Schlüssel", None, "x" * 600, "x" * 500]
     t.panel.notes_action.trigger()
     assert t.tokens.tokens[0].notes == "Hat den Schlüssel"
     t.panel.notes_action.trigger()  # abgebrochen
     assert t.tokens.tokens[0].notes == "Hat den Schlüssel"
-    t.panel.notes_action.trigger()  # zu lang
+    t.panel.notes_action.trigger()  # zu lang: Meldung, dann noch einmal gefragt
     assert "Notizen" in messages.errors[-1]
+    assert t.tokens.tokens[0].notes == "x" * 500
 
     t.tokens.select(None)
     t.panel.edit_notes_requested.emit()  # nichts ausgewählt: nichts passiert

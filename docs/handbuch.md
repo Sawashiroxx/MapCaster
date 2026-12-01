@@ -82,7 +82,7 @@ Links im MapCaster-Fenster ist die Seitenleiste. Ganz oben liegt die Fläche **N
 
 - **Pinselgröße**: mit dem Regler oder den Tasten `[` (kleiner) und `]` (größer). Der gestrichelte Kreis unter der Maus zeigt, wie groß der Pinsel gerade ist.
 - **Alles auf / Alles zu**: Fragt vorher nach, damit du die Karte nicht aus Versehen verrätst.
-- **Rückgängig: Strg+Z** (oder *Bearbeiten → Rückgängig*). Nimmt den letzten Schritt zurück: einen ganzen Pinselstrich, ein Rechteck oder "Alles auf/zu". Bis zu 30 Schritte. Ist gerade ein Wand-Werkzeug gewählt, nimmt Strg+Z stattdessen die letzte Wand zurück.
+- **Rückgängig: Strg+Z** (oder *Bearbeiten → Rückgängig*). Nimmt den letzten Schritt zurück: einen ganzen Pinselstrich, ein Rechteck oder "Alles auf/zu". Bis zu 30 Schritte. Ist gerade ein Wand-Werkzeug gewählt, nimmt Strg+Z stattdessen die letzte Änderung an Wänden oder Türen zurück.
 - Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
 ## Figuren, Monster, Fallen und Rätsel
@@ -126,7 +126,7 @@ Wandlinien sieht nur der DM (pink). Sie sind die Grundlage für Sicht und Licht,
 - **Bildkarten** zeichnest du selbst nach:
   1. **Wand ziehen** (Taste W) wählen.
   2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
-  3. **Letzte zurück** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
+  3. **Rückgängig** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Änderung zurück (Zeichnen, Löschen, Tür, Schloss, bis zu 30 Schritte), **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
 - **Tür auf/zu** (Taste T): Tür anklicken öffnet sie, nochmal klicken schließt sie. Eine verschlossene Tür wird beim Öffnen aufgeschlossen.
 - **Schloss** (Taste L): Tür anklicken verschließt sie (eine offene Tür geht dabei zu), nochmal klicken schließt sie auf.
 - Später lassen offene Türen Licht und Sicht durch, geschlossene nicht.
@@ -170,7 +170,7 @@ Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. 
 Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Figuren, Wände, Raster und Ausschnitt.
 
 - **Automatisch gesichert:** MapCaster sichert den Stand ein paar Sekunden nach jeder Änderung und beim Beenden. Stürzt etwas ab oder schließt du aus Versehen, geht höchstens das Letzte verloren.
-- **Weitermachen:** Beim nächsten Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Ja** ist alles wieder wie vorher. Später geht das auch über **Datei → Letzte Sitzung fortsetzen**.
+- **Weitermachen:** Beim nächsten Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Ja** ist alles wieder wie vorher. Später geht das auch über **Datei → Letzte Sitzung fortsetzen**. Bei **Nein** hebt MapCaster die Sitzung auf: **Datei → Abgelehnte Sitzung öffnen**.
 - **Eigene Szenen:** **Datei → Szene speichern …** (Strg+S) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (Strg+Umschalt+O) lädt sie wieder.
 
 Gut zu wissen:

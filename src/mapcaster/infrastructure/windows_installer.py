@@ -17,6 +17,7 @@ schon gemachte Schritt zurückgenommen und die alte Fassung neu gestartet.
 
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -32,6 +33,9 @@ APP_FOLDER = "MapCaster"
 EXE_NAME = "MapCaster.exe"
 SCRIPT_NAME = "mapcaster-update.ps1"
 START_TIMEOUT_SECONDS = 15.0
+WORK_DIR_PREFIX = "mapcaster-update-"
+# Jüngere Arbeitsordner können noch zu einem laufenden Update gehören.
+WORK_DIR_MAX_AGE_SECONDS = 24 * 60 * 60
 
 # Läuft ohne Nutzereingaben. Pfade kommen als Parameter, nicht als Text im Skript.
 UPDATE_SCRIPT = r"""
@@ -64,7 +68,11 @@ $exitCode = 0
 try {
     # Warten, bis MapCaster beendet ist (höchstens 60 Sekunden).
     $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
-    if ($process) { $process.WaitForExit(60000) | Out-Null }
+    if ($process -and -not $process.WaitForExit(60000)) {
+        # Läuft noch: nichts austauschen und nicht ein zweites Mal starten.
+        $Restart = ""
+        throw "MapCaster wurde nicht beendet."
+    }
     Start-Sleep -Milliseconds 500
 
     $items = Get-ChildItem -LiteralPath $Source -Force
@@ -158,6 +166,29 @@ def installation_dir() -> Path | None:
     if sys.platform != "win32" or not getattr(sys, "frozen", False):
         return None
     return Path(sys.executable).resolve().parent
+
+
+def remove_old_work_dirs(temp_dir: Path, max_age: float = WORK_DIR_MAX_AGE_SECONDS) -> int:
+    """Löscht Arbeitsordner früherer Updates (je rund 45 bis 150 MB).
+
+    Args:
+        temp_dir: Ordner, in dem die Arbeitsordner liegen.
+        max_age: Nur ältere Ordner löschen (Sekunden).
+
+    Returns:
+        Anzahl gelöschter Ordner.
+    """
+    removed = 0
+    for path in temp_dir.glob(f"{WORK_DIR_PREFIX}*"):
+        try:
+            if path.is_dir() and time.time() - path.stat().st_mtime > max_age:
+                shutil.rmtree(path)
+                removed += 1
+        except OSError as error:
+            logger.warning("Alter Update-Ordner bleibt liegen: %s", error)
+    if removed:
+        logger.info("%d alte Update-Ordner gelöscht.", removed)
+    return removed
 
 
 def prepare_update(zip_path: Path, work_dir: Path) -> PreparedUpdate:

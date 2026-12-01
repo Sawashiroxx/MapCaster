@@ -1,7 +1,9 @@
 """Tests für das Lesen der GitHub-Release-Info (ohne echtes Netzwerk)."""
 
 import copy
+import http.client
 import urllib.error
+import urllib.request
 from typing import Any
 
 import pytest
@@ -9,7 +11,7 @@ import pytest
 from mapcaster.application.updates import UpdateError
 from mapcaster.domain.version import Version
 from mapcaster.infrastructure import github_releases
-from mapcaster.infrastructure.github_releases import API_URL, GitHubReleaseFeed
+from mapcaster.infrastructure.github_releases import API_URL, GitHubReleaseFeed, fetch_json
 
 # Aufbau wie die echte Antwort von /releases/latest (gekürzt).
 SAMPLE: dict[str, Any] = {
@@ -115,3 +117,25 @@ def test_fetch_sends_github_api_headers(monkeypatch: pytest.MonkeyPatch) -> None
     assert request.get_header("Accept") == "application/vnd.github+json"
     assert request.get_header("X-github-api-version") == "2022-11-28"
     assert timeout == github_releases.TIMEOUT_SECONDS
+
+
+@pytest.mark.parametrize(
+    "error", [ConnectionResetError("weg"), http.client.IncompleteRead(b"x", 10)]
+)
+def test_connection_lost_while_reading_becomes_update_error(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    class Response:
+        def __enter__(self) -> Response:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            raise error
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: Response())
+
+    with pytest.raises(UpdateError):
+        fetch_json("https://example.invalid/")

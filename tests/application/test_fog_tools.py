@@ -230,8 +230,9 @@ def test_rect_and_all_buttons_are_undoable() -> None:
 
 def test_undo_is_limited_and_new_map_or_scene_clears_it() -> None:
     editor = _editor_with_map()
-    for _ in range(MAX_UNDO + 5):
+    for _ in range(MAX_UNDO):
         editor.reveal_all()
+        editor.hide_all()
     assert len(editor._history) == MAX_UNDO
 
     editor.start_new_map(BattleMap(Path("karte.png"), 400, 300))
@@ -240,6 +241,51 @@ def test_undo_is_limited_and_new_map_or_scene_clears_it() -> None:
     assert editor.fog is not None
     editor.restore(editor.fog.snapshot())
     assert not editor.can_undo
+
+
+def test_fast_stroke_has_no_gaps_but_new_stroke_starts_fresh() -> None:
+    editor = _editor_with_map()
+    editor.brush_radius = 10
+    assert editor.fog is not None
+
+    editor.begin_stroke()
+    editor.brush_at(50, 50)
+    editor.brush_at(350, 50)
+    editor.begin_stroke()
+    editor.brush_at(50, 250)
+
+    assert not any(editor.fog.is_fogged(x, 50) for x in range(50, 351))
+    assert editor.fog.is_fogged(200, 150)  # keine Linie zum nächsten Strich
+    assert editor.undo()
+    assert editor.undo()
+    assert editor.fog.revealed_fraction() == 0.0
+
+
+def test_steps_without_effect_are_not_undoable() -> None:
+    editor = _editor_with_map()
+
+    editor.hide_all()
+    editor.tool = FogTool.HIDE_RECT
+    editor.apply_rect(0, 0, 100, 100)
+    editor.tool = FogTool.HIDE_BRUSH
+    editor.begin_stroke()
+    editor.brush_at(50, 50)
+
+    assert not editor.can_undo
+
+
+def test_painting_on_after_undo_is_a_step_of_its_own() -> None:
+    editor = _editor_with_map()
+    assert editor.fog is not None
+    editor.begin_stroke()
+    editor.brush_at(50, 50)
+    editor.undo()
+
+    editor.brush_at(60, 50)
+
+    assert editor.can_undo
+    assert editor.undo()
+    assert editor.fog.revealed_fraction() == 0.0
 
 
 def test_undo_without_map() -> None:

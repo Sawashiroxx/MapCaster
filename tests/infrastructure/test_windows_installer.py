@@ -5,6 +5,7 @@ windows-latest), auf anderen Systemen wird dieser Test übersprungen.
 """
 
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -21,6 +22,7 @@ from mapcaster.infrastructure.windows_installer import (
     installation_dir,
     launch_detached,
     prepare_update,
+    remove_old_work_dirs,
 )
 
 
@@ -333,3 +335,21 @@ def test_script_started_from_windowed_app_survives_its_exit(tmp_path: Path) -> N
         else "keine update.log: Skript ist nie gelaufen"
     )
     assert (target / "MapCaster.exe").read_text() == "neue exe"
+
+
+def test_old_work_dirs_are_removed_but_recent_and_foreign_ones_stay(tmp_path: Path) -> None:
+    old, recent, foreign = (
+        tmp_path / name for name in ("mapcaster-update-alt", "mapcaster-update-neu", "anderes")
+    )
+    for folder in (old, recent, foreign):
+        folder.mkdir()
+        (folder / "update.zip").write_text("x")
+    two_days_ago = time.time() - 2 * 24 * 60 * 60
+    for folder in (old, foreign):
+        os.utime(folder, (two_days_ago, two_days_ago))
+
+    assert remove_old_work_dirs(tmp_path) == 1
+
+    assert not old.exists()
+    assert recent.is_dir()
+    assert foreign.is_dir()

@@ -7,6 +7,7 @@ ersetzt die alte.
 """
 
 import logging
+from pathlib import Path
 from typing import Protocol
 
 from mapcaster.domain.token import TokenKind
@@ -41,6 +42,17 @@ class TemplateRepository(Protocol):
         """
         ...
 
+    def back_up_broken_file(self) -> Path | None:
+        """Legt eine unlesbare Datei zur Seite, damit Speichern sie nicht überschreibt.
+
+        Returns:
+            Pfad der Sicherung oder ``None``, wenn es keine Datei gab.
+
+        Raises:
+            OSError: Wenn das Umbenennen scheitert.
+        """
+        ...
+
 
 class TemplateLibrary:
     """Eingebaute und eigene Vorlagen."""
@@ -53,11 +65,14 @@ class TemplateLibrary:
         """
         self._repository = repository
         self._custom: list[TokenTemplate] = []
+        # Gesperrt, solange eine unlesbare Datei nicht gesichert werden konnte.
+        self._save_blocked = False
         if repository is not None:
             try:
                 self._custom = list(repository.load())
             except TemplateError:
                 logger.exception("Eigene Vorlagen nicht lesbar, starte ohne.")
+                self._back_up(repository)
 
     def templates(self, kind: TokenKind) -> tuple[TokenTemplate, ...]:
         """Alle Vorlagen einer Art: eingebaute zuerst, dann eigene."""
@@ -108,7 +123,22 @@ class TemplateLibrary:
         self._store(updated)
         return True
 
+    def _back_up(self, repository: TemplateRepository) -> None:
+        try:
+            backup = repository.back_up_broken_file()
+        except OSError:
+            logger.exception("Unlesbare Vorlagen konnten nicht gesichert werden.")
+            self._save_blocked = True
+        else:
+            logger.warning("Unlesbare Vorlagen gesichert als %s", backup)
+
     def _store(self, updated: list[TokenTemplate]) -> None:
+        if self._save_blocked:
+            msg = (
+                "Die vorhandene Vorlagendatei ist nicht lesbar und ließ sich nicht sichern. "
+                "Damit nichts verloren geht, wird sie nicht überschrieben."
+            )
+            raise TemplateError(msg)
         if self._repository is not None:
             self._repository.save(tuple(updated))
         self._custom = updated

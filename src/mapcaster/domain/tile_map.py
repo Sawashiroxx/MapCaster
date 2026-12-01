@@ -190,7 +190,11 @@ class TileMap:
                     msg = f"Unbekannter Untergrund '{letter}' in Zeile {row + 1}."
                     raise TileMapError(msg)
                 tile_map.set_terrain(column, row, terrain)
-        for entry in data.get("objekte", []):
+        props = data.get("objekte", [])
+        if not isinstance(props, list):
+            msg = "Objekte müssen eine Liste sein."
+            raise TileMapError(msg)
+        for entry in props:
             tile_map._read_prop(entry)
         return tile_map
 

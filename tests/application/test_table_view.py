@@ -93,6 +93,17 @@ def test_move_center_adds_offset() -> None:
     assert view.state.center == (900, 525.5)
 
 
+def test_center_stays_on_the_map() -> None:
+    view = TableView()
+    view.start_new_map(BattleMap(Path("a.png"), 2000, 1000))
+
+    view.move_center(99_999, -99_999)
+    assert view.state.center == (2000, 0)
+
+    view.restore(GridSpec(100), show_grid=False, true_scale=False, center=(-5, 5000))
+    assert view.state.center == (0, 1000)
+
+
 def test_invalid_grid_changes_nothing() -> None:
     view = TableView()
     seen = _recording(view)

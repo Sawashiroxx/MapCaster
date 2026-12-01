@@ -62,7 +62,7 @@ class JsonSettingsRepository:
 
         try:
             raw = json.loads(self._file_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
             msg = f"Einstellungsdatei {self._file_path} ist nicht lesbar: {error}"
             raise SettingsFileError(msg) from error
 

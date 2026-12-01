@@ -1,5 +1,7 @@
 """Tests für Vorlagen (eingebaut und eigene)."""
 
+from pathlib import Path
+
 import pytest
 
 from mapcaster.application.template_library import (
@@ -16,6 +18,8 @@ class MemoryRepository:
         self.stored = stored
         self.broken = broken
         self.fail_save = False
+        self.fail_backup = False
+        self.backups = 0
 
     def load(self) -> tuple[TokenTemplate, ...]:
         if self.broken:
@@ -26,6 +30,34 @@ class MemoryRepository:
         if self.fail_save:
             raise TemplateError("Platte voll")
         self.stored = templates
+
+    def back_up_broken_file(self) -> Path | None:
+        if self.fail_backup:
+            raise OSError("gesperrt")
+        self.backups += 1
+        return Path("vorlagen.json.kaputt")
+
+
+def test_broken_file_is_backed_up_before_saving() -> None:
+    repository = MemoryRepository(broken=True)
+    library = TemplateLibrary(repository)
+
+    library.save_custom(BEHOLDER)
+
+    assert repository.backups == 1
+    assert repository.stored == (BEHOLDER,)
+
+
+def test_no_saving_when_backup_fails() -> None:
+    repository = MemoryRepository((BEHOLDER,), broken=True)
+    repository.fail_backup = True
+    library = TemplateLibrary(repository)
+
+    with pytest.raises(TemplateError, match="nicht überschrieben"):
+        library.save_custom(TokenTemplate("Neu", TokenKind.MONSTER))
+
+    assert repository.stored == (BEHOLDER,)
+    assert library.custom == ()
 
 
 BEHOLDER = TokenTemplate("Augenwesen 1", TokenKind.MONSTER, 2.0, "#8e44ad", "Antimagie-Kegel")

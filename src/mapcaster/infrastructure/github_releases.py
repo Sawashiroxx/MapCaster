@@ -4,10 +4,10 @@ Nutzt die öffentliche GitHub-REST-API ohne Anmeldung. Das klappt nur, weil das
 Repository öffentlich ist. Abgerufen wird nur die Release-Info, kein Code.
 """
 
+import http.client
 import json
 import logging
 import re
-import urllib.error
 import urllib.request
 from collections.abc import Callable
 from typing import Any
@@ -51,7 +51,13 @@ def fetch_json(url: str) -> Any:
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as error:
+    # OSError umfasst URLError, Zeitüberschreitung und Verbindungsabbruch beim Lesen.
+    except (
+        OSError,
+        http.client.HTTPException,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ) as error:
         msg = f"Update-Info konnte nicht abgerufen werden: {error}"
         raise UpdateError(msg) from error
 

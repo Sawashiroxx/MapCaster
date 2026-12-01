@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from mapcaster.application.wall_board import MAX_WALLS, WallBoard, WallError
+from mapcaster.application.wall_board import MAX_UNDO, MAX_WALLS, WallBoard, WallError
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.wall import Wall
@@ -58,19 +58,54 @@ def test_erase_near_removes_closest_within_tolerance() -> None:
     assert not WallBoard().erase_near(1, 1, 10)
 
 
-def test_remove_last_and_clear() -> None:
+def test_undo_and_clear() -> None:
     board, seen = _board()
     board.draw(0, 0, 100, 0, None)
     board.draw(0, 0, 0, 100, None)
 
-    board.remove_last()
+    board.undo()
     assert board.walls == (Wall(0, 0, 100, 0),)
     board.clear()
     assert not board.walls
     count = len(seen)
-    board.remove_last()
     board.clear()
     assert len(seen) == count  # nichts zu tun, nichts gemeldet
+    assert board.undo()  # "Alle löschen" lässt sich zurücknehmen
+    assert board.walls == (Wall(0, 0, 100, 0),)
+
+
+def test_undo_restores_erased_wall_and_door_state() -> None:
+    board, _ = _board()
+    wall, door = Wall(0, 0, 100, 0), Wall(0, 50, 100, 50, door=True)
+    board.restore((wall, door))
+    assert not board.can_undo
+    assert not board.undo()
+
+    board.erase_near(50, 0, 10)
+    board.toggle_door_near(50, 50, 10)
+    board.toggle_lock_near(50, 50, 10)
+
+    assert board.undo()
+    assert board.walls == (Wall(0, 50, 100, 50, door=True, open=True),)
+    assert board.undo()
+    assert board.walls == (door,)
+    assert board.undo()
+    assert list(board.walls) == [wall, door]
+    assert not board.can_undo
+
+
+def test_undo_is_limited_and_ends_at_new_map() -> None:
+    board, _ = _board()
+    for n in range(MAX_UNDO + 5):
+        board.draw(0, n, 100, n, None)
+    for _step in range(MAX_UNDO):
+        assert board.undo()
+    assert not board.undo()
+    assert len(board.walls) == 5
+
+    board.draw(0, 0, 100, 0, None)
+    board.start_new_map(MAP)
+    assert not board.undo()
 
 
 def test_new_map_clears_walls() -> None:

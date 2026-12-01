@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 
 FORMAT_NAME = "mapcaster-vorlagen"
 FORMAT_VERSION = 1
+# Endung für die Sicherung einer unlesbaren Datei.
+BROKEN_SUFFIX = ".kaputt"
 
 
 class JsonTemplateRepository:
@@ -71,6 +73,27 @@ class JsonTemplateRepository:
             msg = f"Vorlagen konnten nicht gespeichert werden: {error}"
             raise TemplateError(msg) from error
         logger.info("%d eigene Vorlagen gespeichert: %s", len(templates), self.path)
+
+    def back_up_broken_file(self) -> Path | None:
+        """Benennt eine unlesbare Datei in ``<name>.kaputt`` um (bzw. ``.kaputt2`` usw.).
+
+        Ältere Sicherungen bleiben erhalten.
+
+        Returns:
+            Pfad der Sicherung oder ``None``, wenn es keine Datei gab.
+
+        Raises:
+            OSError: Wenn das Umbenennen scheitert.
+        """
+        if not self.path.exists():
+            return None
+        backup = self.path.with_name(self.path.name + BROKEN_SUFFIX)
+        number = 2
+        while backup.exists():
+            backup = self.path.with_name(f"{self.path.name}{BROKEN_SUFFIX}{number}")
+            number += 1
+        self.path.rename(backup)
+        return backup
 
 
 def _typed[T](value: object, kind: type[T], what: str) -> T:

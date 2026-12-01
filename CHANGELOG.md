@@ -5,6 +5,22 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Behoben
+
+- Szenen aus einer fortgesetzten Sitzung verwiesen auf die Kartenkopie der automatischen Sicherung und zeigten später eine andere Karte. Die Karte wird jetzt neben die Szene kopiert.
+- Eine unlesbare `vorlagen.json` wurde beim nächsten Speichern überschrieben. Sie wird jetzt als `vorlagen.json.kaputt` gesichert.
+- Strg+Z beim Wand-Werkzeug nahm immer die letzte Wand weg, auch nach "Wand löschen" oder "Tür auf/zu". Jetzt wird die letzte Änderung zurückgenommen.
+- Ein Klick auf eine Figur verschob sie unter den Mauszeiger; am Rand rasteten Figuren halb außerhalb der Karte ein.
+- Der Nebelpinsel ließ bei schnellen Bewegungen Lücken. Wirkungslose Schritte belegten Strg+Z, und ein Klick mit dem Rechteck deckte ein Loch auf.
+- Baukasten- und Beispielkarte übernahmen das Raster der vorherigen Karte statt 100 px pro Feld.
+- Der Beamer-Ausschnitt ließ sich ganz von der Karte schieben.
+- Nach einem Verbindungsabbruch reagierte die Update-Suche bis zum Neustart nicht mehr.
+- Das Update-Skript tauschte Dateien aus, obwohl MapCaster noch lief (offene Rückfrage im Baukasten).
+- Arbeitsordner früherer Updates blieben im Temp-Ordner liegen. Sie werden nach einem Tag gelöscht.
+- Kein Start, wenn `settings.json` nicht als UTF-8 gespeichert war; unbehandelter Fehler bei einer `.mcmap` ohne Objektliste.
+- Zu lange Notizen gingen nach der Fehlermeldung verloren.
+- Eine beim Start abgelehnte Sitzung wurde überschrieben. Sie lässt sich jetzt über *Datei → Abgelehnte Sitzung öffnen* laden.
+
 ## [0.9.0] - 2026-12-01
 
 ### Hinzugefügt

@@ -44,6 +44,15 @@ class TokenState:
 TokenListener = Callable[[TokenState], None]
 
 
+def _into_range(value: float, length: float, cell: float) -> float:
+    """Schiebt einen eingerasteten Wert um ein Feld zurück auf die Karte."""
+    if value > length and value - cell >= 0:
+        return value - cell
+    if value < 0 and value + cell <= length:
+        return value + cell
+    return value
+
+
 class TokenBoard:
     """Hält die Token der aktuellen Karte und meldet jede Änderung."""
 
@@ -162,10 +171,13 @@ class TokenBoard:
     def drop(self, token_id: int, x: float, y: float, grid: GridSpec | None) -> None:
         """Lässt ein Token los; mit Raster rastet es ein."""
         token = self._tokens.get(token_id)
-        if token is None:
+        if token is None or self._map_size is None:
             return
         if grid is not None:
-            x, y = snap_to_grid(x, y, token.size, grid)
+            x, y = snap_to_grid(*self._clamp(x, y, self._map_size), token.size, grid)
+            # Am Rand kann das nächste Feld außerhalb liegen: dann das Feld davor.
+            x = _into_range(x, self._map_size[0], grid.cell_px)
+            y = _into_range(y, self._map_size[1], grid.cell_px)
         self.move(token_id, x, y)
 
     def set_hidden(self, token_id: int, hidden: bool) -> None:

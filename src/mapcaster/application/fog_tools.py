@@ -9,6 +9,7 @@ großer Nebel roh 4 MB hat, meist aber nur wenige KB ergibt.
 """
 
 import logging
+import math
 import zlib
 from collections.abc import Callable
 from enum import Enum
@@ -59,6 +60,9 @@ class FogEditor:
         self._history: list[bytes] = []
         # Beim Pinsel wird erst beim ersten echten Pinselpunkt eines Strichs gesichert.
         self._stroke_saved = True
+        # Letzter Pinselpunkt des laufenden Strichs: Lücken dazwischen werden gefüllt.
+        self._in_stroke = False
+        self._last_point: tuple[float, float] | None = None
 
     @property
     def fog(self) -> FogLayer | None:
@@ -92,6 +96,8 @@ class FogEditor:
     def begin_stroke(self) -> None:
         """Ein neuer Pinselstrich beginnt (Maustaste gedrückt)."""
         self._stroke_saved = False
+        self._in_stroke = True
+        self._last_point = None
 
     def undo(self) -> bool:
         """Nimmt die letzte Änderung zurück.
@@ -104,6 +110,8 @@ class FogEditor:
         snapshot = self._fog.snapshot()
         cells = zlib.decompress(self._history.pop())
         self._fog.restore(FogSnapshot(snapshot.columns, snapshot.rows, snapshot.cell_size, cells))
+        # Wird der Strich danach fortgesetzt, zählt der Rest als eigener Schritt.
+        self._stroke_saved = False
         logger.info("Nebel: letzte Änderung zurückgenommen (%d übrig).", len(self._history))
         self._notify()
         return True
@@ -125,6 +133,7 @@ class FogEditor:
         """
         self._fog = FogLayer(battle_map.width, battle_map.height)
         self._history.clear()
+        self._in_stroke = False
         logger.info(
             "Fog of War für %s: %dx%d Zellen à %d px",
             battle_map.source.name,
@@ -151,21 +160,37 @@ class FogEditor:
     def brush_at(self, x: float, y: float) -> None:
         """Wendet den Pinsel an einem Kartenpunkt an (beim Klicken und Ziehen).
 
+        Bei schnellen Mausbewegungen liegen die Punkte weit auseinander. Innerhalb
+        eines Strichs wird deshalb auch die Strecke dazwischen gemalt.
+
         Bei einem Rechteck-Werkzeug passiert nichts.
         """
         if self._fog is None or not self._tool.is_brush:
             return
         before = None if self._stroke_saved else self._fog.cells
-        if self._tool.reveals:
-            changed = self._fog.reveal_circle(x, y, self._brush_radius)
-        else:
-            changed = self._fog.hide_circle(x, y, self._brush_radius)
-        if changed is None:
+        paint = self._fog.reveal_circle if self._tool.reveals else self._fog.hide_circle
+        changed = [paint(px, py, self._brush_radius) for px, py in self._stroke_points(x, y)]
+        if not any(changed):
             return
         if before is not None:
+            if before == self._fog.cells:
+                return
             self._push(before)
             self._stroke_saved = True
         self._notify()
+
+    def _stroke_points(self, x: float, y: float) -> list[tuple[float, float]]:
+        """Punkte vom letzten Pinselpunkt des Strichs bis (x, y), höchstens ½ Radius entfernt."""
+        last = self._last_point
+        self._last_point = (x, y) if self._in_stroke else None
+        if last is None:
+            return [(x, y)]
+        step = self._brush_radius / 2
+        count = max(1, math.ceil(math.hypot(x - last[0], y - last[1]) / step))
+        return [
+            (last[0] + (x - last[0]) * n / count, last[1] + (y - last[1]) * n / count)
+            for n in range(1, count + 1)
+        ]
 
     def apply_rect(self, x0: float, y0: float, x1: float, y1: float) -> None:
         """Wendet ein aufgezogenes Rechteck an (nur bei Rechteck-Werkzeugen)."""
@@ -177,21 +202,27 @@ class FogEditor:
         else:
             changed = self._fog.hide_rect(x0, y0, x1, y1)
         if changed is not None:
-            self._push(before)
-            self._notify()
+            self._finish_step(before)
 
     def reveal_all(self) -> None:
         """Deckt die ganze Karte auf."""
         if self._fog is not None:
-            self._push(self._fog.cells)
+            before = self._fog.cells
             self._fog.reveal_all()
-            self._notify()
+            self._finish_step(before)
 
     def hide_all(self) -> None:
         """Verdeckt die ganze Karte."""
         if self._fog is not None:
-            self._push(self._fog.cells)
+            before = self._fog.cells
             self._fog.hide_all()
+            self._finish_step(before)
+
+    def _finish_step(self, before: bytes) -> None:
+        """Merkt sich einen Schritt und meldet ihn, aber nur bei einer echten Änderung."""
+        assert self._fog is not None
+        if before != self._fog.cells:
+            self._push(before)
             self._notify()
 
     def _notify(self) -> None:

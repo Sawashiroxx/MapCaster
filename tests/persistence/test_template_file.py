@@ -76,3 +76,20 @@ def test_unreadable_and_unwritable(tmp_path: Path) -> None:
     blocker.write_text("kein Ordner")
     with pytest.raises(TemplateError, match="nicht gespeichert"):
         JsonTemplateRepository(blocker / "vorlagen.json").save((TRAP,))
+
+
+def test_back_up_broken_file_keeps_older_backups(tmp_path: Path) -> None:
+    path = tmp_path / "vorlagen.json"
+    repository = JsonTemplateRepository(path)
+    assert repository.back_up_broken_file() is None
+
+    path.write_text("alt", encoding="utf-8")
+    first = repository.back_up_broken_file()
+    path.write_text("neu", encoding="utf-8")
+    second = repository.back_up_broken_file()
+
+    assert first is not None
+    assert second is not None
+    assert first.read_text(encoding="utf-8") == "alt"
+    assert second.read_text(encoding="utf-8") == "neu"
+    assert not path.exists()
