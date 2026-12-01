@@ -2,7 +2,7 @@
 
 Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beamer von oben oder auf einem Fernseher im Tisch. Mit Fog of War, echtem 1-Zoll-Maßstab für Miniaturen, Figuren, Türen und Kampf-Werkzeugen. Gebaut für D&D, für andere Pen-&-Paper-Systeme genauso brauchbar. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.15.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
+> **Stand:** Version `0.16.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
 
 ## Was MapCaster macht
 
@@ -11,6 +11,7 @@ Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beame
 - **Karten:** PNG, JPG und WEBP öffnen oder im Karten-Baukasten selbst bauen.
 - **Nebel:** mit Pinsel und Rechteck, mit Rückgängig. Auf Wunsch lichtet er sich um die Figuren, Wände halten die Sicht auf.
 - **Figuren, Monster, Fallen, Rätsel:** aus Vorlagen oder frei, mit Zuständen und Notizen nur für den Spielleiter.
+- **Licht:** Karte abdunkeln, Fackeln und Figuren leuchten, Wände werfen Schatten.
 - **Wände und Türen:** Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Türen offen, zu, verschlossen oder geheim.
 - **Kampf-Werkzeuge** (zuschaltbar): Entfernungen messen, Flächen für Zauber. Metrisch oder imperial.
 - **Szenen:** automatisch gesichert, beim nächsten Start geht es dort weiter.
@@ -149,9 +150,9 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.13.0 | Nebel lichtet sich um Figuren (zuschaltbar) ✅ |
 | 0.14.0 | Kampf-Werkzeuge (Messen, Flächen), Zustände an Figuren ✅ |
 | 0.15.0 | Maßeinheiten metrisch/imperial, Doku überarbeitet ✅ |
-| … | Licht und Schatten |
+| 0.16.0 | Dunkelheit, Licht und Schatten (stehend) ✅ |
 | … | 4-Ecken-Entzerrung für schräg stehende Beamer |
-| … | Animationen |
+| … | Animationen (Flackern, Wasser) |
 | … | Komfort: Rückgängig für Figuren, zuletzt benutzte Szenen, Baukasten-Werkzeuge |
 | zum Schluss | Kamera erkennt, auf welchem Feld eine Miniatur steht |
 

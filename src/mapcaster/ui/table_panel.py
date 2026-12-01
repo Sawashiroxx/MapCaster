@@ -1,6 +1,6 @@
 """Fläche "Tisch" in der Seitenleiste: was der Tisch gerade zeigt.
 
-Überblick, Schwarzbild und Helligkeit. Die Fläche entscheidet nichts selbst,
+Überblick, Schwarzbild, Helligkeit und Dunkelheit. Die Fläche entscheidet nichts selbst,
 sie meldet per Signal.
 """
 
@@ -9,6 +9,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QWidget
 
 from mapcaster.application.display_profile import MAX_BRIGHTNESS, MIN_BRIGHTNESS
+from mapcaster.domain.scene import MAX_DARKNESS
 from mapcaster.ui.card import Card
 
 OVERVIEW_SHORTCUT = "U"
@@ -16,19 +17,21 @@ BLACKOUT_SHORTCUT = "B"
 
 
 class TablePanel(Card):
-    """Überblick, Schwarzbild, Helligkeit.
+    """Überblick, Schwarzbild, Helligkeit, Dunkelheit.
 
     Signals:
         overview_toggled: Ganze Karte zeigen (``True``) oder wieder der Ausschnitt.
         blackout_toggled: Tisch schwarz (``True``) oder wieder die Karte.
         brightness_changed: Neue Helligkeit in Prozent (auch beim Ziehen).
         brightness_chosen: Endgültige Helligkeit (zum Speichern).
+        darkness_changed: Dunkelheit auf der Karte in Prozent.
     """
 
     overview_toggled = Signal(bool)
     blackout_toggled = Signal(bool)
     brightness_changed = Signal(int)
     brightness_chosen = Signal(int)
+    darkness_changed = Signal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; der Tisch zeigt die Karte in voller Helligkeit."""
@@ -69,6 +72,32 @@ class TablePanel(Card):
         )
         self.body.addWidget(self.brightness_slider)
         self._show_value(MAX_BRIGHTNESS)
+        self._create_darkness()
+
+    def _create_darkness(self) -> None:
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Dunkelheit"))
+        row.addStretch()
+        self.darkness_value = QLabel()
+        self.darkness_value.setObjectName("cardValue")
+        row.addWidget(self.darkness_value)
+        self.body.addLayout(row)
+        self.darkness_slider = QSlider(Qt.Orientation.Horizontal)
+        self.darkness_slider.setObjectName("table_darkness")
+        self.darkness_slider.setRange(0, MAX_DARKNESS)
+        self.darkness_slider.setToolTip(
+            "Wie dunkel es auf der Karte ist. Figuren mit Licht leuchten, Wände werfen Schatten"
+        )
+        self.darkness_slider.valueChanged.connect(self.darkness_changed.emit)
+        self.body.addWidget(self.darkness_slider)
+        self.show_darkness(0)
+
+    def show_darkness(self, percent: int) -> None:
+        """Zeigt die Dunkelheit, ohne sie zurückzumelden."""
+        self.darkness_slider.blockSignals(True)
+        self.darkness_slider.setValue(percent)
+        self.darkness_slider.blockSignals(False)
+        self.darkness_value.setText(f"{percent} %" if percent else "aus")
 
     def show_brightness(self, percent: int) -> None:
         """Zeigt einen Wert, der nicht vom Nutzer kam, ohne ihn zurückzumelden."""

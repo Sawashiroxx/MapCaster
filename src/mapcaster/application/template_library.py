@@ -99,6 +99,7 @@ class TemplateLibrary:
             template.hidden,
             builtin=False,
             sight=template.sight,
+            light=template.light,
         )
         updated = [t for t in self._custom if (t.name, t.kind) != (own.name, own.kind)]
         if len(updated) >= MAX_CUSTOM_TEMPLATES:

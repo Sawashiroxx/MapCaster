@@ -36,6 +36,7 @@ class TokenTemplate:
         hidden: Ob das Token versteckt gesetzt wird.
         builtin: Eingebaut (nicht löschbar) oder vom DM angelegt.
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
+        light: Leuchtweite in Feldern; 0 = trägt kein Licht.
     """
 
     name: str
@@ -46,6 +47,7 @@ class TokenTemplate:
     hidden: bool = False
     builtin: bool = False
     sight: int = 0
+    light: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte mit denselben Regeln wie ein Token.
@@ -68,11 +70,18 @@ class TokenTemplate:
             self.kind,
             self.notes,
             self.sight,
+            light=self.light,
         )
 
 
 def _monster(name: str, size: float = 1.0, notes: str = "") -> TokenTemplate:
     return TokenTemplate(name, TokenKind.MONSTER, size, RED, notes, builtin=True)
+
+
+def _lamp(name: str, light: int) -> TokenTemplate:
+    return TokenTemplate(
+        name, TokenKind.FIGURE, 0.5, YELLOW, hidden=True, builtin=True, light=light
+    )
 
 
 def _trap(name: str, notes: str) -> TokenTemplate:
@@ -89,6 +98,10 @@ BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
     TokenTemplate(
         "Gruppe", TokenKind.FIGURE, 1.0, BLUE, hidden=True, builtin=True, sight=HERO_SIGHT
     ),
+    # Lichtquellen: das Zeichen sehen die Spieler nicht, nur den Lichtschein.
+    _lamp("Fackel", 8),
+    _lamp("Laterne", 12),
+    _lamp("Kerze", 2),
     TokenTemplate("NSC 1", TokenKind.FIGURE, 1.0, GREEN, builtin=True),
     _monster("Ratte 1", 0.5),
     _monster("Goblin 1"),

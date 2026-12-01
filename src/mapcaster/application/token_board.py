@@ -187,10 +187,17 @@ class TokenBoard:
             self._tokens[token_id] = dataclasses.replace(token, hidden=hidden)
             self._notify()
 
-    def edit(
-        self, token_id: int, *, name: str, size: float, color: str, sight: int | None = None
+    def edit(  # noqa: PLR0913 - ein Argument je Wert
+        self,
+        token_id: int,
+        *,
+        name: str,
+        size: float,
+        color: str,
+        sight: int | None = None,
+        light: int | None = None,
     ) -> None:
-        """Ändert Name, Größe, Farbe und (wenn angegeben) Sichtweite eines Tokens.
+        """Ändert Name, Größe, Farbe und (wenn angegeben) Sicht- und Leuchtweite.
 
         Raises:
             TokenError: Ungültige Werte. Dann bleibt alles, wie es war.
@@ -205,6 +212,7 @@ class TokenBoard:
                 size=size,
                 color=color,
                 sight=token.sight if sight is None else sight,
+                light=token.light if light is None else light,
             )
         except ValueError as error:
             raise TokenError(str(error)) from error

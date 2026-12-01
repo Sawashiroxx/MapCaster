@@ -312,6 +312,7 @@ class DmWindow(QMainWindow):
         self.map_view.set_units(units)
         self.grid_panel.set_units(units)
         self.token_panel.sight_box.set_units(units)
+        self.token_panel.light_box.set_units(units)
         for action in self._units_group.actions():
             action.setChecked(action.data() == units.value)
 

@@ -40,6 +40,7 @@ Ein Grafikkarten-Prototyp ließ sich hier nicht sinnvoll messen: Der Server hat 
 ## Folgen
 
 - **Nachtrag 0.11.1:** Der Nebel wird auf dem Tisch zweimal gezeichnet (Spoiler-Schutz). Gemessen bei Full-HD 16 bis 24 ms statt 11 bis 13 ms je Bild. Das schmälert das Budget und gehört in die Messung auf dem echten Rechner.
+- **Nachtrag 0.16.0:** Licht und Schatten sind stehend umgesetzt und werden nur bei Änderungen gemalt, das 33-ms-Ziel gilt dafür nicht. Leistungstest ohne Anzeige auf einem Windows-11-Laptop mit 8 Kernen: Full-HD mit 10 Lichtern und Schatten im Median 21,8 ms (90 %: 22,6 ms), 4K 68,7 ms (90 %: 75,3 ms). Karte und Nebel allein lagen bei Full-HD im 90-%-Wert mit 36 ms einmal über dem Ziel, die Messung streut also. Vor den Animationen auf dem Spieltisch-Rechner wiederholen.
 - **4K-Beamer reichen so nicht** (37–50 ms, also 20–27 Bilder pro Sekunde). Bei 4K: Effekte in halber Auflösung berechnen und hochskalieren, oder doch Umbau auf Qt Quick.
 - **Überprüfen auf dem echten Rechner:** Die Zahlen stammen nicht vom Spieltisch-Laptop. Bevor Effekte gebaut werden, läuft `MapCaster.exe --leistungstest` dort. Liegt Full-HD mit Schatten und Wasser im 90-%-Wert über 33 ms, wird diese Entscheidung neu getroffen.
 - Wenn Effekte zu viel Prozessorzeit kosten, leiden andere Dinge (Pinsel, Ziehen der Figuren). Die Animation läuft deshalb mit einem Takt (`QTimer`), nicht so schnell wie möglich.

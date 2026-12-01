@@ -20,7 +20,7 @@ MAX_NAME_LENGTH = 24
 # Größen in Feldern, wie sie in D&D vorkommen (winzig bis gigantisch).
 TOKEN_SIZES: tuple[float, ...] = (0.5, 1.0, 2.0, 3.0, 4.0)
 MAX_NOTES_LENGTH = 500
-# Sichtweite in Feldern: 24 Felder sind 120 Fuß, weiter sieht in D&D kaum jemand.
+# Sicht- und Leuchtweite in Feldern: 24 Felder sind 120 Fuß, mehr kommt kaum vor.
 MAX_SIGHT = 24
 _COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
 
@@ -50,6 +50,13 @@ _KIND_LABELS = {
     TokenKind.TRAP: "Falle",
     TokenKind.PUZZLE: "Rätsel",
 }
+
+
+def _check_reach(name: str, value: object) -> None:
+    valid = isinstance(value, int) and not isinstance(value, bool)
+    if not valid or not 0 <= value <= MAX_SIGHT:  # type: ignore[operator]
+        msg = f"{name} muss zwischen 0 und {MAX_SIGHT} Feldern liegen."
+        raise ValueError(msg)
 
 
 class Condition(StrEnum):
@@ -103,6 +110,7 @@ class Token:
         notes: Notizen für den DM (Werte, Lösung, Auslöser); Spieler sehen sie nie.
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
         conditions: Zustände; Spieler sehen sie als Abzeichen.
+        light: Leuchtweite in Feldern; 0 = trägt kein Licht.
     """
 
     token_id: int
@@ -116,6 +124,7 @@ class Token:
     notes: str = ""
     sight: int = 0
     conditions: tuple[Condition, ...] = ()
+    light: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -123,7 +132,7 @@ class Token:
         Raises:
             ValueError: Leerer oder zu langer Name, unbekannte Größe,
                 ungültige Farbe, Position keine endliche Zahl, Nummer negativ,
-                unbekannte Art, zu lange Notizen, ungültige Sichtweite oder
+                unbekannte Art, zu lange Notizen, ungültige Sicht- oder Leuchtweite oder
                 doppelte Zustände.
         """
         if not isinstance(self.kind, TokenKind):
@@ -132,10 +141,8 @@ class Token:
         if len(self.notes) > MAX_NOTES_LENGTH:
             msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
             raise ValueError(msg)
-        sight_ok = isinstance(self.sight, int) and not isinstance(self.sight, bool)
-        if not sight_ok or not 0 <= self.sight <= MAX_SIGHT:
-            msg = f"Sichtweite muss zwischen 0 und {MAX_SIGHT} Feldern liegen."
-            raise ValueError(msg)
+        _check_reach("Sichtweite", self.sight)
+        _check_reach("Leuchtweite", self.light)
         if len(set(self.conditions)) != len(self.conditions):
             msg = "Ein Zustand kommt doppelt vor."
             raise ValueError(msg)

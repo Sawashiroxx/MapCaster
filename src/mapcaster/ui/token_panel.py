@@ -71,19 +71,23 @@ def color_icon(color: str) -> QIcon:
     return QIcon(pixmap)
 
 
-class SightBox(QSpinBox):
-    """Eingabe der Sichtweite in Feldern; daneben steht die Entfernung im Spiel."""
+SIGHT_TOOLTIP = "So weit lichtet sich der Nebel, wenn die Sicht der Figuren an ist"
+LIGHT_TOOLTIP = "So weit leuchtet es, wenn es auf der Karte dunkel ist"
 
-    def __init__(self, value: int, units: Units, parent: QWidget | None = None) -> None:
+
+class ReachBox(QSpinBox):
+    """Eingabe einer Weite in Feldern; daneben steht die Entfernung im Spiel."""
+
+    def __init__(self, value: int, units: Units, tooltip: str) -> None:
         """Startet mit einem Wert."""
-        super().__init__(parent)
+        super().__init__()
         self._units = units
         self.setRange(0, MAX_SIGHT)
         self.setSpecialValueText("keine")
         self.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         # Nur per Klick, sonst landen Tastenkürzel als Ziffern im Feld.
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.setToolTip("So weit lichtet sich der Nebel, wenn die Sicht der Figuren an ist")
+        self.setToolTip(tooltip)
         self.valueChanged.connect(self._update_suffix)
         self.setValue(value)
         self._update_suffix()
@@ -169,10 +173,14 @@ class TokenPanel(Card):
             self.color_box.addItem(color_icon(color), text, color)
         form.addRow("Farbe", self.color_box)
 
-        self.sight_box = SightBox(0, Units.METRIC)
+        self.sight_box = ReachBox(0, Units.METRIC, SIGHT_TOOLTIP)
         self.sight_box.setObjectName("token_sight")
         self.sight_box.editingFinished.connect(self.sight_box.clearFocus)
         form.addRow("Sicht", self.sight_box)
+        self.light_box = ReachBox(0, Units.METRIC, LIGHT_TOOLTIP)
+        self.light_box.setObjectName("token_light")
+        self.light_box.editingFinished.connect(self.light_box.clearFocus)
+        form.addRow("Licht", self.light_box)
 
         self.notes_edit = QPlainTextEdit()
         self.notes_edit.setObjectName("token_notes")
@@ -221,7 +229,9 @@ class TokenPanel(Card):
         self.notes_action.triggered.connect(self.edit_notes_requested.emit)
         self.edit_action = QAction("Ändern …", self)
         self.edit_action.setShortcut(QKeySequence(EDIT_SHORTCUT))
-        self.edit_action.setToolTip(f"Name, Größe, Farbe und Sicht ändern (Taste {EDIT_SHORTCUT})")
+        self.edit_action.setToolTip(
+            f"Name, Größe, Farbe, Sicht und Licht ändern (Taste {EDIT_SHORTCUT})"
+        )
         self.edit_action.triggered.connect(self.edit_requested.emit)
         self.conditions_action = QAction("Zustände …", self)
         self.conditions_action.setShortcut(QKeySequence(CONDITIONS_SHORTCUT))
@@ -302,6 +312,7 @@ class TokenPanel(Card):
         self.notes_edit.setPlainText(template.notes)
         self.hidden_check.setChecked(template.hidden)
         self.sight_box.setValue(template.sight)
+        self.light_box.setValue(template.light)
 
     def current_template(self) -> TokenTemplate | None:
         """Die eingestellten Werte als Vorlage, oder ``None`` bei ungültigen Werten."""
@@ -316,6 +327,7 @@ class TokenPanel(Card):
                 notes,
                 self.hidden_check.isChecked(),
                 sight=self.sight_box.value(),
+                light=self.light_box.value(),
             )
         except ValueError:
             return None

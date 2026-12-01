@@ -56,6 +56,7 @@ class SceneKeeper:
             fog=layer.snapshot(),
             tokens=self._tokens.tokens,
             walls=self._walls.walls,
+            darkness=state.darkness,
         )
 
     def apply(self, scene: Scene) -> bool:
@@ -81,6 +82,7 @@ class SceneKeeper:
         self._table.restore(
             scene.grid, show_grid=scene.show_grid, true_scale=scene.true_scale, center=scene.center
         )
+        self._table.set_darkness(scene.darkness)
         try:
             self._tokens.restore(scene.tokens)
             self._walls.restore(scene.walls)

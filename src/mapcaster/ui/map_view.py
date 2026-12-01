@@ -47,6 +47,8 @@ from mapcaster.domain.wall import Wall
 
 BEAMER_FOG_OPACITY = 1.0
 DM_FOG_OPACITY = 0.6
+# Der DM soll die Karte auch bei Nacht noch erkennen.
+DM_DARKNESS_OPACITY = 0.5
 PREVIEW_COLOR = QColor("#d4a24c")
 # Deckend, nicht halbdurchsichtig: Qt zeichnet halbdurchsichtige dünne Linien
 # rund 20-mal langsamer (gemessen bei 9000-px-Karte: 38 ms statt 5,5 ms pro
@@ -253,6 +255,7 @@ class MapView(QWidget):
         self._pixmap: QPixmap | None = None
         self._fog: QImage | None = None
         self._fog_cell_size = 1
+        self._darkness: QImage | None = None
         self._map_size: tuple[int, int] = (0, 0)
         self._interactive = interactive
         self._fog_opacity = DM_FOG_OPACITY if interactive else BEAMER_FOG_OPACITY
@@ -314,6 +317,7 @@ class MapView(QWidget):
         self._zoom = 1.0
         self._view_pan_last = None
         self._fog = None
+        self._darkness = None
         self.update()
 
     def set_fog(self, image: QImage, cell_size: int) -> None:
@@ -325,6 +329,11 @@ class MapView(QWidget):
         """
         self._fog = image
         self._fog_cell_size = cell_size
+        self.update()
+
+    def set_darkness(self, image: QImage | None) -> None:
+        """Dunkelheit mit Lichtschein (siehe ``light_image``) oder ``None`` für taghell."""
+        self._darkness = image
         self.update()
 
     def set_grid(self, grid: GridSpec | None) -> None:
@@ -827,8 +836,12 @@ class MapView(QWidget):
         if not self._interactive:
             # Beamer: Türen und Token unter den Nebel, damit Spieler im Dunkeln nichts sehen.
             self._paint_player_doors(painter)
-            self._paint_areas(painter)
             self._paint_tokens(painter)
+            self._paint_darkness(painter, 1.0)
+            # Über der Dunkelheit, sonst wären sie bei Nacht nicht zu sehen.
+            self._paint_areas(painter)
+        else:
+            self._paint_darkness(painter, DM_DARKNESS_OPACITY)
         if self._fog is not None:
             painter.setOpacity(self._fog_opacity)
             # Die letzte Zellreihe/-spalte kann über die Karte hinausragen
@@ -850,6 +863,12 @@ class MapView(QWidget):
         painter.resetTransform()
         self._paint_dimming(painter)
         painter.end()
+
+    def _paint_darkness(self, painter: QPainter, opacity: float) -> None:
+        if self._darkness is not None:
+            painter.setOpacity(opacity)
+            painter.drawImage(QRectF(0, 0, *self._map_size), self._darkness)
+            painter.setOpacity(1.0)
 
     def _paint_dimming(self, painter: QPainter) -> None:
         if self._brightness < FULL_BRIGHTNESS:

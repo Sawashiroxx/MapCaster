@@ -34,6 +34,7 @@ from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.wall import Wall
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
+from mapcaster.lighting_setup import connect_lighting
 from mapcaster.logging_setup import configure_logging, log_unhandled_exceptions
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
@@ -170,6 +171,7 @@ def start_ui(
     connect_sight(dm_window, tools, service)
     connect_combat(dm_window, beamer_window, session, tools, service)
     connect_units(dm_window, beamer_window, service)
+    connect_lighting(dm_window, beamer_window, session, tools)
     _connect_undo(dm_window, tools)
     connect_scenes(dm_window, session, tools)
 
