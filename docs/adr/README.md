@@ -15,3 +15,4 @@ Entscheidungen werden nicht gelöscht. Ändert sich etwas, kommt ein neues ADR, 
 | [0008](0008-automatische-updates.md) | Automatische Updates über GitHub Releases | angenommen |
 | [0009](0009-kalibrierung-per-messlinie.md) | 1-Zoll-Kalibrierung über eine gemessene Linie | angenommen |
 | [0010](0010-signatur-ueber-microsoft-store.md) | Signatur über den Microsoft Store | verworfen |
+| [0011](0011-zeichnen-mit-qpainter-fuer-effekte.md) | Licht, Schatten und Animationen vorerst mit QPainter | angenommen (vorläufig) |
