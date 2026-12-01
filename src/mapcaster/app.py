@@ -259,7 +259,7 @@ def _connect_tokens(
 
 
 def _connect_walls(dm_window: DmWindow, board: WallBoard, table: TableView) -> None:
-    """Wände nachzeichnen und löschen; nur der DM sieht sie."""
+    """Wände nachzeichnen und löschen, Türen öffnen/schließen; nur der DM sieht sie."""
     panel = dm_window.wall_panel
 
     def refresh(walls: tuple[Wall, ...]) -> None:
@@ -280,6 +280,7 @@ def _connect_walls(dm_window: DmWindow, board: WallBoard, table: TableView) -> N
     panel.clear_requested.connect(board.clear)
     dm_window.map_view.wall_drawn.connect(on_drawn)
     dm_window.map_view.wall_erase_at.connect(board.erase_near)
+    dm_window.map_view.door_toggle_at.connect(board.toggle_door_near)
 
 
 def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:

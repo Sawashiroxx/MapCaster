@@ -29,7 +29,7 @@ def _scene(map_path: Path) -> Scene:
         true_scale=False,
         center=(150.0, 99.5),
         fog=fog.snapshot(),
-        walls=(Wall(0, 0, 100, 0), Wall(50, 0, 50, 100, door=True)),
+        walls=(Wall(0, 0, 100, 0), Wall(50, 0, 50, 100, door=True, open=True)),
         tokens=(
             Token(1, "Goblin 1", 10.5, 20, 1.0, "#1e9e57", hidden=True),
             Token(3, "Oger", 5, 5, 2.0),
@@ -126,9 +126,11 @@ def _fog(cells: bytes) -> str:
         (lambda d: d["fog"].update(columns=5000), "zu groß"),
         (lambda d: d.update(tokens={}), "Liste"),
         (lambda d: d.update(walls={}), "Liste"),
-        (lambda d: d["walls"].append([1, 2, 3]), "5 Werte"),
+        (lambda d: d["walls"].append([1, 2, 3]), "5 oder 6 Werte"),
         (lambda d: d["walls"].append([0, 0, 1, 0, False]), "kürzer"),
         (lambda d: d["walls"].append([0, 0, 10, "0", False]), "Zahl erwartet"),
+        (lambda d: d["walls"].append([0, 0, 10, 0, False, "ja"]), "Ja/Nein"),
+        (lambda d: d["walls"].append([0, 0, 10, 0, False, True]), "Nur Türen"),
         (lambda d: d.update(walls=[[0, 0, 10, 0, False]] * 20_001), "Mehr als 20000"),
         (lambda d: d["tokens"][0].update(name=5), "Text erwartet"),
         (lambda d: d["tokens"][0].update(color="gelb"), "Farbe"),
@@ -186,3 +188,13 @@ def test_scene_without_tokens_entry_loads_empty(tmp_path: Path, map_file: Path) 
     scene = load_scene(path)
     assert scene.tokens == ()
     assert scene.walls == ()
+
+
+def test_walls_from_0_7_0_without_open_flag_load_closed(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    data["walls"] = [[0, 0, 100, 0, False], [0, 50, 100, 50, True]]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    walls = load_scene(path).walls
+
+    assert walls == (Wall(0, 0, 100, 0), Wall(0, 50, 100, 50, door=True))

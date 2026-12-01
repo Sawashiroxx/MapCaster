@@ -92,3 +92,25 @@ def test_restore_and_limits() -> None:
         board.draw(0, 0, 100, 0, None)
     with pytest.raises(WallError, match=str(MAX_WALLS)):
         board.restore([*walls, Wall(0, 0, 10, 0)])
+
+
+def test_toggle_door_near() -> None:
+    board, seen = _board()
+    board.restore([Wall(0, 0, 100, 0), Wall(0, 50, 100, 50, door=True)])
+    count = len(seen)
+
+    assert board.toggle_door_near(50, 2, 10) is None  # nächste Tür zu weit weg
+    opened = board.toggle_door_near(50, 48, 10)
+    assert opened == Wall(0, 50, 100, 50, door=True, open=True)
+    assert board.walls[1].open
+    closed = board.toggle_door_near(50, 52, 10)
+    assert closed is not None
+    assert not closed.open
+    assert len(seen) == count + 2
+
+
+def test_toggle_without_doors() -> None:
+    board, _ = _board()
+    board.draw(0, 0, 100, 0, None)
+
+    assert board.toggle_door_near(50, 0, 10) is None

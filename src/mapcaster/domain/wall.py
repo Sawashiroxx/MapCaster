@@ -26,7 +26,8 @@ class Wall:
         y0: Anfang senkrecht.
         x1: Ende waagrecht.
         y1: Ende senkrecht.
-        door: Ob es eine Tür ist (lässt sich später öffnen).
+        door: Ob es eine Tür ist.
+        open: Ob die Tür offen steht (nur bei Türen); offene Türen lassen Sicht durch.
     """
 
     x0: float
@@ -34,19 +35,29 @@ class Wall:
     x1: float
     y1: float
     door: bool = False
+    open: bool = False
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
 
         Raises:
-            ValueError: Keine endlichen Zahlen oder kürzer als :data:`MIN_WALL_LENGTH`.
+            ValueError: Keine endlichen Zahlen, kürzer als :data:`MIN_WALL_LENGTH`
+                oder eine offene Wand, die keine Tür ist.
         """
+        if self.open and not self.door:
+            msg = "Nur Türen können offen sein."
+            raise ValueError(msg)
         if not all(math.isfinite(v) for v in (self.x0, self.y0, self.x1, self.y1)):
             msg = "Wandpunkte müssen endliche Zahlen sein."
             raise ValueError(msg)
         if self.length < MIN_WALL_LENGTH:
             msg = f"Wand ist kürzer als {MIN_WALL_LENGTH:g} px."
             raise ValueError(msg)
+
+    @property
+    def blocks_sight(self) -> bool:
+        """Ob die Strecke Sicht und Licht aufhält (alles außer offenen Türen)."""
+        return not self.open
 
     @property
     def length(self) -> float:

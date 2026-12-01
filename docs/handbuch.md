@@ -112,6 +112,7 @@ Wände sieht nur der DM (pink, Türen orange). Sie sind die Grundlage für Sicht
   1. **Wand ziehen** (Taste W) wählen.
   2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
   3. **Letzte zurück** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Wand weg, **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
+- **Tür auf/zu** (Taste T): Tür anklicken öffnet sie, nochmal klicken schließt sie. Offene Türen sind orange gepunktet. Später lassen offene Türen Licht und Sicht durch, geschlossene nicht.
 - Solange ein Wand-Werkzeug aktiv ist, malst du keinen Nebel und verschiebst keine Figuren. Nochmal auf das Werkzeug klicken (oder ein Nebel-Werkzeug wählen) schaltet es ab.
 - **Wände anzeigen** blendet sie im DM-Fenster aus, ohne sie zu löschen.
 - Wände werden mit der Szene gesichert.

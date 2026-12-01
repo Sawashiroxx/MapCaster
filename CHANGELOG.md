@@ -8,6 +8,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Hinzugefügt
 
 - Nebel rückgängig: Strg+Z bzw. *Bearbeiten → Rückgängig* nimmt den letzten Pinselstrich, das letzte Rechteck oder "Alles auf/zu" zurück (bis zu 30 Schritte). Bei gewähltem Wand-Werkzeug trifft Strg+Z die letzte Wand.
+- Türen öffnen und schließen: Werkzeug "Tür auf/zu" (T) in der Fläche "Wände". Offene Türen sind gepunktet und werden in Szenen gespeichert.
+
+### Intern
+
+- Sichtberechnung (Sichtpolygon aus Wänden, offene Türen lassen durch) als Grundlage für Licht und automatisch aufdeckenden Nebel. Noch nicht sichtbar.
 
 ## [0.7.0] - 2026-12-01
 

@@ -4,6 +4,7 @@ Wände gehören zur aktuellen Karte. Eine neue Karte räumt sie ab; Szenen und
 Baukasten-Karten bringen ihre Wände mit.
 """
 
+import dataclasses
 import logging
 from collections.abc import Callable, Iterable
 
@@ -82,6 +83,24 @@ class WallBoard:
         self._walls.remove(nearest)
         self._notify()
         return True
+
+    def toggle_door_near(self, x: float, y: float, tolerance: float) -> Wall | None:
+        """Öffnet oder schließt die Tür, die dem Punkt am nächsten ist.
+
+        Returns:
+            Die Tür im neuen Zustand oder ``None``, wenn keine Tür nah genug liegt.
+        """
+        doors = [(index, wall) for index, wall in enumerate(self._walls) if wall.door]
+        if not doors:
+            return None
+        index, door = min(doors, key=lambda item: item[1].distance_to(x, y))
+        if door.distance_to(x, y) > tolerance:
+            return None
+        toggled = dataclasses.replace(door, open=not door.open)
+        self._walls[index] = toggled
+        logger.info("Tür %s.", "geöffnet" if toggled.open else "geschlossen")
+        self._notify()
+        return toggled
 
     def remove_last(self) -> None:
         """Nimmt die zuletzt gezeichnete Wand weg (Rückgängig)."""
