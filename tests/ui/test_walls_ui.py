@@ -1,0 +1,229 @@
+"""UI-Tests für Wände: Zeichnen mit der Maus, Löschen, nur für den DM sichtbar."""
+
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+from pytestqt.qtbot import QtBot
+
+from mapcaster.app import Workspace, start_ui
+from mapcaster.application.map_session import MapSession
+from mapcaster.application.settings import AppSettings
+from mapcaster.application.settings_service import SettingsService
+from mapcaster.application.table_view import TableView
+from mapcaster.application.updates import ReleaseInfo
+from mapcaster.application.wall_board import WallBoard
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.token import Token
+from mapcaster.domain.version import Version
+from mapcaster.domain.wall import Wall
+from mapcaster.persistence.settings_repository import JsonSettingsRepository
+from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.map_view import WALL_COLOR, WALL_DRAW, WALL_ERASE, MapView
+from mapcaster.ui.qt_images import QtImageSizeReader
+from mapcaster.ui.sample_map import sample_map_path
+
+MAP_COLOR = QColor("#3cb44a")
+
+
+class _NoUpdates:
+    def latest(self) -> ReleaseInfo:
+        return ReleaseInfo(Version(0, 0, 1), "", "", "", 1, "0" * 64)
+
+
+def _view(qtbot: QtBot) -> MapView:
+    view = MapView(interactive=True)
+    qtbot.addWidget(view)
+    view.resize(400, 400)
+    pixmap = QPixmap(1000, 1000)  # Faktor 2,5
+    pixmap.fill(MAP_COLOR)
+    view.set_pixmap(pixmap)
+    return view
+
+
+def test_draw_tool_emits_wall_and_ignores_tokens_and_fog(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_tokens((Token(1, "Ork", 500, 500),), GridSpec(100))
+    view.set_wall_tool(WALL_DRAW)
+    with qtbot.waitExposed(view):
+        view.show()
+    walls: list[tuple[float, ...]] = []
+    other: list[object] = []
+    view.wall_drawn.connect(lambda *a: walls.append(a))
+    view.brush_point.connect(lambda *a: other.append(a))
+    view.token_pressed.connect(other.append)
+
+    QTest.mousePress(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(200, 200)
+    )
+    QTest.mouseMove(view, QPoint(240, 200))
+    assert not view.grab().isNull()  # Vorschau-Linie wird gezeichnet
+    QTest.mouseRelease(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(240, 200)
+    )
+
+    assert walls == [pytest.approx((500, 500, 600, 500))]
+    assert other == []
+
+
+def test_erase_tool_emits_point_with_screen_based_tolerance(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_wall_tool(WALL_ERASE)
+    with qtbot.waitExposed(view):
+        view.show()
+    erased: list[tuple[float, float, float]] = []
+    view.wall_erase_at.connect(lambda x, y, t: erased.append((x, y, t)))
+
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(40, 80)
+    )
+
+    assert erased == [pytest.approx((100, 200, 25))]  # 10 Bildschirmpixel = 25 Kartenpixel
+
+
+def test_wall_tool_without_map_does_nothing(qtbot: QtBot) -> None:
+    view = MapView(interactive=True)
+    qtbot.addWidget(view)
+    view.resize(200, 200)
+    view.set_wall_tool(WALL_ERASE)
+    erased: list[object] = []
+    view.wall_erase_at.connect(lambda *a: erased.append(a))
+
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(10, 10)
+    )
+
+    assert erased == []
+
+
+def test_dm_sees_walls(qtbot: QtBot) -> None:
+    view = _view(qtbot)
+    view.set_walls((Wall(0, 500, 1000, 500), Wall(500, 0, 500, 400, door=True)))
+
+    assert view.grab().toImage().pixelColor(100, 200) == WALL_COLOR
+
+
+class Table:
+    def __init__(self, qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> None:
+        self.walls = WallBoard()
+        self.table = TableView()
+        service = SettingsService(
+            AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+        )
+        self.dm, self.beamer = start_ui(
+            qapp,
+            service,
+            MapSession(QtImageSizeReader()),
+            _NoUpdates(),
+            Workspace(table=self.table, walls=self.walls),
+        )
+        qtbot.addWidget(self.dm)
+        qtbot.addWidget(self.beamer)
+        self.panel = self.dm.wall_panel
+
+
+@pytest.fixture
+def map_file(tmp_path: Path) -> Path:
+    path = tmp_path / "gruft.png"
+    image = QImage(1000, 800, QImage.Format.Format_RGB32)
+    image.fill(MAP_COLOR)
+    assert image.save(str(path))
+    return path
+
+
+def test_panel_flow(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answers = iter([False, True])
+    monkeypatch.setattr(DmWindow, "ask_yes_no", lambda *_a: next(answers))
+    t = Table(qtbot, qapp, tmp_path)
+    assert not t.panel.isEnabled()
+    t.dm.map_file_chosen.emit(str(map_file))
+    assert t.panel.isEnabled()
+    assert not t.panel.undo_action.isEnabled()
+
+    t.panel.draw_action.trigger()
+    assert t.panel.current_tool == WALL_DRAW
+    t.table.set_show_grid(True)
+    t.dm.map_view.wall_drawn.emit(12.0, 13.0, 190.0, 13.0)
+    t.dm.map_view.wall_drawn.emit(0.0, 0.0, 0.0, 300.0)
+    assert t.walls.walls[0] == Wall(0, 0, 200, 0)
+    assert "2 Wände" in t.panel.count_label.text()
+
+    t.panel.undo_action.trigger()
+    assert len(t.walls.walls) == 1
+    t.dm.map_view.wall_erase_at.emit(100.0, 5.0, 10.0)
+    assert not t.walls.walls
+
+    t.dm.map_view.wall_drawn.emit(0.0, 0.0, 0.0, 300.0)
+    t.panel.clear_action.trigger()  # abgelehnt
+    assert len(t.walls.walls) == 1
+    t.panel.clear_action.trigger()  # bestätigt
+    assert not t.walls.walls
+    assert "Noch keine" in t.panel.count_label.text()
+
+
+def test_fog_tool_releases_wall_tool(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.panel.erase_action.trigger()
+    assert t.panel.current_tool == WALL_ERASE
+
+    t.dm.fog_panel.tool_actions[1].trigger()
+
+    assert t.panel.current_tool == ""
+    t.panel.release_tool()  # schon aus: bleibt aus
+    assert t.panel.current_tool == ""
+
+
+def test_walls_can_be_hidden_on_dm(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.dm.map_view.wall_drawn.emit(0.0, 400.0, 1000.0, 400.0)
+    t.dm.resize(1200, 900)
+    view = t.dm.map_view
+    rect = view.map_rect()
+    assert rect is not None
+    y = int(rect.y + rect.height / 2)
+    x = int(rect.x + rect.width / 4)
+
+    assert view.grab().toImage().pixelColor(x, y) == WALL_COLOR
+    t.panel.visible_action.setChecked(False)
+    assert view.grab().toImage().pixelColor(x, y) != WALL_COLOR
+    assert len(t.walls.walls) == 1
+
+
+def test_draw_error_is_shown(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    errors: list[str] = []
+    monkeypatch.setattr(DmWindow, "show_error", lambda _w, m: errors.append(m))
+    t = Table(qtbot, qapp, tmp_path)
+
+    t.dm.map_view.wall_drawn.emit(0.0, 0.0, 100.0, 0.0)
+
+    assert "Erst eine Karte" in errors[0]
+
+
+def test_sample_map_brings_its_walls(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+
+    t.dm.map_file_chosen.emit(str(sample_map_path()))
+    assert len(t.walls.walls) > 20
+    assert any(wall.door for wall in t.walls.walls)
+
+    t.dm.map_file_chosen.emit(str(map_file))
+    assert t.walls.walls == ()

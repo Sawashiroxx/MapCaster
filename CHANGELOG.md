@@ -5,6 +5,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Wände: Fläche "Wände" mit Wand ziehen (W), Wand löschen (E), Letzte zurück (Strg+Z), Alle löschen und Ein-/Ausblenden. Mit Raster rasten die Enden an Linienkreuzungen ein. Nur der DM sieht Wände (Türen orange).
+- Beispielkarte und Baukasten-Karten ("Auf den Tisch") bringen ihre Wände und Türen automatisch mit.
+- Szenen speichern die Wände mit.
+
 ## [0.6.0] - 2026-12-01
 
 ### Hinzugefügt

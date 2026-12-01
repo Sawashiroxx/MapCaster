@@ -1,0 +1,94 @@
+"""Tests für das Zeichnen und Löschen von Wänden."""
+
+from pathlib import Path
+
+import pytest
+
+from mapcaster.application.wall_board import MAX_WALLS, WallBoard, WallError
+from mapcaster.domain.battle_map import BattleMap
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.wall import Wall
+
+MAP = BattleMap(Path("gruft.png"), 1000, 800)
+
+
+def _board() -> tuple[WallBoard, list[tuple[Wall, ...]]]:
+    board = WallBoard()
+    seen: list[tuple[Wall, ...]] = []
+    board.add_listener(seen.append)
+    board.start_new_map(MAP)
+    return board, seen
+
+
+def test_draw_needs_a_map() -> None:
+    with pytest.raises(WallError, match="Erst eine Karte"):
+        WallBoard().draw(0, 0, 100, 0, None)
+    with pytest.raises(WallError, match="Erst eine Karte"):
+        WallBoard().restore(())
+
+
+def test_draw_free_and_snapped() -> None:
+    board, seen = _board()
+
+    free = board.draw(12, 13, 140, 13, None)
+    snapped = board.draw(12, 13, 140, 260, GridSpec(100))
+
+    assert free == Wall(12, 13, 140, 13)
+    assert snapped == Wall(0, 0, 100, 300)
+    assert seen[-1] == (free, snapped)
+
+
+def test_click_without_drag_draws_nothing() -> None:
+    board, seen = _board()
+    count = len(seen)
+
+    assert board.draw(50, 50, 50.5, 50, None) is None
+    assert board.draw(40, 40, 45, 45, GridSpec(100)) is None  # beide Enden auf (0, 0)
+    assert len(seen) == count
+
+
+def test_erase_near_removes_closest_within_tolerance() -> None:
+    board, _ = _board()
+    board.draw(0, 0, 100, 0, None)
+    board.draw(0, 50, 100, 50, None)
+
+    assert not board.erase_near(50, 25, 10)  # zu weit weg
+    assert board.erase_near(50, 45, 10)
+    assert board.walls == (Wall(0, 0, 100, 0),)
+    assert not WallBoard().erase_near(1, 1, 10)
+
+
+def test_remove_last_and_clear() -> None:
+    board, seen = _board()
+    board.draw(0, 0, 100, 0, None)
+    board.draw(0, 0, 0, 100, None)
+
+    board.remove_last()
+    assert board.walls == (Wall(0, 0, 100, 0),)
+    board.clear()
+    assert not board.walls
+    count = len(seen)
+    board.remove_last()
+    board.clear()
+    assert len(seen) == count  # nichts zu tun, nichts gemeldet
+
+
+def test_new_map_clears_walls() -> None:
+    board, _ = _board()
+    board.draw(0, 0, 100, 0, None)
+
+    board.start_new_map(MAP)
+
+    assert board.walls == ()
+
+
+def test_restore_and_limits() -> None:
+    board, _ = _board()
+    walls = [Wall(0, 0, 10, 0)] * MAX_WALLS
+
+    board.restore(walls)
+    assert len(board.walls) == MAX_WALLS
+    with pytest.raises(WallError, match=str(MAX_WALLS)):
+        board.draw(0, 0, 100, 0, None)
+    with pytest.raises(WallError, match=str(MAX_WALLS)):
+        board.restore([*walls, Wall(0, 0, 10, 0)])

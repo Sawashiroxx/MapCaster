@@ -14,6 +14,7 @@ from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
 from mapcaster.domain.token import Token
+from mapcaster.domain.wall import Wall
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
 
 
@@ -28,6 +29,7 @@ def _scene(map_path: Path) -> Scene:
         true_scale=False,
         center=(150.0, 99.5),
         fog=fog.snapshot(),
+        walls=(Wall(0, 0, 100, 0), Wall(50, 0, 50, 100, door=True)),
         tokens=(
             Token(1, "Goblin 1", 10.5, 20, 1.0, "#1e9e57", hidden=True),
             Token(3, "Oger", 5, 5, 2.0),
@@ -123,6 +125,11 @@ def _fog(cells: bytes) -> str:
         (lambda d: d["fog"].update(cells=_fog(bytes(5))), "falsche Länge"),
         (lambda d: d["fog"].update(columns=5000), "zu groß"),
         (lambda d: d.update(tokens={}), "Liste"),
+        (lambda d: d.update(walls={}), "Liste"),
+        (lambda d: d["walls"].append([1, 2, 3]), "5 Werte"),
+        (lambda d: d["walls"].append([0, 0, 1, 0, False]), "kürzer"),
+        (lambda d: d["walls"].append([0, 0, 10, "0", False]), "Zahl erwartet"),
+        (lambda d: d.update(walls=[[0, 0, 10, 0, False]] * 20_001), "Mehr als 20000"),
         (lambda d: d["tokens"][0].update(name=5), "Text erwartet"),
         (lambda d: d["tokens"][0].update(color="gelb"), "Farbe"),
         (lambda d: d["tokens"][0].pop("hidden"), "keine gültige"),
@@ -173,6 +180,9 @@ def test_save_replaces_existing_file(tmp_path: Path, map_file: Path) -> None:
 def test_scene_without_tokens_entry_loads_empty(tmp_path: Path, map_file: Path) -> None:
     path, data = _saved(tmp_path, map_file)
     del data["tokens"]
+    del data["walls"]
     path.write_text(json.dumps(data), encoding="utf-8")
 
-    assert load_scene(path).tokens == ()
+    scene = load_scene(path)
+    assert scene.tokens == ()
+    assert scene.walls == ()

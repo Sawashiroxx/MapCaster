@@ -1,0 +1,104 @@
+"""Fläche "Wände" in der Seitenleiste des DM-Fensters.
+
+Wände nachzeichnen und löschen. Die Spieler sehen Wände nie; sie sind die
+Grundlage für Sicht und Licht. Die Fläche entscheidet nichts selbst, sie
+meldet per Signal.
+"""
+
+from PySide6.QtCore import Signal
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
+
+from mapcaster.ui.card import Card
+from mapcaster.ui.map_view import WALL_DRAW, WALL_ERASE
+
+DRAW_SHORTCUT = "W"
+ERASE_SHORTCUT = "E"
+UNDO_SHORTCUT = "Ctrl+Z"
+HINT_TEXT = (
+    "Ziehen zeichnet eine Wand. Mit eingeblendetem Raster rasten die Enden "
+    "an den Linien ein. Spieler sehen Wände nicht."
+)
+
+
+class WallPanel(Card):
+    """Wand-Werkzeuge.
+
+    Signals:
+        tool_changed: ``"draw"``, ``"erase"`` oder ``""`` (kein Wand-Werkzeug).
+        undo_requested: Letzte Wand zurücknehmen.
+        clear_requested: Alle Wände löschen (schon bestätigt).
+        visibility_toggled: Wände im DM-Fenster zeigen (``True``) oder ausblenden.
+    """
+
+    tool_changed = Signal(str)
+    undo_requested = Signal()
+    clear_requested = Signal()
+    visibility_toggled = Signal(bool)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Baut die Fläche auf; anfangs ist kein Wand-Werkzeug aktiv."""
+        super().__init__("Wände", parent)
+        self._group = QActionGroup(self)
+        # Höchstens ein Werkzeug, aber auch keins: Dann wirken Nebel und Figuren.
+        self._group.setExclusionPolicy(QActionGroup.ExclusionPolicy.ExclusiveOptional)
+        self.draw_action = self._tool("Wand ziehen", WALL_DRAW, DRAW_SHORTCUT)
+        self.erase_action = self._tool("Wand löschen", WALL_ERASE, ERASE_SHORTCUT)
+        self._group.triggered.connect(self._on_tool)
+
+        self.undo_action = QAction("Letzte zurück", self)
+        self.undo_action.setShortcut(QKeySequence(UNDO_SHORTCUT))
+        self.undo_action.setToolTip("Zuletzt gezeichnete Wand entfernen (Strg+Z)")
+        self.undo_action.triggered.connect(self.undo_requested.emit)
+        self.clear_action = QAction("Alle löschen", self)
+        self.clear_action.setToolTip("Alle Wände dieser Karte entfernen")
+        self.visible_action = QAction("Wände anzeigen", self)
+        self.visible_action.setCheckable(True)
+        self.visible_action.setChecked(True)
+        self.visible_action.toggled.connect(self.visibility_toggled.emit)
+
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        grid.addWidget(self.button_for(self.draw_action), 0, 0)
+        grid.addWidget(self.button_for(self.erase_action), 0, 1)
+        grid.addWidget(self.button_for(self.undo_action), 1, 0)
+        grid.addWidget(self.button_for(self.clear_action), 1, 1)
+        self.body.addLayout(grid)
+        self.body.addWidget(self.button_for(self.visible_action))
+
+        self.count_label = QLabel()
+        self.count_label.setObjectName("cardHint")
+        self.count_label.setWordWrap(True)
+        self.body.addWidget(self.count_label)
+        self.show_count(0)
+
+    def _tool(self, text: str, tool: str, shortcut: str) -> QAction:
+        action = QAction(text, self)
+        action.setCheckable(True)
+        action.setData(tool)
+        action.setShortcut(QKeySequence(shortcut))
+        action.setToolTip(f"{HINT_TEXT} (Taste {shortcut}, nochmal: aus)")
+        self._group.addAction(action)
+        return action
+
+    def _on_tool(self, _action: QAction) -> None:
+        self.tool_changed.emit(self.current_tool)
+
+    @property
+    def current_tool(self) -> str:
+        """Aktives Werkzeug oder ``""``."""
+        checked = self._group.checkedAction()
+        return "" if checked is None else str(checked.data())
+
+    def release_tool(self) -> None:
+        """Schaltet das Wand-Werkzeug ab (z. B. wenn ein Nebel-Werkzeug gewählt wird)."""
+        checked = self._group.checkedAction()
+        if checked is not None:
+            checked.setChecked(False)
+            self.tool_changed.emit("")
+
+    def show_count(self, count: int) -> None:
+        """Zeigt, wie viele Wände die Karte hat."""
+        self.count_label.setText(f"{count} Wände auf dieser Karte" if count else "Noch keine Wände")
+        self.undo_action.setEnabled(count > 0)
+        self.clear_action.setEnabled(count > 0)

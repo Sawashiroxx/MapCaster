@@ -1,6 +1,6 @@
 """Eine Szene: alles, was zu einer laufenden Karte am Spieltisch gehört.
 
-Karte, Nebel, Raster, Ausschnitt und Token. Später kommen Wände und Lichter
+Karte, Nebel, Raster, Ausschnitt, Token und Wände. Später kommen Lichter
 dazu; deshalb hat das Dateiformat eine Versionsnummer.
 """
 
@@ -10,6 +10,7 @@ from pathlib import Path
 from mapcaster.domain.fog import FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.token import Token
+from mapcaster.domain.wall import Wall
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +26,7 @@ class Scene:
         center: Mitte des Beamer-Ausschnitts (Kartenpixel).
         fog: Stand des Nebels.
         tokens: Figuren auf der Karte.
+        walls: Wände und Türen.
     """
 
     map_path: Path
@@ -35,6 +37,7 @@ class Scene:
     center: tuple[float, float]
     fog: FogSnapshot
     tokens: tuple[Token, ...] = ()
+    walls: tuple[Wall, ...] = ()
 
     def __post_init__(self) -> None:
         """Prüft die Kartengröße.

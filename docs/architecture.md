@@ -30,7 +30,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 
 | Paket | Aufgabe | Darf importieren | Darf **nicht** |
 |---|---|---|---|
-| `domain` | Reine Logik: Bildschirmauswahl, Karte, Raster, Fog, Ansicht (Maßstab), Kalibrierung, Token, Szene | nur Standardbibliothek | Qt, Dateien, andere Schichten |
+| `domain` | Reine Logik: Bildschirmauswahl, Karte, Raster, Fog, Ansicht (Maßstab), Kalibrierung, Token, Wände, Szene | nur Standardbibliothek | Qt, Dateien, andere Schichten |
 | `application` | Anwendungsfälle und Einstellungen; verbindet Domäne mit dem Rest | `domain` | Qt, Dateizugriff |
 | `persistence` | Dateien lesen/schreiben (JSON), Speicherorte | `application`, `domain`, `platformdirs` | Qt |
 | `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater | `application`, `domain`, Standardbibliothek | Qt, UI |
@@ -89,9 +89,18 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 3. `MapView` (UI): Beamer malt Figuren **unter** den Nebel und lässt versteckte weg; der DM sieht sie **über** dem Nebel, versteckte gestrichelt. Linksklick auf eine Figur zieht sie (Signale `token_pressed`, `token_dragged`, `token_dropped`), sonst wirkt der Nebel-Pinsel wie bisher.
 4. `TokenPanel` (UI) meldet Anlegen, Verstecken, Entfernen per Signal; `app.py` verbindet alles. Geändertes Raster zeichnet die Figuren in neuer Größe.
 
+### Wände
+
+1. `Wall` (Domäne): Strecke in Kartenpixeln, optional Tür. `walls_from_tile_map()` leitet die Wände einer Baukasten-Karte ab: Kanten zwischen offenem Feld und Fels, gerade Stücke zu langen Strecken zusammengefasst (Beispielkarte: 34 Strecken statt einiger Hundert Kanten), dazu eine Tür quer durch jedes Türfeld.
+2. `WallBoard` (Anwendung): zeichnen (mit Raster an Linienkreuzungen eingerastet), nächste Wand löschen, letzte zurück, alle löschen; höchstens 20 000.
+3. `MapView` zeichnet Wände nur im DM-Fenster. Ist ein Wand-Werkzeug aktiv, gehen Mausklicks nur an die Wände, nicht an Nebel oder Figuren. Die Lösch-Toleranz sind 10 Bildschirmpixel, umgerechnet in Kartenpixel.
+4. `builder_setup.py` übernimmt die Wände bei "Auf den Tisch" und beim Öffnen der Beispielkarte (aus `beispielkarte.mcmap`).
+
+Wände sind heute nur Daten; Sicht und Licht bauen darauf auf.
+
 ### Szenen
 
-1. `Scene` (Domäne): Kartenpfad und -größe, Raster, Raster sichtbar, echter Maßstab, Ausschnitt-Mitte, Nebel als `FogSnapshot`, Figuren. Die Kalibrierung gehört zum Beamer, nicht zur Szene, und bleibt in den Einstellungen.
+1. `Scene` (Domäne): Kartenpfad und -größe, Raster, Raster sichtbar, echter Maßstab, Ausschnitt-Mitte, Nebel als `FogSnapshot`, Figuren, Wände (kompakt als `[x0, y0, x1, y1, Tür]`). Die Kalibrierung gehört zum Beamer, nicht zur Szene, und bleibt in den Einstellungen.
 2. `SceneKeeper` (Anwendung): `capture()` holt den Stand aus `MapSession`, `FogEditor` und `TableView`; `apply()` lädt die Karte und spielt Raster, Ausschnitt und Nebel zurück. Hat die Karte inzwischen eine andere Größe, passt der Nebel nicht mehr: Raster und Ausschnitt kommen zurück, der Nebel bleibt zu.
 3. `persistence/scene_file.py`: `.mcscene` ist JSON mit `format` und `version` (für spätere Erweiterungen um Token, Wände, Licht). Der Nebel steht zlib-komprimiert als Base64 drin; beim Lesen wird höchstens die erwartete Länge entpackt (Schutz vor manipulierten Dateien). Der Kartenpfad steht relativ zur Szene und absolut; relativ gewinnt, damit sich ein Ordner samt Karte verschieben lässt. Geschrieben wird über eine Zwischendatei und `os.replace`, ein Absturz beim Schreiben zerstört die alte Datei nicht.
 4. `scene_setup.py`: Jede Änderung an Karte, Nebel oder Tischansicht startet einen 2-Sekunden-Timer; danach wird `zuletzt.mcscene` im Einstellungsordner geschrieben (gemessen: rund 20 ms bei 2000 x 1500 Nebelzellen). Beim Schließen wird sofort gesichert. Beim Start fragt MapCaster, ob die gesicherte Sitzung weitergehen soll. Karten aus dem Baukasten ("Auf den Tisch") liegen im Temp-Ordner und werden überschrieben, deshalb kopiert das Speichern sie neben die Szene.
