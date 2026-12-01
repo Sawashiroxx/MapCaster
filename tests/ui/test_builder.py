@@ -14,11 +14,18 @@ from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.table_view import TableView
 from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.application.wall_board import WallBoard
-from mapcaster.builder_setup import EXPORT_CELL_PX, connect_builder, create_builder_window
+from mapcaster.builder_setup import (
+    AUTOSAVE_NAME,
+    EXPORT_CELL_PX,
+    PREVIOUS_NAME,
+    BuilderAutosave,
+    connect_builder,
+    create_builder_window,
+)
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.tile_map import Prop, Terrain, TileMap
-from mapcaster.persistence.tile_map_file import save_tile_map
-from mapcaster.ui.builder_canvas import BuilderCanvas
+from mapcaster.domain.tile_map import Anchor, Prop, Terrain, TileMap, TileMapError
+from mapcaster.persistence.tile_map_file import load_tile_map, save_tile_map
+from mapcaster.ui.builder_canvas import HOVER_COLOR, BuilderCanvas, PaintMode
 from mapcaster.ui.builder_window import BuilderWindow, preview_cell_px
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_images import QtImageSizeReader
@@ -677,3 +684,250 @@ def test_busy_cursor_is_always_restored(qtbot: QtBot, tmp_path: Path) -> None:
     assert QApplication.overrideCursor() is None
     assert len(errors) == 1
     assert session.current_map is None
+
+
+# --- Rechteck, Füllen, Größe ------------------------------------------------------
+
+PRESS = QMouseEvent.Type.MouseButtonPress
+MOVE = QMouseEvent.Type.MouseMove
+RELEASE = QMouseEvent.Type.MouseButtonRelease
+RIGHT = Qt.MouseButton.RightButton
+
+
+def _areas(canvas: BuilderCanvas) -> list[tuple[object, ...]]:
+    events: list[tuple[object, ...]] = []
+    canvas.rect_drawn.connect(lambda *args: events.append(args))
+    canvas.cell_filled.connect(lambda *args: events.append(args))
+    return events
+
+
+def test_drag_a_rectangle_also_beyond_the_edge(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    canvas.set_mode(PaintMode.RECTANGLE)
+    events, strokes = _areas(canvas), _record(canvas)
+
+    _mouse(canvas, PRESS, 250, 150)
+    _mouse(canvas, MOVE, 350, 150)
+    frame = canvas.grab().toImage()
+    _mouse(canvas, MOVE, 5000, 5000)
+    _mouse(canvas, RELEASE, 5000, 5000)
+    _mouse(canvas, PRESS, 150, 50, RIGHT)
+    _mouse(canvas, RELEASE, 150, 50, RIGHT)
+
+    assert events[0][:2] == (1, 1)
+    assert events[0][2:] == (canvas._columns - 1, canvas._rows - 1, False)
+    assert events[1] == (0, 0, 0, 0, True)
+    assert "paint" not in [kind for kind, _c, _r in strokes]
+    # Das Rechteck ist beim Ziehen zu sehen.
+    xs = range(frame.width())
+    row = int(150 * frame.devicePixelRatio())
+    assert any(frame.pixelColor(x, row) == HOVER_COLOR for x in xs)
+
+
+def test_rectangle_can_be_aborted(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    canvas.set_mode(PaintMode.RECTANGLE)
+    events = _areas(canvas)
+
+    _mouse(canvas, PRESS, 150, 50)
+    _mouse(canvas, PRESS, 250, 50, RIGHT)  # andere Taste
+    _mouse(canvas, RELEASE, 250, 50)
+    _mouse(canvas, PRESS, 150, 50)
+    _mouse(canvas, MOVE, 250, 50, Qt.MouseButton.NoButton)  # Loslassen ging verloren
+    _mouse(canvas, RELEASE, 250, 50)
+    _mouse(canvas, PRESS, 150, 50)
+    canvas.set_mode(PaintMode.BRUSH)
+    _mouse(canvas, RELEASE, 250, 50)
+    canvas.set_mode(PaintMode.RECTANGLE)
+    _mouse(canvas, PRESS, 10, 10)  # neben der Karte
+    _mouse(canvas, RELEASE, 250, 50)
+
+    assert events == []
+
+
+def test_rectangle_without_a_map(qtbot: QtBot) -> None:
+    canvas = BuilderCanvas()
+    qtbot.addWidget(canvas)
+    canvas.set_mode(PaintMode.RECTANGLE)
+    events = _areas(canvas)
+
+    _mouse(canvas, PRESS, 10, 10)
+    _mouse(canvas, MOVE, 20, 20)
+    _mouse(canvas, RELEASE, 20, 20)
+
+    assert events == []
+
+
+def test_fill_by_click(qtbot: QtBot) -> None:
+    canvas = _canvas(qtbot)
+    canvas.set_mode(PaintMode.FILL)
+    events = _areas(canvas)
+
+    _mouse(canvas, PRESS, 250, 150)
+    _mouse(canvas, MOVE, 350, 150)
+    _mouse(canvas, RELEASE, 350, 150)
+    _mouse(canvas, PRESS, 250, 150, RIGHT)
+
+    assert events == [(1, 1, False), (1, 1, True)]
+
+
+def test_window_wires_modes_and_areas(qtbot: QtBot) -> None:
+    window, builder = _window(qtbot)
+    assert window.mode_actions[PaintMode.BRUSH].isChecked()
+    window.mode_actions[PaintMode.FILL].trigger()
+    assert window.canvas._mode is PaintMode.FILL
+
+    window.canvas.rect_drawn.emit(1, 1, 3, 3, False)
+    window.tool_actions[Terrain.WATER].trigger()
+    window.canvas.cell_filled.emit(2, 2, False)
+    assert builder.tile_map.terrain(3, 3) is Terrain.WATER
+    window.canvas.cell_filled.emit(2, 2, True)
+    assert not builder.tile_map.is_open(3, 3)
+    window.undo_action.trigger()
+    window.canvas.rect_drawn.emit(0, 0, 2, 5, True)
+    assert not builder.tile_map.is_open(2, 2)
+    assert builder.tile_map.is_open(3, 3)
+
+
+def test_resize_button_keeps_the_map(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    window, builder = _window(qtbot)
+    builder.paint(2, 2)
+    window.columns_box.setValue(12)
+    window.rows_box.setValue(10)
+    window.anchor_box.setCurrentIndex(window.anchor_box.findData(Anchor.LEFT_TOP))
+    window.resize_action.trigger()
+    assert builder.tile_map.terrain(6, 6) is Terrain.STONE
+    assert (window.columns_box.value(), window.rows_box.value()) == (12, 10)
+
+    window.undo_action.trigger()
+    assert (window.columns_box.value(), window.rows_box.value()) == (8, 6)
+
+    def refuse(*_args: object) -> None:
+        raise TileMapError("geht nicht")
+
+    errors: list[str] = []
+    monkeypatch.setattr(builder, "resize", refuse)
+    monkeypatch.setattr(window, "show_error", errors.append)
+    window.resize_action.trigger()
+    assert errors == ["geht nicht"]
+
+
+# --- Automatisch sichern ----------------------------------------------------------
+
+
+def _with_autosave(qtbot: QtBot, folder: Path) -> tuple[BuilderWindow, MapBuilder, BuilderAutosave]:
+    window, builder = _window(qtbot)
+    return window, builder, BuilderAutosave(window, builder, folder)
+
+
+def test_autosave_survives_a_crash(qtbot: QtBot, tmp_path: Path) -> None:
+    _old, builder, autosave = _with_autosave(qtbot, tmp_path)
+    autosave.save_now()
+    assert not (tmp_path / AUTOSAVE_NAME).exists()  # nichts zu sichern
+    builder.paint(3, 3)
+    assert autosave._timer.isActive()
+    autosave.save_now()
+
+    window, fresh, again = _with_autosave(qtbot, tmp_path)
+    again.offer_restore()
+
+    assert fresh.tile_map.terrain(3, 3) is Terrain.STONE
+    assert window.is_dirty
+    assert (tmp_path / AUTOSAVE_NAME).exists()
+
+
+def test_declined_restore_is_kept_aside(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, builder, autosave = _with_autosave(qtbot, tmp_path)
+    autosave.offer_restore()  # nichts da: keine Frage
+    save_tile_map(tmp_path / AUTOSAVE_NAME, _room())
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_a: False)
+
+    autosave.offer_restore()
+
+    assert not builder.tile_map.is_open(1, 1)
+    assert not (tmp_path / AUTOSAVE_NAME).exists()
+    assert load_tile_map(tmp_path / PREVIOUS_NAME).is_open(1, 1)
+
+
+def test_saving_removes_the_autosave(qtbot: QtBot, tmp_path: Path) -> None:
+    window, builder, autosave = _with_autosave(qtbot, tmp_path)
+    builder.paint(3, 3)
+    autosave.save_now()
+    builder.paint(4, 3)
+
+    window.mark_saved()
+
+    assert not (tmp_path / AUTOSAVE_NAME).exists()
+    assert not (tmp_path / PREVIOUS_NAME).exists()
+    assert not autosave._timer.isActive()
+
+
+@pytest.mark.parametrize("way", ["neu", "beispiel", "öffnen", "schließen"])
+def test_discarded_maps_are_kept_once(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, way: str
+) -> None:
+    window, builder, autosave = _with_autosave(qtbot, tmp_path)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_a: ("C:/x.mcmap", ""))
+    builder.paint(3, 3)
+    autosave.save_now()
+
+    {
+        "neu": window.new_action.trigger,
+        "beispiel": window.sample_action.trigger,
+        "öffnen": window.open_action.trigger,
+        "schließen": window.close,
+    }[way]()
+
+    assert load_tile_map(tmp_path / PREVIOUS_NAME).is_open(3, 3)
+    # Ob eine andere Karte wirklich geladen wurde, meldet erst mark_saved().
+    assert (tmp_path / AUTOSAVE_NAME).exists() == (way in {"beispiel", "öffnen"})
+
+
+def test_unreadable_or_locked_autosave_does_no_harm(qtbot: QtBot, tmp_path: Path) -> None:
+    (tmp_path / AUTOSAVE_NAME).write_text("kaputt", encoding="utf-8")
+    window, builder, autosave = _with_autosave(qtbot, tmp_path)
+    autosave.offer_restore()
+    assert (tmp_path / PREVIOUS_NAME).read_text(encoding="utf-8") == "kaputt"
+    assert not window.is_dirty
+
+    # Ordner statt Datei: weder schreiben noch löschen noch umbenennen geht.
+    (tmp_path / AUTOSAVE_NAME).mkdir()
+    builder.paint(1, 1)
+    autosave.save_now()
+    autosave._set_aside()
+    window.mark_saved()
+    assert not window.is_dirty
+
+
+def test_menu_offers_the_autosave_once(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_tile_map(tmp_path / AUTOSAVE_NAME, _room())
+    questions: list[str] = []
+
+    def answer(_window: BuilderWindow, title: str, _text: str) -> bool:
+        questions.append(title)
+        return True
+
+    monkeypatch.setattr(BuilderWindow, "ask_yes_no", answer)
+    dm_window = DmWindow(THEMES, DEFAULT_THEME_ID)
+    qtbot.addWidget(dm_window)
+    connect_builder(dm_window, MapSession(QtImageSizeReader()), WallBoard(), TableView(), tmp_path)
+
+    dm_window.builder_requested.emit()
+    dm_window.builder_requested.emit()
+
+    assert questions == ["Letzte Karte"]
+    window = next(
+        w for w in QApplication.topLevelWidgets() if isinstance(w, BuilderWindow) and w.isVisible()
+    )
+    qtbot.addWidget(window)
+    assert window.columns_box.value() == 6
+
+
+def test_window_fits_on_a_small_laptop(qtbot: QtBot) -> None:
+    window, _builder = _window(qtbot)
+
+    assert window.minimumSizeHint().height() <= 600

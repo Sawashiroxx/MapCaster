@@ -162,7 +162,10 @@ def start_ui(
 
     dm_window.theme_selected.connect(on_theme_selected)
     _connect_maps(dm_window, beamer_window, session, tools)
-    connect_builder(dm_window, session, tools.walls, table)
+    autosave = tools.autosave_file
+    connect_builder(
+        dm_window, session, tools.walls, table, None if autosave is None else autosave.parent
+    )
     _connect_fog(dm_window, beamer_window, fog)
     tabletop = connect_table_display(dm_window, beamer_window, table, service)
     _connect_table(dm_window, beamer_window, table, tabletop)

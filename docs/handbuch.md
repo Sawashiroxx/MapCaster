@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.18.0.
+> Stand: Version 0.19.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -93,21 +93,25 @@ Das ändert nur deine Ansicht, nicht das Bild auf dem Tisch.
 1. Links ein Werkzeug wählen:
    - **Untergrund:** Steinboden, Holzboden, Gras, Wasser, Fels
    - **Objekte:** Tür, Säule, Truhe, Fackel, Treppe, Geröll
-2. Mit **gedrückter linker Maustaste** über die Felder malen.
-3. **Rechte Maustaste** radiert: erst das Objekt, dann wird das Feld zu Fels.
-4. **Strg+Z** macht den letzten Strich rückgängig.
+2. Unter **Malen mit** wählen:
+   - **Pinsel** (`P`): mit gedrückter linker Maustaste über die Felder malen.
+   - **Rechteck** (`R`): aufziehen, z. B. ein ganzer Raum. Die andere Maustaste bricht ab.
+   - **Füllen** (`F`): ein Klick füllt die Fläche mit gleichem Untergrund, bis zur nächsten Tür. Ein Objekt kommt nur auf das angeklickte Feld.
+3. **Rechte Maustaste** radiert: mit dem Pinsel erst das Objekt, dann wird das Feld zu Fels. Rechteck und Füllen machen alles gleich zu Fels.
+4. **Strg+Z** macht den letzten Schritt rückgängig (bis zu 50).
 
 Wände musst du nicht malen: Sie entstehen automatisch dort, wo Boden an Fels grenzt. Fackeln sind im Kartenbild gemalt; für echtes Licht bei Dunkelheit setzt du Lichtquellen (siehe [Dunkelheit und Licht](#dunkelheit-und-licht)). Eine Tür stellt sich quer zum Gang.
 
 | Knopf | Was passiert |
 |---|---|
 | Neu (leer) | Neue Karte in der eingestellten Größe (4 bis 100 Felder je Richtung) |
+| **Größe ändern** | Gleiche Karte in der eingestellten Größe. **Ändern** legt fest, wo Felder dazukommen oder wegfallen: rechts und unten, links und oben oder ringsum |
 | Beispiel | Öffnet "Die versunkene Gruft" zum Weiterbauen |
 | Öffnen / Speichern | Baukasten-Datei (`.mcmap`), um weiterzubauen |
 | Als Bild | Speichert die Karte als PNG (100 Pixel pro Feld) |
 | **Auf den Tisch** | Öffnet die Karte sofort, mit Wänden, Türen und passendem Raster, Nebel komplett zu (`Strg+Enter`) |
 
-Hast du nicht gespeichert, fragt der Baukasten vor dem Schließen nach.
+Hast du nicht gespeichert, fragt der Baukasten vor dem Schließen nach. Außerdem sichert er alle paar Sekunden automatisch: Nach einem Absturz fragt er beim nächsten Öffnen, ob du weiterbauen willst. Was du verwirfst, bleibt einmal als `baukasten-verworfen.mcmap` im Einstellungsordner liegen.
 
 ## Was der Tisch zeigt
 

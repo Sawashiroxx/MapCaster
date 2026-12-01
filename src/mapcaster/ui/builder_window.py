@@ -8,30 +8,41 @@ laut Schichtenregel nicht auf Dateien zugreifen).
 
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
+    QComboBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from mapcaster.application.map_builder import MapBuilder, Tool
-from mapcaster.domain.tile_map import MAX_SIZE, MIN_SIZE, Prop, Terrain, TileMap, TileMapError
-from mapcaster.ui.builder_canvas import BuilderCanvas
+from mapcaster.domain.tile_map import (
+    MAX_SIZE,
+    MIN_SIZE,
+    Anchor,
+    Prop,
+    Terrain,
+    TileMap,
+    TileMapError,
+)
+from mapcaster.ui.builder_canvas import BuilderCanvas, PaintMode
 from mapcaster.ui.card import Card
 from mapcaster.ui.sample_map import sample_project_path
 from mapcaster.ui.tile_renderer import render_tile_map
 
 WINDOW_TITLE = "Karten-Baukasten"
-SIDEBAR_WIDTH = 260
+SIDEBAR_WIDTH = 280  # mit Platz für den Bildlauf
 PROJECT_FILTER = "MapCaster-Baukasten (*.mcmap)"
 IMAGE_FILTER = "PNG-Bild (*.png)"
 HINT_TEXT = "Links malen, rechts radieren.\nStrg+Z macht rückgängig."
@@ -40,6 +51,11 @@ PREVIEW_TARGET_PX = 1600
 PREVIEW_MIN_CELL = 8
 PREVIEW_MAX_CELL = 40
 
+MODES: tuple[tuple[PaintMode, str, str, str], ...] = (
+    (PaintMode.BRUSH, "Pinsel", "P", "Feld für Feld malen"),
+    (PaintMode.RECTANGLE, "Rechteck", "R", "Rechteck aufziehen, z. B. ein ganzer Raum"),
+    (PaintMode.FILL, "Füllen", "F", "Füllt die Fläche mit gleichem Untergrund (bis zur Tür)"),
+)
 TERRAIN_TOOLS: tuple[tuple[Terrain, str], ...] = (
     (Terrain.STONE, "Steinboden"),
     (Terrain.WOOD, "Holzboden"),
@@ -70,12 +86,16 @@ class BuilderWindow(QMainWindow):
         save_file_chosen: Unter diesem Pfad speichern.
         export_file_chosen: Als PNG-Bild unter diesem Pfad speichern.
         show_on_table_requested: Karte in MapCaster öffnen (DM-Fenster und Beamer).
+        discarding: Ungespeicherte Änderungen werden gleich verworfen.
+        settled: Nichts Ungespeichertes mehr offen.
     """
 
     open_file_chosen = Signal(str)
     save_file_chosen = Signal(str)
     export_file_chosen = Signal(str)
     show_on_table_requested = Signal()
+    discarding = Signal()
+    settled = Signal()
 
     def __init__(self, builder: MapBuilder, parent: QWidget | None = None) -> None:
         """Baut das Fenster auf und zeigt die aktuelle Karte des Baukastens."""
@@ -97,22 +117,10 @@ class BuilderWindow(QMainWindow):
         self.canvas.cell_painted.connect(builder.paint)
         self.canvas.cell_erased.connect(builder.erase)
         self.canvas.stroke_finished.connect(builder.end_stroke)
+        self.canvas.rect_drawn.connect(self._on_rect)
+        self.canvas.cell_filled.connect(self._on_fill)
 
-        sidebar = QWidget()
-        sidebar.setFixedWidth(SIDEBAR_WIDTH)
-        side_layout = QVBoxLayout(sidebar)
-        side_layout.setContentsMargins(0, 0, 0, 0)
-        side_layout.setSpacing(12)
-        self._tool_group = QActionGroup(self)
-        self._tool_group.setExclusive(True)
-        self.tool_actions: dict[Tool, QAction] = {}
-        side_layout.addWidget(self._tool_card("Untergrund", TERRAIN_TOOLS))
-        side_layout.addWidget(self._tool_card("Objekte", PROP_TOOLS))
-        side_layout.addWidget(self._map_card())
-        hint = QLabel(HINT_TEXT)
-        hint.setObjectName("cardHint")
-        side_layout.addWidget(hint)
-        side_layout.addStretch()
+        sidebar = self._create_sidebar()
         self.tool_actions[builder.tool].setChecked(True)
 
         central = QWidget()
@@ -127,6 +135,53 @@ class BuilderWindow(QMainWindow):
         self._render(builder.tile_map)
 
     # --- Aufbau ---------------------------------------------------------------
+
+    def _create_sidebar(self) -> QScrollArea:
+        # Mit Bildlauf: Auf Laptops ist die Leiste höher als der Bildschirm.
+        cards = QWidget()
+        cards.setObjectName("sidebar")
+        side_layout = QVBoxLayout(cards)
+        side_layout.setContentsMargins(0, 0, 0, 0)
+        side_layout.setSpacing(12)
+        self._tool_group = QActionGroup(self)
+        self._tool_group.setExclusive(True)
+        self.tool_actions: dict[Tool, QAction] = {}
+        side_layout.addWidget(self._mode_card())
+        side_layout.addWidget(self._tool_card("Untergrund", TERRAIN_TOOLS))
+        side_layout.addWidget(self._tool_card("Objekte", PROP_TOOLS))
+        side_layout.addWidget(self._map_card())
+        hint = QLabel(HINT_TEXT)
+        hint.setObjectName("cardHint")
+        side_layout.addWidget(hint)
+        side_layout.addStretch()
+        sidebar = QScrollArea()
+        sidebar.setObjectName("sidebarScroll")
+        sidebar.setWidget(cards)
+        sidebar.setWidgetResizable(True)
+        sidebar.setFrameShape(QFrame.Shape.NoFrame)
+        sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        sidebar.setFixedWidth(SIDEBAR_WIDTH)
+        return sidebar
+
+    def _mode_card(self) -> Card:
+        card = Card("Malen mit")
+        group = QActionGroup(self)
+        group.setExclusive(True)
+        self.mode_actions: dict[PaintMode, QAction] = {}
+        row = QHBoxLayout()
+        row.setSpacing(6)
+        for mode, text, shortcut, tooltip in MODES:
+            action = self._card_action(text, f"{tooltip} ({shortcut})", shortcut)
+            action.setCheckable(True)
+            action.triggered.connect(
+                lambda _checked=False, chosen=mode: self.canvas.set_mode(chosen)
+            )
+            group.addAction(action)
+            self.mode_actions[mode] = action
+            row.addWidget(card.button_for(action))
+        self.mode_actions[PaintMode.BRUSH].setChecked(True)
+        card.body.addLayout(row)
+        return card
 
     def _tool_card(self, title: str, tools: tuple[tuple[Tool, str], ...]) -> Card:
         card = Card(title)
@@ -149,7 +204,17 @@ class BuilderWindow(QMainWindow):
         self.rows_box = self._size_box(self._builder.tile_map.rows)
         form.addRow("Spalten", self.columns_box)
         form.addRow("Zeilen", self.rows_box)
+        self.anchor_box = QComboBox()
+        for anchor in Anchor:
+            self.anchor_box.addItem(anchor.value, anchor)
+        self.anchor_box.setToolTip("Wo Felder dazukommen oder wegfallen")
+        form.addRow("Ändern", self.anchor_box)
         card.body.addLayout(form)
+        self.resize_action = self._card_action(
+            "Größe ändern", "Gleiche Karte in dieser Größe, Gebautes bleibt"
+        )
+        self.resize_action.triggered.connect(self._resize_map)
+        card.body.addWidget(card.button_for(self.resize_action))
 
         self.new_action = self._card_action("Neu (leer)", "Neue leere Karte in dieser Größe")
         self.new_action.triggered.connect(self._new_map)
@@ -207,6 +272,26 @@ class BuilderWindow(QMainWindow):
         """Nach erfolgreichem Speichern oder Öffnen: keine ungespeicherten Änderungen."""
         self._dirty = False
         self._update_title()
+        self.settled.emit()
+
+    def _on_rect(self, x0: int, y0: int, x1: int, y1: int, erase: bool) -> None:
+        change = self._builder.erase_rect if erase else self._builder.paint_rect
+        change((x0, y0), (x1, y1))
+
+    def _on_fill(self, column: int, row: int, erase: bool) -> None:
+        change = self._builder.clear_area if erase else self._builder.fill
+        change(column, row)
+
+    def _resize_map(self) -> None:
+        try:
+            self._builder.resize(
+                self.columns_box.value(),
+                self.rows_box.value(),
+                # Qt gibt den Text zurück, nicht den Enum-Wert.
+                Anchor(self.anchor_box.currentData()),
+            )
+        except TileMapError as error:  # Spinboxen verhindern das, aber sicher ist sicher
+            self.show_error(str(error))
 
     def _choose_tool(self, tool: Tool) -> None:
         self._builder.tool = tool
@@ -242,9 +327,14 @@ class BuilderWindow(QMainWindow):
             "Die Karte hat ungespeicherte Änderungen. Trotzdem fortfahren?",
         )
 
+    def _announce_discard(self) -> None:
+        if self._dirty:
+            self.discarding.emit()
+
     def _new_map(self) -> None:
         if not self._confirm_discard():
             return
+        self._announce_discard()
         try:
             self._builder.new_map(self.columns_box.value(), self.rows_box.value())
         except TileMapError as error:  # Spinboxen verhindern das, aber sicher ist sicher
@@ -254,6 +344,7 @@ class BuilderWindow(QMainWindow):
 
     def _open_sample(self) -> None:
         if self._confirm_discard():
+            self._announce_discard()
             self.open_file_chosen.emit(str(sample_project_path()))
 
     def _choose_open_file(self) -> None:
@@ -264,6 +355,7 @@ class BuilderWindow(QMainWindow):
         )
         if path:
             self._last_dir = str(Path(path).parent)
+            self._announce_discard()
             self.open_file_chosen.emit(path)
 
     def _choose_save_file(self) -> None:
@@ -296,6 +388,8 @@ class BuilderWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Name von Qt
         """Fragt vor dem Schließen nach, wenn noch nicht gespeichert wurde."""
         if self._confirm_discard():
+            self._announce_discard()
+            self.settled.emit()
             event.accept()
         else:
             event.ignore()
