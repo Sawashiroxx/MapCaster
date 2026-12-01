@@ -5,6 +5,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-01
+
+### Behoben
+
+- Automatisches Update: War beim Austausch eine Datei kurz gesperrt (z. B. durch den Virenscanner), brach das Update halb ab. Dann fehlte `MapCaster.exe` (lag als `MapCaster.exe.alt` daneben) und MapCaster startete nicht neu. Jetzt versucht das Update gesperrte Dateien mehrmals, nimmt bei einem Fehler jeden Schritt zurück und startet die vorhandene Fassung neu.
+
 ## [0.5.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -96,7 +102,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.5.0
 [0.4.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.4.1
 [0.4.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.4.0

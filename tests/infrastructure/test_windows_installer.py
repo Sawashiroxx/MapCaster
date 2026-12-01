@@ -6,6 +6,8 @@ windows-latest), auf anderen Systemen wird dieser Test übersprungen.
 
 import subprocess
 import sys
+import threading
+import time
 import zipfile
 from pathlib import Path
 
@@ -154,3 +156,72 @@ def test_installation_dir_is_exe_folder_when_frozen(
     monkeypatch.setattr("sys.executable", str(exe))
 
     assert installation_dir() == exe.parent.resolve()
+
+
+def _old_installation(tmp_path: Path) -> Path:
+    target = tmp_path / "MapCaster"
+    (target / "_internal").mkdir(parents=True)
+    (target / "MapCaster.exe").write_text("alte exe")
+    (target / "_internal" / "alt.dll").write_text("alt")
+    (target / "LICENSE.txt").write_text("alt")
+    # Neustart-Ersatz: schreibt eine Markierung statt MapCaster zu starten.
+    (target / "neustart.cmd").write_text('@echo neu gestartet> "%~dp0neustart.txt"\r\n')
+    return target
+
+
+def _run_update(tmp_path: Path, target: Path) -> tuple[subprocess.CompletedProcess[str], Path]:
+    work = tmp_path / "work"
+    work.mkdir()
+    prepared = prepare_update(_make_zip(tmp_path / "u.zip", VALID), work)
+    command = build_command(
+        prepared, target=target, process_id=999_999, restart=target / "neustart.cmd"
+    )
+    result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
+    return result, prepared.log
+
+
+def _wait_for_restart(target: Path) -> bool:
+    for _ in range(50):
+        if (target / "neustart.txt").exists():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell-Austausch nur unter Windows")
+def test_update_waits_for_briefly_locked_files(tmp_path: Path) -> None:
+    # Wie ein Virenscanner, der kurz nach dem Beenden eine DLL festhält:
+    # Solange die Datei offen ist, lässt sich _internal nicht umbenennen.
+    target = _old_installation(tmp_path)
+    handle = (target / "_internal" / "alt.dll").open("rb")
+    timer = threading.Timer(3.0, handle.close)
+    timer.start()
+    try:
+        result, log = _run_update(tmp_path, target)
+    finally:
+        timer.join()
+
+    assert result.returncode == 0, log.read_text(encoding="utf-8", errors="replace")
+    assert (target / "MapCaster.exe").read_text() == "neue exe"
+    assert (target / "_internal" / "lib.dll").is_file()
+    assert not list(target.glob("*.alt"))
+    assert "Versuch 1 fehlgeschlagen" in log.read_text(encoding="utf-8", errors="replace")
+    assert _wait_for_restart(target)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell-Austausch nur unter Windows")
+def test_update_rolls_back_completely_and_restarts_old_version(tmp_path: Path) -> None:
+    # Dauerhaft gesperrt: Das Update muss scheitern und genau den alten Stand
+    # zurücklassen. Früher blieb hier MapCaster.exe.alt liegen und die .exe fehlte.
+    target = _old_installation(tmp_path)
+    with (target / "_internal" / "alt.dll").open("rb"):
+        result, log = _run_update(tmp_path, target)
+
+    text = log.read_text(encoding="utf-8", errors="replace")
+    assert result.returncode == 1, text
+    assert (target / "MapCaster.exe").read_text() == "alte exe"
+    assert (target / "_internal" / "alt.dll").read_text() == "alt"
+    assert (target / "LICENSE.txt").read_text() == "alt"
+    assert not list(target.glob("*.alt"))
+    assert "Update fehlgeschlagen" in text
+    assert _wait_for_restart(target)
