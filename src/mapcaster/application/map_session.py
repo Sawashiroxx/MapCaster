@@ -44,6 +44,8 @@ class MapSession:
         self._reader = reader
         self._map: BattleMap | None = None
         self._listeners: list[MapListener] = []
+        self._before_change: list[Callable[[], None]] = []
+        self._ready_listeners: list[Callable[[], None]] = []
 
     @property
     def current_map(self) -> BattleMap | None:
@@ -57,6 +59,28 @@ class MapSession:
             listener: Bekommt die neue Karte übergeben.
         """
         self._listeners.append(listener)
+
+    def add_before_change(self, listener: Callable[[], None]) -> None:
+        """Registriert eine Funktion, die vor jedem Kartenwechsel läuft (alter Stand)."""
+        self._before_change.append(listener)
+
+    def announce_change(self) -> None:
+        """Meldet, dass die Karte gleich wechselt.
+
+        :meth:`load_map` macht das selbst. Wer vorher schon die Bilddatei
+        überschreibt (Baukasten), ruft es davor auf.
+        """
+        for listener in self._before_change:
+            listener()
+
+    def add_ready_listener(self, listener: Callable[[], None]) -> None:
+        """Registriert eine Funktion für :meth:`announce_ready`."""
+        self._ready_listeners.append(listener)
+
+    def announce_ready(self) -> None:
+        """Meldet, dass eine Karte mit allem Mitgebrachten (Wände, Raster) fertig ist."""
+        for listener in self._ready_listeners:
+            listener()
 
     def load_map(self, path: Path) -> BattleMap:
         """Lädt eine Karte und informiert alle Zuhörer.
@@ -83,6 +107,7 @@ class MapSession:
         width, height = self._reader.read_size(path)
         battle_map = BattleMap(source=path, width=width, height=height)
 
+        self.announce_change()
         previous = self._map
         self._map = battle_map
         try:

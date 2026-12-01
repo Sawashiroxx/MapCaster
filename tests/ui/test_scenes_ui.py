@@ -19,6 +19,7 @@ from mapcaster.application.updates import ReleaseInfo
 from mapcaster.domain.version import Version
 from mapcaster.persistence.scene_file import load_scene
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
+from mapcaster.ui.builder_window import BuilderWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_images import QtImageSizeReader
 
@@ -324,3 +325,205 @@ def test_recent_scenes_in_the_menu(
     # Auch nach einem Neustart noch da.
     saved = JsonSettingsRepository(tmp_path / "s.json").load()
     assert saved.recent_scenes == (str(first),)
+
+
+# --- Frühere Stände ---------------------------------------------------------------
+
+
+def _other_map(tmp_path: Path, name: str = "turm.png") -> Path:
+    path = tmp_path / name
+    image = QImage(300, 200, QImage.Format.Format_RGB32)
+    image.fill(QColor("#aa3333"))
+    assert image.save(str(path))
+    return path
+
+
+def _titles(table: Table) -> list[str]:
+    return [action.text().split(" (")[0] for action in table.dm.history_menu.actions()]
+
+
+def test_switching_maps_keeps_the_unsaved_session(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "cfg" / "zuletzt.mcscene")
+    _play(table, map_file)
+    assert table.fog.fog is not None
+    played = table.fog.fog.snapshot()
+
+    table.dm.map_file_chosen.emit(str(_other_map(tmp_path)))
+    assert _titles(table) == ["gruft"]
+
+    # Unberührte Karte wechseln: nichts Neues.
+    table.dm.map_file_chosen.emit(str(map_file))
+    assert _titles(table) == ["gruft"]
+
+    table.dm.history_menu.actions()[0].trigger()
+    assert table.fog.fog.snapshot() == played
+    assert messages.errors == []
+    # Neuer Start: steht noch im Menü.
+    again = Table(qtbot, qapp, tmp_path, tmp_path / "cfg" / "zuletzt.mcscene")
+    assert _titles(again) == ["gruft"]
+
+
+def test_saved_scenes_are_not_kept_again_but_changes_are(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+    other = _other_map(tmp_path)
+    scene = tmp_path / "A.mcscene"
+    _play(table, map_file)
+    table.dm.scene_save_chosen.emit(str(scene))
+    table.dm.map_file_chosen.emit(str(other))
+    assert _titles(table) == []
+
+    table.dm.scene_open_chosen.emit(str(scene))
+    table.dm.map_file_chosen.emit(str(other))
+    assert _titles(table) == []
+
+    table.dm.scene_open_chosen.emit(str(scene))
+    table.fog.brush_at(20, 20)
+    table.dm.scene_open_chosen.emit(str(scene))  # dieselbe Szene neu: Änderung wäre weg
+    assert _titles(table) == ["gruft"]
+
+
+def test_a_restored_session_is_kept_even_without_changes(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    autosave = tmp_path / "zuletzt.mcscene"
+    first = Table(qtbot, qapp, tmp_path, autosave)
+    _play(first, map_file)
+    first.dm.close()
+    second = Table(qtbot, qapp, tmp_path, autosave)
+    qtbot.waitUntil(lambda: second.session.current_map is not None)
+
+    second.dm.map_file_chosen.emit(str(_other_map(tmp_path)))
+
+    assert _titles(second) == ["gruft"]
+
+
+def test_builder_map_is_kept_with_its_own_picture(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Messages(monkeypatch)
+    temp_map = tmp_path / "temp" / "baukasten-karte.png"
+    monkeypatch.setattr("mapcaster.builder_setup.table_map_path", lambda: temp_map)
+    monkeypatch.setattr(scene_setup, "table_map_path", lambda: temp_map)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "cfg" / "zuletzt.mcscene")
+    table.dm.builder_requested.emit()
+    window = next(
+        w for w in qapp.topLevelWidgets() if isinstance(w, BuilderWindow) and w.isVisible()
+    )
+    qtbot.addWidget(window)
+    window.ask_yes_no = lambda *_a: True  # type: ignore[method-assign]
+    window.show_on_table_requested.emit()
+    old_picture = temp_map.read_bytes()
+    table.fog.brush_at(150, 100)
+    window.canvas.rect_drawn.emit(1, 1, 9, 9, False)
+
+    window.show_on_table_requested.emit()
+
+    (kept,) = (tmp_path / "cfg" / "fruehere-staende").glob("*.mcscene")
+    copy = load_scene(kept).map_path
+    assert copy.parent == kept.parent
+    assert copy.read_bytes() == old_picture != temp_map.read_bytes()
+    # Aus dem Stand weiterspielen: Die Sicherung hat wieder ihre eigene Kopie.
+    table.dm.history_menu.actions()[0].trigger()
+    qtbot.waitUntil((tmp_path / "cfg" / "zuletzt-karte.png").is_file)
+
+
+def test_failed_keeping_and_autosaving_are_shown(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+    _play(table, map_file)
+
+    def refuse(*_args: object) -> None:
+        raise OSError("Platte voll")
+
+    monkeypatch.setattr(scene_setup, "save_scene", refuse)
+    qtbot.waitUntil(lambda: len(messages.errors) == 1)
+    assert "Platte voll" in messages.errors[0]
+    table.fog.brush_at(10, 10)
+    qtbot.wait(150)
+    assert len(messages.errors) == 1  # nur einmal
+
+    table.dm.map_file_chosen.emit(str(_other_map(tmp_path)))
+    assert len(messages.errors) == 2
+    table.dm.close()
+    assert len(messages.errors) == 2
+
+
+def test_unreadable_autosave_is_set_aside(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    messages = Messages(monkeypatch)
+    autosave = tmp_path / "zuletzt.mcscene"
+    autosave.write_text("kaputt", encoding="utf-8")
+    Table(qtbot, qapp, tmp_path, autosave)
+
+    qtbot.waitUntil(lambda: len(messages.errors) == 1)
+    assert (tmp_path / "zuletzt.mcscene.kaputt").read_text(encoding="utf-8") == "kaputt"
+    assert not autosave.exists()
+
+
+def test_playing_right_after_loading_is_never_taken_for_untouched(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+    table.dm.map_file_chosen.emit(str(map_file))
+    table.fog.brush_at(150, 100)
+    qtbot.wait(100)
+
+    table.dm.map_file_chosen.emit(str(_other_map(tmp_path)))
+
+    assert _titles(table) == ["gruft"]
+
+
+def test_untouched_builder_map_is_not_kept(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    temp_map = tmp_path / "temp" / "baukasten-karte.png"
+    monkeypatch.setattr("mapcaster.builder_setup.table_map_path", lambda: temp_map)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "cfg" / "zuletzt.mcscene")
+    table.dm.builder_requested.emit()
+    window = next(
+        w for w in qapp.topLevelWidgets() if isinstance(w, BuilderWindow) and w.isVisible()
+    )
+    qtbot.addWidget(window)
+    window.ask_yes_no = lambda *_a: True  # type: ignore[method-assign]
+    window.canvas.rect_drawn.emit(1, 1, 9, 9, False)
+    window.show_on_table_requested.emit()
+
+    table.dm.map_file_chosen.emit(str(map_file))
+
+    assert _titles(table) == []

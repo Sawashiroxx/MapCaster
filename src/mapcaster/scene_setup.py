@@ -3,6 +3,8 @@
 - *Datei → Szene speichern/öffnen*: ``.mcscene``-Dateien.
 - Auto-Speichern: Nach jeder Änderung wird der Stand kurz verzögert in
   ``zuletzt.mcscene`` gesichert, beim Schließen sofort.
+- Vor jedem Kartenwechsel geht ein Stand, der sonst verloren wäre, in den
+  Ordner ``fruehere-staende`` (*Datei → Frühere Stände*).
 - Beim Start: Gibt es eine gesicherte Sitzung, fragt MapCaster, ob sie
   fortgesetzt werden soll.
 
@@ -16,6 +18,7 @@ import dataclasses
 import filecmp
 import logging
 import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -27,6 +30,7 @@ from mapcaster.application.settings_service import SettingsService
 from mapcaster.builder_setup import table_map_path
 from mapcaster.domain.scene import Scene
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
+from mapcaster.persistence.scene_history import SceneHistory
 from mapcaster.ui.dm_window import DmWindow
 
 if TYPE_CHECKING:
@@ -41,6 +45,14 @@ AUTOSAVE_DELAY_MS = 2000
 RESTORE_QUESTION_DELAY_MS = 300
 # Beim Start abgelehnte Sitzung, liegt neben der automatischen Sicherung.
 PREVIOUS_FILE_NAME = "abgelehnt.mcscene"
+HISTORY_FOLDER_NAME = "fruehere-staende"
+# Endung für eine Sicherung, die sich nicht lesen ließ.
+BROKEN_SUFFIX = ".kaputt"
+
+
+def history_folder(autosave_file: Path) -> Path:
+    """Ordner der früheren Stände, neben der automatischen Sicherung."""
+    return autosave_file.with_name(HISTORY_FOLDER_NAME)
 
 
 def _is_builder_output(path: Path) -> bool:
@@ -56,6 +68,8 @@ def _is_own_copy(source: Path, autosave_file: Path | None) -> bool:
     if autosave_file is None:
         return False
     scene_files = (autosave_file, autosave_file.with_name(PREVIOUS_FILE_NAME))
+    if source.parent == history_folder(autosave_file).resolve():
+        return True
     return any(source == _map_copy_path(f, source.suffix).resolve() for f in scene_files)
 
 
@@ -109,6 +123,15 @@ class SceneController:
         self._service = service
         self._keeper = keeper
         self._autosave_file = autosave_file
+        self._history = (
+            None if autosave_file is None else SceneHistory(history_folder(autosave_file))
+        )
+        # Stand, der schon in einer Datei des DM steht oder unberührt ist.
+        self._safe: Scene | None = None
+        # Zuletzt beiseitegelegt, damit nichts doppelt landet.
+        self._kept: Scene | None = None
+        self._opening = False
+        self._warned = False
         self._timer = QTimer(dm_window)
         self._timer.setSingleShot(True)
         self._timer.setInterval(AUTOSAVE_DELAY_MS)
@@ -117,8 +140,10 @@ class SceneController:
         dm_window.scene_open_chosen.connect(lambda path: self.open_chosen(Path(path)))
         dm_window.restore_last_requested.connect(self.restore_last)
         dm_window.restore_previous_requested.connect(self.restore_previous)
-        dm_window.closed.connect(self.autosave_now)
+        dm_window.closed.connect(self.autosave_at_exit)
+        dm_window.history_chosen.connect(lambda path: self.open_unsaved(Path(path)))
         dm_window.show_recent_scenes(service.current.recent_scenes)
+        self._show_history()
 
     @property
     def autosave_pending(self) -> bool:
@@ -130,16 +155,64 @@ class SceneController:
         self._timer.start()
 
     def autosave_now(self) -> None:
-        """Sichert sofort. Fehler landen im Log, stören aber das Spiel nicht."""
+        """Sichert sofort. Klappt es nicht, erfährt der DM das einmal."""
+        error = self._autosave()
+        if error is not None and not self._warned:
+            self._warned = True
+            self._window.show_error(
+                f"Das automatische Sichern klappt nicht:\n{error}\n\n"
+                "Bitte die Szene selbst speichern (Strg+S)."
+            )
+
+    def autosave_at_exit(self) -> None:
+        """Sichert beim Beenden, ohne das Schließen mit einer Meldung aufzuhalten."""
+        self._autosave()
+
+    def _autosave(self) -> Exception | None:
         self._timer.stop()
         scene = self._keeper.capture()
         if scene is None or self._autosave_file is None:
-            return
+            return None
         try:
             file = self._autosave_file
             save_scene(file, keep_map_with_scene(scene, file, file))
-        except SceneFileError, OSError:
+        except (SceneFileError, OSError) as error:
             logger.exception("Automatisches Sichern fehlgeschlagen.")
+            return error
+        return None
+
+    def keep_before_change(self) -> None:
+        """Vor einem Kartenwechsel: legt den Stand beiseite, wenn er sonst verloren wäre."""
+        scene = self._keeper.capture()
+        if self._history is None or scene is None or scene in (self._safe, self._kept):
+            return
+        try:
+            path = self._history.new_path(scene.map_path, datetime.now())
+            save_scene(path, keep_map_with_scene(scene, path, self._autosave_file))
+        except (SceneFileError, OSError) as error:
+            logger.exception("Stand vor dem Kartenwechsel nicht gesichert.")
+            self._window.show_error(f"Der bisherige Stand konnte nicht gesichert werden:\n{error}")
+            return
+        self._kept = scene
+        self._history.prune(scene.map_path)
+        self._show_history()
+
+    def on_map_changed(self, *_map: object) -> None:
+        """Nach einem Kartenwechsel: Eine frisch geöffnete Karte ist noch unberührt."""
+        if not self._opening:
+            self._mark_safe()
+
+    def _mark_safe(self) -> None:
+        self._safe = self._keeper.capture()
+
+    def _show_history(self) -> None:
+        if self._history is not None:
+            self._window.show_history(
+                [
+                    (f"{entry.map_name} ({entry.saved_at:%d.%m., %H:%M})", str(entry.path))
+                    for entry in self._history.entries()
+                ]
+            )
 
     def save_to(self, path: Path) -> bool:
         """Speichert die Szene in eine Datei, die der DM gewählt hat."""
@@ -154,6 +227,7 @@ class SceneController:
             self._window.show_error(f"Die Szene wurde nicht gespeichert.\n\n{error}")
             return False
         logger.info("Szene gespeichert: %s", path)
+        self._safe = scene
         self._remember(path)
         return True
 
@@ -161,6 +235,7 @@ class SceneController:
         """Öffnet eine Szene, die der DM gewählt hat, und merkt sie sich."""
         opened = self.open_file(path)
         if opened:
+            self._mark_safe()
             self._remember(path)
         elif not path.is_file():
             self._service.forget_recent_scene(str(path.absolute()))
@@ -171,8 +246,16 @@ class SceneController:
         self._service.add_recent_scene(str(path.absolute()))
         self._window.show_recent_scenes(self._service.current.recent_scenes)
 
+    def open_unsaved(self, path: Path) -> bool:
+        """Öffnet einen Stand, der in keiner Datei des DM steht."""
+        opened = self.open_file(path)
+        if opened:
+            self._safe = None
+        return opened
+
     def open_file(self, path: Path) -> bool:
         """Öffnet eine Szene; bei Fehlern bleibt alles, wie es war."""
+        self._opening = True
         try:
             scene = load_scene(path)
             fog_restored = self._keeper.apply(scene)
@@ -180,6 +263,8 @@ class SceneController:
             logger.warning("Szene nicht geöffnet: %s", error)
             self._window.show_error(str(error))
             return False
+        finally:
+            self._opening = False
         if not fog_restored:
             self._window.show_info(
                 "Die Karte hat sich seit dem Speichern verändert.\n"
@@ -192,20 +277,31 @@ class SceneController:
         if self._autosave_file is None or not self._autosave_file.is_file():
             self._window.show_info("Es gibt noch keine gesicherte Sitzung.")
             return False
-        return self.open_file(self._autosave_file)
+        return self.open_unsaved(self._autosave_file)
 
     def restore_previous(self) -> bool:
         """Lädt die Sitzung, die beim Start nicht fortgesetzt wurde (Menü)."""
         if self._previous_file is None or not self._previous_file.is_file():
             self._window.show_info("Es gibt keine abgelehnte Sitzung.")
             return False
-        return self.open_file(self._previous_file)
+        return self.open_unsaved(self._previous_file)
 
     @property
     def _previous_file(self) -> Path | None:
         if self._autosave_file is None:
             return None
         return self._autosave_file.with_name(PREVIOUS_FILE_NAME)
+
+    def _set_broken_aside(self, file: Path) -> None:
+        """Eine unlesbare Sicherung aufheben, bevor die nächste sie überschreibt."""
+        try:
+            file.replace(file.with_name(file.name + BROKEN_SUFFIX))
+        except OSError:
+            logger.exception("Unlesbare Sicherung konnte nicht umbenannt werden.")
+        self._window.show_error(
+            "Die gesicherte letzte Sitzung ist nicht lesbar.\n"
+            "Vielleicht hilft ein Stand unter Datei → Frühere Stände."
+        )
 
     def _keep_declined(self, scene: Scene) -> None:
         """Hebt eine abgelehnte Sitzung auf, bevor die nächste Karte sie überschreibt."""
@@ -229,13 +325,14 @@ class SceneController:
         try:
             scene = load_scene(self._autosave_file)
         except SceneFileError:
-            logger.exception("Gesicherte Sitzung ist nicht lesbar, wird ignoriert.")
+            logger.exception("Gesicherte Sitzung ist nicht lesbar.")
+            self._set_broken_aside(self._autosave_file)
             return
         wanted = self._window.ask_yes_no(
             "Letzte Sitzung",
             f"Mit der letzten Sitzung weitermachen?\n\nKarte: {scene.map_path.name}",
         )
-        if wanted and self.open_file(self._autosave_file):
+        if wanted and self.open_unsaved(self._autosave_file):
             return
         # Abgelehnt oder nicht zu öffnen (z. B. Karte fehlt): aufheben, bevor die
         # nächste Karte die Sicherung überschreibt.
@@ -254,6 +351,10 @@ def connect_scenes(
     controller = SceneController(dm_window, keeper, service, tools.autosave_file)
     if tools.autosave_file is None:
         return controller
+    session.add_before_change(controller.keep_before_change)
+    # Nach den Zuhörern, die Nebel, Figuren und Wände der neuen Karte setzen.
+    session.add_listener(controller.on_map_changed)
+    session.add_ready_listener(controller.on_map_changed)
     session.add_listener(controller.schedule_autosave)
     tools.fog.add_listener(controller.schedule_autosave)
     tools.table.add_listener(controller.schedule_autosave)

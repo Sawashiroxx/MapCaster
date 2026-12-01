@@ -35,6 +35,7 @@ from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.wall import Wall
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
+from mapcaster.infrastructure.keep_awake import keep_awake
 from mapcaster.lighting_setup import connect_lighting
 from mapcaster.logging_setup import configure_logging, log_unhandled_exceptions
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
@@ -480,6 +481,7 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     instance.activated.connect(dm_window.bring_to_front)
+    keep_awake()
     exit_code = app.exec()
     instance.release()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)

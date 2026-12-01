@@ -15,7 +15,12 @@ def write_text_atomic(path: Path, text: str) -> None:
     """
     temporary = path.with_name(path.name + ".tmp")
     try:
-        temporary.write_text(text, encoding="utf-8")
+        with temporary.open("w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            # Erst auf die Platte, dann umbenennen: Sonst ist die Datei nach
+            # einem Stromausfall womöglich leer.
+            os.fsync(file.fileno())
         os.replace(temporary, path)
     except OSError:
         temporary.unlink(missing_ok=True)

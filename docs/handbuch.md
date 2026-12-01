@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.19.1.
+> Stand: Version 0.19.2.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -65,6 +65,8 @@ Ist kein zweiter Bildschirm da, öffnet sich die schwarze Fläche als kleineres 
 **Anstecken im laufenden Spiel** geht: Das Bild zieht von selbst auf den neuen Bildschirm um. Ist es weg (z. B. nach Alt+F4), holt **Beamer → Beamer-Fenster zeigen** (`F9`) es zurück.
 
 **Falscher Bildschirm?** MapCaster nimmt automatisch den, der nicht dein Hauptbildschirm ist. Einen anderen wählst du unter **Beamer → Bildschirm**. Die Wahl wird gespeichert, **Automatisch** hebt sie auf. Ist der gewählte gerade nicht angeschlossen, nimmt MapCaster wieder automatisch einen.
+
+**Bleibt wach:** Solange MapCaster läuft, schaltet Windows die Bildschirme nicht wegen Untätigkeit ab. Zuklappen des Laptops und der Energiesparmodus des Beamers oder Fernsehers selbst gehen weiter.
 
 **Beenden:** Fenster am Laptop schließen oder `Strg+Q`. Das Bild auf dem Tisch geht mit zu.
 
@@ -269,6 +271,7 @@ Eine **Szene** ist der Stand am Tisch: Karte, Nebel, Figuren, Wände, Raster und
 
 - **Automatisch gesichert:** ein paar Sekunden nach jeder Änderung und beim Beenden.
 - **Weitermachen:** Beim Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Nein** hebt MapCaster sie auf: **Datei → Abgelehnte Sitzung öffnen**. Aufgehoben wird immer nur die zuletzt abgelehnte. **Datei → Letzte Sitzung fortsetzen** geht jederzeit.
+- **Frühere Stände:** Öffnest du eine andere Karte oder Szene, ohne zu speichern, legt MapCaster den bisherigen Stand beiseite. **Datei → Frühere Stände** holt ihn zurück (die letzten acht).
 - **Eigene Szenen:** **Datei → Szene speichern …** (`Strg+S`) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (`Strg+Umschalt+O`) lädt sie. Die letzten acht stehen unter **Datei → Zuletzt benutzte Szenen**.
 
 Gut zu wissen:

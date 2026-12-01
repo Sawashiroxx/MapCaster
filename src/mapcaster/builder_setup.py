@@ -215,6 +215,8 @@ def create_builder_window(
             return
         try:
             with _busy():
+                # Vor dem Überschreiben: Die alte Karte liegt in derselben Datei.
+                session.announce_change()
                 # Ohne gemalte Türen: Auf dem Tisch kommen sie als Overlay (offen/zu).
                 table_image = render_tile_map(builder.tile_map, EXPORT_CELL_PX, doors=False)
                 if not table_image.save(str(target)):
@@ -223,6 +225,7 @@ def create_builder_window(
                 session.load_map(target)
                 table.set_grid(EXPORT_CELL_PX, 0, 0)
                 walls.restore(walls_from_tile_map(builder.tile_map, EXPORT_CELL_PX))
+                session.announce_ready()
         except (MapLoadError, WallError) as error:
             window.show_error(str(error))
             return

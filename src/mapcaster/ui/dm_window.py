@@ -100,6 +100,7 @@ class DmWindow(QMainWindow):
         scene_open_chosen: Diese Szenendatei öffnen.
         restore_last_requested: Die automatisch gesicherte letzte Sitzung laden.
         restore_previous_requested: Die beim Start abgelehnte Sitzung laden.
+        history_chosen: Einen früheren Stand (Pfad) öffnen.
         beamer_show_requested: Beamer-Fenster (wieder) zeigen.
         beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
         rotation_chosen: Drehung des Tisch-Bilds in Grad.
@@ -123,6 +124,7 @@ class DmWindow(QMainWindow):
     scene_open_chosen = Signal(str)
     restore_last_requested = Signal()
     restore_previous_requested = Signal()
+    history_chosen = Signal(str)
     beamer_show_requested = Signal()
     beamer_display_chosen = Signal(str)
     rotation_chosen = Signal(int)
@@ -375,6 +377,8 @@ class DmWindow(QMainWindow):
 
         self.recent_menu = QMenu("Z&uletzt benutzte Szenen", self)
         self.recent_menu.setEnabled(False)
+        self.history_menu = QMenu("&Frühere Stände", self)
+        self.history_menu.setEnabled(False)
 
         previous_action = QAction("&Abgelehnte Sitzung öffnen", self)
         previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
@@ -394,6 +398,7 @@ class DmWindow(QMainWindow):
         file_menu.addMenu(self.recent_menu)
         file_menu.addAction(restore_action)
         file_menu.addAction(previous_action)
+        file_menu.addMenu(self.history_menu)
         file_menu.addSeparator()
         file_menu.addAction(builder_action)
         file_menu.addSeparator()
@@ -410,6 +415,18 @@ class DmWindow(QMainWindow):
             action.triggered.connect(lambda _checked=False, path=path: self._open_recent(path))
             self.recent_menu.addAction(action)
         self.recent_menu.setEnabled(bool(paths))
+
+    def show_history(self, entries: Sequence[tuple[str, str]]) -> None:
+        """Füllt *Datei → Frühere Stände* mit (Text, Pfad), den neuesten zuerst."""
+        self.history_menu.clear()
+        for text, path in entries:
+            action = QAction(text.replace("&", "&&"), self.history_menu)
+            action.triggered.connect(lambda _checked=False, path=path: self._open_history(path))
+            self.history_menu.addAction(action)
+        self.history_menu.setEnabled(bool(entries))
+
+    def _open_history(self, path: str) -> None:
+        self.history_chosen.emit(path)
 
     def _open_recent(self, path: str) -> None:
         self.scene_open_chosen.emit(path)

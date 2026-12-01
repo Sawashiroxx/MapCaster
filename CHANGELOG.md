@@ -5,6 +5,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-01
+
+### Behoben
+
+- Datenverlust: Wer eine andere Karte oder Szene öffnete, ohne vorher zu speichern, verlor den bisherigen Stand. Jetzt legt MapCaster ihn beiseite; *Datei → Frühere Stände* holt ihn zurück (die letzten acht).
+- Windows schaltet Tisch und Laptop nicht mehr ab, solange MapCaster läuft.
+- Nach einem Stromausfall kann eine Sicherung nicht mehr leer sein.
+- Klappt das automatische Sichern nicht (z. B. Platte voll), sagt MapCaster das. Vorher stand es nur im Protokoll.
+- Eine unlesbare Sicherung wird aufgehoben statt überschrieben.
+
 ## [0.19.1] - 2026-12-01
 
 ### Behoben
@@ -325,7 +335,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.2...HEAD
+[0.19.2]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.2
 [0.19.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.1
 [0.19.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.0
 [0.18.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.18.0
