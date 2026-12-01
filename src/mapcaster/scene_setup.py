@@ -15,17 +15,19 @@ import dataclasses
 import logging
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QTimer
 
-from mapcaster.application.fog_tools import FogEditor
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.scenes import SceneError, SceneKeeper
-from mapcaster.application.table_view import TableView
 from mapcaster.builder_setup import table_map_path
 from mapcaster.domain.scene import Scene
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
 from mapcaster.ui.dm_window import DmWindow
+
+if TYPE_CHECKING:
+    from mapcaster.app import Workspace
 
 logger = logging.getLogger(__name__)
 
@@ -160,23 +162,19 @@ class SceneController:
             self.open_file(self._autosave_file)
 
 
-def connect_scenes(
-    dm_window: DmWindow,
-    session: MapSession,
-    fog: FogEditor,
-    table: TableView,
-    autosave_file: Path | None,
-) -> SceneController:
-    """Richtet Szenen ein. Ohne ``autosave_file`` gibt es kein Auto-Speichern.
+def connect_scenes(dm_window: DmWindow, session: MapSession, tools: Workspace) -> SceneController:
+    """Richtet Szenen ein. Ohne ``tools.autosave_file`` gibt es kein Auto-Speichern.
 
     Returns:
         Der Controller. Er hängt am DM-Fenster und lebt so lange wie dieses.
     """
-    controller = SceneController(dm_window, SceneKeeper(session, fog, table), autosave_file)
-    if autosave_file is None:
+    keeper = SceneKeeper(session, tools.fog, tools.table, tools.tokens)
+    controller = SceneController(dm_window, keeper, tools.autosave_file)
+    if tools.autosave_file is None:
         return controller
     session.add_listener(controller.schedule_autosave)
-    fog.add_listener(controller.schedule_autosave)
-    table.add_listener(controller.schedule_autosave)
+    tools.fog.add_listener(controller.schedule_autosave)
+    tools.table.add_listener(controller.schedule_autosave)
+    tools.tokens.add_listener(controller.schedule_autosave)
     QTimer.singleShot(RESTORE_QUESTION_DELAY_MS, controller.offer_restore)
     return controller

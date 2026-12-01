@@ -12,11 +12,13 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QInputDialog,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QScrollArea,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -30,6 +32,7 @@ from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
+from mapcaster.ui.token_panel import TokenPanel
 
 PLACEHOLDER_TEXT = (
     "Noch keine Karte geladen.\n\nZum Ausprobieren: Datei \u2192 Beispielkarte öffnen"
@@ -121,19 +124,29 @@ class DmWindow(QMainWindow):
 
         self.fog_panel = FogPanel()
         self.grid_panel = GridPanel()
+        self.token_panel = TokenPanel()
         self._connect_fog_panel()
-        # Ohne Karte gibt es keinen Nebel zu bearbeiten.
+        # Ohne Karte gibt es keinen Nebel und keine Figuren zu bearbeiten.
         self.fog_panel.setEnabled(False)
+        self.token_panel.setEnabled(False)
 
-        sidebar = QWidget()
-        sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(SIDEBAR_WIDTH)
-        side_layout = QVBoxLayout(sidebar)
+        cards = QWidget()
+        cards.setObjectName("sidebar")
+        side_layout = QVBoxLayout(cards)
         side_layout.setContentsMargins(0, 0, 0, 0)
         side_layout.setSpacing(12)
         side_layout.addWidget(self.fog_panel)
+        side_layout.addWidget(self.token_panel)
         side_layout.addWidget(self.grid_panel)
         side_layout.addStretch()
+        # Auf kleinen Bildschirmen passen nicht alle Flächen untereinander.
+        sidebar = QScrollArea()
+        sidebar.setObjectName("sidebarScroll")
+        sidebar.setWidget(cards)
+        sidebar.setWidgetResizable(True)
+        sidebar.setFrameShape(QFrame.Shape.NoFrame)
+        sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        sidebar.setFixedWidth(SIDEBAR_WIDTH)
 
         central = QWidget()
         layout = QHBoxLayout(central)
@@ -158,6 +171,7 @@ class DmWindow(QMainWindow):
         self.map_view.set_pixmap(pixmap)
         self._pages.setCurrentWidget(self.map_view)
         self.fog_panel.setEnabled(True)
+        self.token_panel.setEnabled(True)
 
     def _connect_fog_panel(self) -> None:
         """Leitet die Nebel-Fläche an die Signale des Fensters weiter."""

@@ -33,6 +33,9 @@ QWidget {{
     color: {theme.text};
     font-size: 10pt;
 }}
+QScrollArea#sidebarScroll, QWidget#sidebar {{
+    background: transparent;
+}}
 QLabel#placeholder {{
     color: {theme.muted_text};
     font-size: 14pt;
@@ -120,7 +123,7 @@ QSlider::handle:horizontal {{
     background: {theme.accent};
     border-radius: 7px;
 }}
-QAbstractSpinBox {{
+QAbstractSpinBox, QLineEdit, QComboBox {{
     color: {theme.text};
     background-color: {theme.background};
     selection-color: {theme.selection_text};
@@ -135,11 +138,34 @@ QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
     subcontrol-origin: border;
     width: 0px;
 }}
-QAbstractSpinBox:focus {{
+QAbstractSpinBox:focus, QLineEdit:focus, QComboBox:focus {{
     border-color: {theme.accent};
 }}
-QAbstractSpinBox:disabled {{
+QAbstractSpinBox:disabled, QLineEdit:disabled, QComboBox:disabled {{
     color: {theme.muted_text};
+}}
+QComboBox QAbstractItemView {{
+    color: {theme.text};
+    background-color: {theme.surface};
+    selection-color: {theme.selection_text};
+    selection-background-color: {theme.selection};
+    border: 1px solid {theme.accent};
+}}
+QScrollBar:vertical {{
+    background: transparent;
+    width: 8px;
+    margin: 0;
+}}
+QScrollBar::handle:vertical {{
+    background: {theme.muted_text};
+    border-radius: 4px;
+    min-height: 24px;
+}}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+    height: 0px;
+}}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{
+    background: transparent;
 }}
 QToolTip {{
     color: {theme.text};

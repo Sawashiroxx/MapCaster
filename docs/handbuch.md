@@ -84,6 +84,24 @@ Links im MapCaster-Fenster ist die Seitenleiste. Ganz oben liegt die Fläche **N
 - **Alles auf / Alles zu**: Fragt vorher nach, damit du die Karte nicht aus Versehen verrätst.
 - Öffnest du eine neue Karte, ist sie wieder komplett verdeckt.
 
+## Figuren (Token)
+
+In der Fläche **Figuren** legst du Helden, Monster und NSCs an:
+
+1. **Name** eintippen (z. B. "Goblin 1"), **Größe** und **Farbe** wählen.
+2. **Figur setzen** (oder Enter im Namensfeld). Die Figur erscheint in der Mitte dessen, was der Beamer zeigt. Der Name zählt gleich weiter: nach "Goblin 1" steht "Goblin 2" bereit.
+3. **Verschieben:** Figur im DM-Fenster mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet sie beim Loslassen im Feld ein (große Figuren auf den Linien).
+4. **Auswählen:** Figur anklicken. Dann:
+   - **Vor Spielern verstecken** (Taste H): Die Spieler sehen sie nicht, du siehst sie gestrichelt und blass. Gut für Hinterhalte.
+   - **Entfernen** (Entf): Figur von der Karte nehmen.
+
+Gut zu wissen:
+
+- Auf dem Tisch steht in der Figur der Anfangsbuchstabe und die Nummer ("G3" für "Goblin 3"). So unterscheiden die Spieler gleiche Gegner.
+- Figuren im Nebel sehen die Spieler nicht. Du siehst sie immer.
+- Die Größe folgt dem Raster: Eine mittelgroße Figur ist genau ein Feld groß, im echten Maßstab also 1 Zoll, wie eine Miniatur.
+- Figuren werden mit der Szene gesichert. Eine neue Karte fängt ohne Figuren an.
+
 ## Raster und echte 1-Zoll-Felder
 
 Damit eine Miniatur genau auf ein Feld passt, muss ein Feld auf dem Tisch 2,54 cm (1 Zoll) groß sein. Dafür gibt es darunter die Fläche **Raster**. Unter den Knöpfen steht, ob und wie der Beamer kalibriert ist.
@@ -116,7 +134,7 @@ Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. 
 
 ## Szenen speichern und weitermachen
 
-Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Raster und Ausschnitt.
+Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Figuren, Raster und Ausschnitt.
 
 - **Automatisch gesichert:** MapCaster sichert den Stand ein paar Sekunden nach jeder Änderung und beim Beenden. Stürzt etwas ab oder schließt du aus Versehen, geht höchstens das Letzte verloren.
 - **Weitermachen:** Beim nächsten Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Ja** ist alles wieder wie vorher. Später geht das auch über **Datei → Letzte Sitzung fortsetzen**.
@@ -187,4 +205,4 @@ Ist der eingetragene Beamer gerade nicht angeschlossen, nimmt MapCaster wieder a
 
 ## Kommt später
 
-Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Figuren (Token), Wände, Licht und Animationen.
+Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Wände, Licht und Animationen.

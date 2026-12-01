@@ -1,12 +1,14 @@
 """Zeichenfläche für die Karte, genutzt im DM-Fenster und im Beamer-Fenster.
 
-Gezeichnet wird von unten nach oben: Kartenbild, Raster, Nebel.
+Gezeichnet wird von unten nach oben: Kartenbild, Raster, Token, Nebel.
 
-* Beamer: Nebel deckt komplett (schwarz), Spieler sehen nur Aufgedecktes.
+* Beamer: Nebel deckt komplett (schwarz), Spieler sehen nur Aufgedecktes;
+  Token im Nebel und versteckte Token sehen sie nicht.
   Mit Kalibrierung zeigt er im echten Maßstab einen Ausschnitt der Karte.
-* DM: immer die ganze Karte, Nebel halbdurchsichtig. Hier wird mit der
-  linken Maustaste Nebel bearbeitet; mit der rechten wird der
-  Beamer-Ausschnitt verschoben, der als Rahmen eingezeichnet ist.
+* DM: immer die ganze Karte, Nebel halbdurchsichtig, Token über dem Nebel
+  (versteckte gestrichelt). Mit der linken Maustaste wird ein Token gezogen,
+  sonst Nebel bearbeitet; mit der rechten wird der Beamer-Ausschnitt
+  verschoben, der als Rahmen eingezeichnet ist.
 
 Wie die Karte im Fenster liegt, steckt in einer
 :class:`~mapcaster.domain.view_transform.ViewTransform`. Der Painter bekommt
@@ -15,7 +17,9 @@ sie als Transformation, deshalb wird alles in Kartenpixeln gezeichnet.
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
+    QBrush,
     QColor,
+    QFont,
     QImage,
     QMouseEvent,
     QPainter,
@@ -29,6 +33,7 @@ from PySide6.QtWidgets import QWidget
 
 from mapcaster.domain.battle_map import Rect
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.token import Token
 from mapcaster.domain.view_transform import ViewTransform
 
 BEAMER_FOG_OPACITY = 1.0
@@ -42,6 +47,10 @@ GRID_COLOR = QColor(15, 15, 15)
 GRID_WIDTH_BEAMER = 2
 GRID_WIDTH_DM = 1
 VIEWPORT_COLOR = QColor("#4cc3d4")
+TOKEN_OUTLINE = QColor(20, 20, 20)
+TOKEN_SELECTED = QColor("#f5d76e")
+TOKEN_TEXT = QColor("white")
+HIDDEN_TOKEN_OPACITY = 0.45
 
 
 class MapView(QWidget):
@@ -52,12 +61,18 @@ class MapView(QWidget):
         rect_finished: Rechteck mit den Kartenecken (x0, y0, x1, y1) anwenden.
         pan_dragged: Mit der rechten Maustaste um (dx, dy) Kartenpixel gezogen.
         resized: Die Größe hat sich geändert (der sichtbare Ausschnitt also auch).
+        token_pressed: Token (Nummer) angeklickt; -1 = Klick daneben.
+        token_dragged: Token (Nummer) wird nach (x, y) gezogen (Kartenpixel).
+        token_dropped: Token (Nummer) bei (x, y) losgelassen.
     """
 
     brush_point = Signal(float, float)
     rect_finished = Signal(float, float, float, float)
     pan_dragged = Signal(float, float)
     resized = Signal()
+    token_pressed = Signal(int)
+    token_dragged = Signal(int, float, float)
+    token_dropped = Signal(int, float, float)
 
     def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
@@ -79,6 +94,10 @@ class MapView(QWidget):
         self._fixed_scale: float | None = None
         self._center: tuple[float, float] = (0.0, 0.0)
         self._viewport: Rect | None = None
+        self._tokens: tuple[Token, ...] = ()
+        self._token_grid = GridSpec(100.0)
+        self._selected_token: int | None = None
+        self._dragged_token: int | None = None
         self._brush_mode = True
         self._brush_radius = 0.0
         self._mouse: QPointF | None = None
@@ -122,6 +141,22 @@ class MapView(QWidget):
         """Raster einblenden (``GridSpec``) oder ausblenden (``None``)."""
         self._grid = grid
         self.update()
+
+    def set_tokens(
+        self, tokens: tuple[Token, ...], grid: GridSpec, selected: int | None = None
+    ) -> None:
+        """Token anzeigen. ``grid`` bestimmt ihre Größe (1 Feld = Rasterfeld)."""
+        self._tokens = tokens
+        self._token_grid = grid
+        self._selected_token = selected
+        self.update()
+
+    def token_at(self, x: float, y: float) -> int | None:
+        """Nummer des obersten Tokens am Kartenpunkt oder ``None``."""
+        for token in reversed(self._tokens):
+            if token.contains(x, y, self._token_grid):
+                return token.token_id
+        return None
 
     def set_fixed_scale(self, scale: float | None, center: tuple[float, float]) -> None:
         """Fester Maßstab um einen Kartenpunkt oder ``None`` für "ganze Karte einpassen".
@@ -207,6 +242,13 @@ class MapView(QWidget):
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
+        mapped = self._to_map(position)
+        hit = None if mapped is None else self.token_at(*mapped)
+        self.token_pressed.emit(-1 if hit is None else hit)
+        if hit is not None:
+            # Ein Token wird gezogen, der Nebel bleibt unberührt.
+            self._dragged_token = hit
+            return
         if self._brush_mode:
             self._emit_brush(position)
         else:
@@ -222,6 +264,11 @@ class MapView(QWidget):
         position = event.position()
         if self._pan_last is not None and event.buttons() & Qt.MouseButton.RightButton:
             self._emit_pan(position)
+        if self._dragged_token is not None:
+            mapped = self._to_map(position)
+            if mapped is not None:
+                self.token_dragged.emit(self._dragged_token, *mapped)
+            return
         self._mouse = position
         if self._brush_mode and event.buttons() & Qt.MouseButton.LeftButton:
             self._emit_brush(position)
@@ -231,6 +278,12 @@ class MapView(QWidget):
         """Beendet das Verschieben bzw. schließt ein aufgezogenes Rechteck ab."""
         if self._interactive and event.button() == Qt.MouseButton.RightButton:
             self._pan_last = None
+            return
+        if self._dragged_token is not None and event.button() == Qt.MouseButton.LeftButton:
+            token_id, self._dragged_token = self._dragged_token, None
+            mapped = self._to_map(event.position())
+            if mapped is not None:
+                self.token_dropped.emit(token_id, *mapped)
             return
         if (
             not self._interactive
@@ -287,6 +340,9 @@ class MapView(QWidget):
         painter.drawPixmap(QPointF(0, 0), self._pixmap)
         if self._grid is not None:
             self._paint_grid(painter, self._grid)
+        if not self._interactive:
+            # Beamer: Token unter den Nebel, damit Spieler im Dunkeln nichts sehen.
+            self._paint_tokens(painter)
         if self._fog is not None:
             painter.setOpacity(self._fog_opacity)
             # Die letzte Zellreihe/-spalte kann über die Karte hinausragen
@@ -294,6 +350,8 @@ class MapView(QWidget):
             source = QRectF(0, 0, map_width / self._fog_cell_size, map_height / self._fog_cell_size)
             painter.drawImage(QRectF(0, 0, map_width, map_height), self._fog, source)
             painter.setOpacity(1.0)
+        if self._interactive:
+            self._paint_tokens(painter)
         painter.resetTransform()
 
         if self._interactive:
@@ -311,6 +369,31 @@ class MapView(QWidget):
             painter.drawLine(QPointF(x, 0), QPointF(x, map_height))
         for y in grid.horizontal_lines(map_height):
             painter.drawLine(QPointF(0, y), QPointF(map_width, y))
+
+    def _paint_tokens(self, painter: QPainter) -> None:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
+        for token in self._tokens:
+            if token.hidden and not self._interactive:
+                continue
+            radius = token.radius(self._token_grid)
+            selected = self._interactive and token.token_id == self._selected_token
+            painter.setOpacity(HIDDEN_TOKEN_OPACITY if token.hidden else 1.0)
+            outline = QPen(TOKEN_SELECTED if selected else TOKEN_OUTLINE)
+            outline.setWidthF(max(1.0, radius * (0.16 if selected else 0.08)))
+            if token.hidden:
+                outline.setStyle(Qt.PenStyle.DashLine)
+            painter.setPen(outline)
+            painter.setBrush(QBrush(QColor(token.color)))
+            center = QPointF(token.x, token.y)
+            painter.drawEllipse(center, radius, radius)
+            font = QFont()
+            font.setPixelSize(max(1, int(radius * 0.8)))
+            font.setBold(True)
+            painter.setFont(font)
+            painter.setPen(TOKEN_TEXT)
+            box = QRectF(token.x - radius, token.y - radius, 2 * radius, 2 * radius)
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token.initials)
+        painter.setOpacity(1.0)
 
     def _paint_viewport(self, painter: QPainter, transform: ViewTransform) -> None:
         if self._viewport is None:

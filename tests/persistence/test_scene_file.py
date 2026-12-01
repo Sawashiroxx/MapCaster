@@ -13,6 +13,7 @@ import pytest
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
+from mapcaster.domain.token import Token
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
 
 
@@ -27,6 +28,10 @@ def _scene(map_path: Path) -> Scene:
         true_scale=False,
         center=(150.0, 99.5),
         fog=fog.snapshot(),
+        tokens=(
+            Token(1, "Goblin 1", 10.5, 20, 1.0, "#1e9e57", hidden=True),
+            Token(3, "Oger", 5, 5, 2.0),
+        ),
     )
 
 
@@ -117,6 +122,11 @@ def _fog(cells: bytes) -> str:
         (lambda d: d["fog"].update(cells="%%%"), "keine gültige"),
         (lambda d: d["fog"].update(cells=_fog(bytes(5))), "falsche Länge"),
         (lambda d: d["fog"].update(columns=5000), "zu groß"),
+        (lambda d: d.update(tokens={}), "Liste"),
+        (lambda d: d["tokens"][0].update(name=5), "Text erwartet"),
+        (lambda d: d["tokens"][0].update(color="gelb"), "Farbe"),
+        (lambda d: d["tokens"][0].pop("hidden"), "keine gültige"),
+        (lambda d: d.update(tokens=[d["tokens"][0]] * 201), "Mehr als 200"),
         # Viel zu viele Daten: Entpacken hört nach der erwarteten Länge auf.
         (lambda d: d["fog"].update(cells=_fog(bytes(50_000_000))), "falsche Länge"),
     ],
@@ -158,3 +168,11 @@ def test_save_replaces_existing_file(tmp_path: Path, map_file: Path) -> None:
     save_scene(path, changed)
 
     assert load_scene(path).grid == GridSpec(99)
+
+
+def test_scene_without_tokens_entry_loads_empty(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    del data["tokens"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert load_scene(path).tokens == ()

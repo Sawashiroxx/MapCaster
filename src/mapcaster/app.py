@@ -22,10 +22,12 @@ from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.themes import THEMES
+from mapcaster.application.token_board import TokenBoard, TokenError, TokenState
 from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.grid import GridSpec
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
@@ -78,11 +80,13 @@ class Workspace:
     Attributes:
         fog: Bearbeitet den Nebel.
         table: Raster, Maßstab und Beamer-Ausschnitt.
+        tokens: Figuren auf der Karte.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
     fog: FogEditor = field(default_factory=FogEditor)
     table: TableView = field(default_factory=TableView)
+    tokens: TokenBoard = field(default_factory=TokenBoard)
     autosave_file: Path | None = None
 
 
@@ -123,11 +127,12 @@ def start_ui(
         apply_theme(app, service.change_theme(theme_id))
 
     dm_window.theme_selected.connect(on_theme_selected)
-    _connect_maps(dm_window, beamer_window, session, fog, table)
+    _connect_maps(dm_window, beamer_window, session, tools)
     connect_builder(dm_window, session)
     _connect_fog(dm_window, beamer_window, fog)
     _connect_table(dm_window, beamer_window, table, service)
-    connect_scenes(dm_window, session, fog, table, tools.autosave_file)
+    _connect_tokens(dm_window, beamer_window, tools.tokens, table)
+    connect_scenes(dm_window, session, tools)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)
@@ -140,13 +145,9 @@ def start_ui(
 
 
 def _connect_maps(
-    dm_window: DmWindow,
-    beamer_window: BeamerWindow,
-    session: MapSession,
-    fog: FogEditor,
-    table: TableView,
+    dm_window: DmWindow, beamer_window: BeamerWindow, session: MapSession, tools: Workspace
 ) -> None:
-    """Karte öffnen: Datei laden, in beiden Fenstern zeigen, neuen Nebel anlegen."""
+    """Karte öffnen: Datei laden, in beiden Fenstern zeigen, Nebel und Figuren neu."""
 
     def on_map_file_chosen(path_text: str) -> None:
         try:
@@ -161,9 +162,10 @@ def _connect_maps(
         pixmap = load_pixmap(battle_map.source)
         dm_window.show_map(pixmap)
         beamer_window.show_map(pixmap)
-        # Neue Karte = neuer, komplett verdeckter Nebel.
-        fog.start_new_map(battle_map)
-        table.start_new_map(battle_map)
+        # Neue Karte = neuer, komplett verdeckter Nebel, keine Figuren.
+        tools.fog.start_new_map(battle_map)
+        tools.table.start_new_map(battle_map)
+        tools.tokens.start_new_map(battle_map)
 
     dm_window.map_file_chosen.connect(on_map_file_chosen)
     session.add_listener(on_map_loaded)
@@ -193,6 +195,59 @@ def _connect_fog(dm_window: DmWindow, beamer_window: BeamerWindow, fog: FogEdito
     dm_window.reveal_all_requested.connect(fog.reveal_all)
     dm_window.hide_all_requested.connect(fog.hide_all)
     dm_window.map_view.set_brush_radius(fog.brush_radius)
+
+
+def _connect_tokens(
+    dm_window: DmWindow, beamer_window: BeamerWindow, board: TokenBoard, table: TableView
+) -> None:
+    """Figuren: anlegen, ziehen, einrasten, verstecken, entfernen."""
+    panel = dm_window.token_panel
+
+    def grid_for_snapping() -> GridSpec | None:
+        # Einrasten nur, wenn das Raster zu sehen ist; sonst frei setzen.
+        return table.state.grid if table.state.show_grid else None
+
+    def refresh(state: TokenState) -> None:
+        grid = table.state.grid
+        dm_window.map_view.set_tokens(state.tokens, grid, state.selected)
+        beamer_window.map_view.set_tokens(state.tokens, grid)
+        panel.show_selection(board.selected)
+
+    def on_add(name: str, size: float, color: str) -> None:
+        # In die Mitte dessen, was der Beamer gerade zeigt.
+        area = beamer_window.map_view.visible_map_area()
+        if area is None:
+            return
+        x, y = area.x + area.width / 2, area.y + area.height / 2
+        try:
+            token = board.add(name, size=size, color=color, x=x, y=y)
+        except TokenError as error:
+            dm_window.show_error(str(error))
+            return
+        board.drop(token.token_id, token.x, token.y, grid_for_snapping())
+
+    def on_pressed(token_id: int) -> None:
+        board.select(None if token_id < 0 else token_id)
+
+    def on_hide(hidden: bool) -> None:
+        if board.selected is not None:
+            board.set_hidden(board.selected.token_id, hidden)
+
+    def on_remove() -> None:
+        if board.selected is not None:
+            board.remove(board.selected.token_id)
+
+    board.add_listener(refresh)
+    # Neue Feldgröße: Figuren wachsen mit.
+    table.add_listener(lambda _state: refresh(board.state))
+    panel.add_requested.connect(on_add)
+    panel.hide_toggled.connect(on_hide)
+    panel.remove_requested.connect(on_remove)
+    dm_window.map_view.token_pressed.connect(on_pressed)
+    dm_window.map_view.token_dragged.connect(board.move)
+    dm_window.map_view.token_dropped.connect(
+        lambda token_id, x, y: board.drop(token_id, x, y, grid_for_snapping())
+    )
 
 
 def _connect_table(
