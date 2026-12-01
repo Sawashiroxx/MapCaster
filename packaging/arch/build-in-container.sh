@@ -40,8 +40,10 @@ try_start() {
 }
 
 try_start x11 "QT_QPA_PLATFORM=xcb xvfb-run -a -e /dev/stderr timeout 15 mapcaster"
-try_start wayland "weston --backend=headless --socket=wl-test --idle-time=0 >/tmp/weston.txt 2>&1 & w=$!; \
-  sleep 3; WAYLAND_DISPLAY=wl-test QT_QPA_PLATFORM=wayland timeout 15 mapcaster; c=\$?; kill $w; exit \$c"
+# Einfache Anführungszeichen: Die Variablen gehören der Shell von "builder".
+# shellcheck disable=SC2016
+try_start wayland 'weston --backend=headless --socket=wl-test --idle-time=0 >/tmp/weston.txt 2>&1 & w=$!;
+  sleep 3; WAYLAND_DISPLAY=wl-test QT_QPA_PLATFORM=wayland timeout 15 mapcaster; c=$?; kill $w; exit $c'
 
 install -m644 ./mapcaster-*.pkg.tar.zst /work/dist/
 echo "Fertig."
