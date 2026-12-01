@@ -9,7 +9,7 @@ from collections.abc import Callable
 from enum import Enum
 
 from mapcaster.domain.battle_map import BattleMap
-from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.fog import FogLayer, FogSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +92,18 @@ class FogEditor:
             self._fog.rows,
             self._fog.cell_size,
         )
+        self._notify()
+
+    def restore(self, snapshot: FogSnapshot) -> None:
+        """Übernimmt gespeicherten Nebel für die aktuelle Karte.
+
+        Raises:
+            ValueError: Keine Karte geladen oder der Nebel passt nicht zur Karte.
+        """
+        if self._fog is None:
+            msg = "Ohne Karte gibt es keinen Nebel zum Wiederherstellen."
+            raise ValueError(msg)
+        self._fog.restore(snapshot)
         self._notify()
 
     def brush_at(self, x: float, y: float) -> None:

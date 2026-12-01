@@ -114,6 +114,21 @@ In die Felder tippen und mit Enter bestätigen. Danach wirken die Tasten `1` bis
 
 Zum Prüfen: eine Miniatur auf ein Feld stellen, sie sollte genau hineinpassen. Wenn nicht, nachmessen und neu kalibrieren.
 
+## Szenen speichern und weitermachen
+
+Eine **Szene** ist der Stand einer Karte am Tisch: welche Karte, was aufgedeckt ist, Raster und Ausschnitt.
+
+- **Automatisch gesichert:** MapCaster sichert den Stand ein paar Sekunden nach jeder Änderung und beim Beenden. Stürzt etwas ab oder schließt du aus Versehen, geht höchstens das Letzte verloren.
+- **Weitermachen:** Beim nächsten Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Ja** ist alles wieder wie vorher. Später geht das auch über **Datei → Letzte Sitzung fortsetzen**.
+- **Eigene Szenen:** **Datei → Szene speichern …** (Strg+S) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (Strg+Umschalt+O) lädt sie wieder.
+
+Gut zu wissen:
+
+- Die Szene merkt sich, wo die Karte liegt. Lege Szene und Karte am besten in denselben Ordner, dann kannst du den Ordner auch verschieben oder auf einen anderen Rechner kopieren.
+- Karten aus dem Baukasten ("Auf den Tisch") werden beim Speichern als `<Szenenname>-karte.png` neben die Szene kopiert.
+- Hast du das Kartenbild inzwischen verändert (andere Größe), kommen Raster und Ausschnitt zurück, der Nebel ist aber wieder ganz zu. MapCaster sagt dir das.
+- Die Beamer-Kalibrierung gehört zum Beamer, nicht zur Szene. Sie bleibt, egal welche Szene du öffnest.
+
 ## Aussehen ändern (Theme)
 
 Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:
@@ -172,4 +187,4 @@ Ist der eingetragene Beamer gerade nicht angeschlossen, nimmt MapCaster wieder a
 
 ## Kommt später
 
-Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Figuren und das Speichern ganzer Begegnungen samt Nebel und Raster.
+Beamer-Entzerrung über die vier Ecken (wenn der Beamer schräg steht) mit gespeicherten Profilen pro Tisch, Figuren (Token), Wände, Licht und Animationen.

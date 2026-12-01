@@ -4,7 +4,14 @@ import math
 
 import pytest
 
-from mapcaster.domain.fog import FOGGED, MAX_CELLS_PER_SIDE, REVEALED, CellRect, FogLayer
+from mapcaster.domain.fog import (
+    FOGGED,
+    MAX_CELLS_PER_SIDE,
+    REVEALED,
+    CellRect,
+    FogLayer,
+    FogSnapshot,
+)
 
 
 def test_starts_completely_fogged() -> None:
@@ -195,3 +202,52 @@ def test_circle_exact_with_large_cells() -> None:
     fog.reveal_circle(1000.0, 30.0, 20.0)
 
     assert _revealed(fog) == _expected_circle(fog, 1000.0, 30.0, 20.0)
+
+
+# --- Schnappschuss (Szenen) -------------------------------------------------
+
+
+def test_snapshot_and_restore_round_trip() -> None:
+    fog = FogLayer(300, 200)
+    fog.reveal_rect(0, 0, 100, 100)
+    snapshot = fog.snapshot()
+
+    other = FogLayer(300, 200)
+    other.restore(snapshot)
+
+    assert other.cells == fog.cells
+    assert not other.is_fogged(50, 50)
+    assert other.is_fogged(250, 150)
+
+
+def test_snapshot_is_a_copy() -> None:
+    fog = FogLayer(10, 10)
+    snapshot = fog.snapshot()
+    fog.reveal_all()
+
+    assert set(snapshot.cells) == {255}
+
+
+def test_restore_refuses_other_map_size_and_keeps_fog() -> None:
+    fog = FogLayer(300, 200)
+    fog.reveal_all()
+
+    with pytest.raises(ValueError, match="passt nicht"):
+        fog.restore(FogLayer(200, 300).snapshot())
+
+    assert fog.revealed_fraction() == 1.0
+
+
+@pytest.mark.parametrize(
+    ("columns", "rows", "cell_size", "cells", "message"),
+    [
+        (0, 1, 1, b"", "positive"),
+        (2, 2, 1, bytes(3), "erwartet 4"),
+        (2, 1, 1, bytes([0, 7]), "nur 0 oder 255"),
+    ],
+)
+def test_snapshot_rejects_inconsistent_data(
+    columns: int, rows: int, cell_size: int, cells: bytes, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        FogSnapshot(columns, rows, cell_size, cells)

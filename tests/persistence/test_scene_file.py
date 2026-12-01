@@ -1,0 +1,160 @@
+"""Tests für Szenendateien (``.mcscene``)."""
+
+import base64
+import dataclasses
+import json
+import shutil
+import zlib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.scene import Scene
+from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
+
+
+def _scene(map_path: Path) -> Scene:
+    fog = FogLayer(300, 200)
+    fog.reveal_rect(0, 0, 120, 80)
+    return Scene(
+        map_path=map_path,
+        map_size=(300, 200),
+        grid=GridSpec(70.5, 3, 4),
+        show_grid=True,
+        true_scale=False,
+        center=(150.0, 99.5),
+        fog=fog.snapshot(),
+    )
+
+
+@pytest.fixture
+def map_file(tmp_path: Path) -> Path:
+    path = tmp_path / "karten" / "gruft.png"
+    path.parent.mkdir()
+    path.write_bytes(b"png")
+    return path
+
+
+def test_round_trip(tmp_path: Path, map_file: Path) -> None:
+    scene = _scene(map_file)
+    path = tmp_path / "abend.mcscene"
+
+    save_scene(path, scene)
+
+    assert load_scene(path) == scene
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_fog_is_stored_compressed(tmp_path: Path, map_file: Path) -> None:
+    path = tmp_path / "abend.mcscene"
+    save_scene(path, _scene(map_file))
+
+    # 300 x 200 Zellen = 60 000 Byte roh; komprimiert deutlich weniger.
+    assert path.stat().st_size < 2000
+
+
+def test_moved_folder_finds_map_relative_to_scene(tmp_path: Path, map_file: Path) -> None:
+    save_scene(tmp_path / "abend.mcscene", _scene(map_file))
+    moved = tmp_path.parent / (tmp_path.name + "-verschoben")
+    shutil.copytree(tmp_path, moved)
+    shutil.rmtree(map_file.parent)
+
+    scene = load_scene(moved / "abend.mcscene")
+
+    assert scene.map_path == moved / "karten" / "gruft.png"
+
+
+def test_falls_back_to_absolute_path(tmp_path: Path, map_file: Path) -> None:
+    path = tmp_path / "szenen" / "abend.mcscene"
+    save_scene(path, _scene(map_file))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["map"]["relative"] = "gibt/es/nicht.png"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert load_scene(path).map_path == map_file.absolute()
+
+
+def test_map_on_other_drive_is_stored_without_relative_path(
+    tmp_path: Path, map_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def other_drive(*_args: object) -> str:
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+    monkeypatch.setattr("os.path.relpath", other_drive)
+    path = tmp_path / "abend.mcscene"
+    save_scene(path, _scene(map_file))
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["map"]["relative"] is None
+    assert load_scene(path).map_path == map_file.absolute()
+
+
+def _saved(tmp_path: Path, map_file: Path) -> tuple[Path, dict[str, Any]]:
+    path = tmp_path / "abend.mcscene"
+    save_scene(path, _scene(map_file))
+    return path, json.loads(path.read_text(encoding="utf-8"))
+
+
+def _fog(cells: bytes) -> str:
+    return base64.b64encode(zlib.compress(cells)).decode("ascii")
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda d: d.update(format="anderes"), "Kein MapCaster"),
+        (lambda d: d.update(version=99), "Version 99"),
+        (lambda d: d["map"].pop("width"), "keine gültige"),
+        (lambda d: d["map"].update(width="300"), "Ganze Zahl"),
+        (lambda d: d["map"].update(width=True), "Ganze Zahl"),
+        (lambda d: d["grid"].update(cell_px="viel"), "Zahl erwartet"),
+        (lambda d: d["grid"].update(cell_px=1.0), "Feldgröße"),
+        (lambda d: d["grid"].update(visible="ja"), "Ja/Nein"),
+        (lambda d: d["view"].update(center=[1]), "keine gültige"),
+        (lambda d: d["fog"].update(cells="%%%"), "keine gültige"),
+        (lambda d: d["fog"].update(cells=_fog(bytes(5))), "falsche Länge"),
+        (lambda d: d["fog"].update(columns=5000), "zu groß"),
+        # Viel zu viele Daten: Entpacken hört nach der erwarteten Länge auf.
+        (lambda d: d["fog"].update(cells=_fog(bytes(50_000_000))), "falsche Länge"),
+    ],
+)
+def test_invalid_content_is_rejected(
+    tmp_path: Path, map_file: Path, change: Any, message: str
+) -> None:
+    path, data = _saved(tmp_path, map_file)
+    change(data)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(SceneFileError, match=message):
+        load_scene(path)
+
+
+def test_not_json_or_missing(tmp_path: Path) -> None:
+    broken = tmp_path / "kaputt.mcscene"
+    broken.write_text("{nicht json", encoding="utf-8")
+
+    with pytest.raises(SceneFileError, match="lässt sich nicht lesen"):
+        load_scene(broken)
+    with pytest.raises(SceneFileError, match="lässt sich nicht lesen"):
+        load_scene(tmp_path / "fehlt.mcscene")
+
+
+def test_save_error_becomes_scene_file_error(tmp_path: Path, map_file: Path) -> None:
+    blocker = tmp_path / "datei"
+    blocker.write_text("kein Ordner")
+
+    with pytest.raises(SceneFileError, match="nicht gespeichert"):
+        save_scene(blocker / "abend.mcscene", _scene(map_file))
+
+
+def test_save_replaces_existing_file(tmp_path: Path, map_file: Path) -> None:
+    path = tmp_path / "abend.mcscene"
+    save_scene(path, _scene(map_file))
+    changed = dataclasses.replace(_scene(map_file), grid=GridSpec(99), true_scale=True)
+
+    save_scene(path, changed)
+
+    assert load_scene(path).grid == GridSpec(99)

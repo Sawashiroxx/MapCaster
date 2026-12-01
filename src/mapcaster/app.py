@@ -31,6 +31,7 @@ from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
+from mapcaster.scene_setup import connect_scenes
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
@@ -77,10 +78,12 @@ class Workspace:
     Attributes:
         fog: Bearbeitet den Nebel.
         table: Raster, Maßstab und Beamer-Ausschnitt.
+        autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
     fog: FogEditor = field(default_factory=FogEditor)
     table: TableView = field(default_factory=TableView)
+    autosave_file: Path | None = None
 
 
 # Kurz warten, damit die Fenster schon stehen, bevor im Hintergrund geprüft wird.
@@ -124,6 +127,7 @@ def start_ui(
     connect_builder(dm_window, session)
     _connect_fog(dm_window, beamer_window, fog)
     _connect_table(dm_window, beamer_window, table, service)
+    connect_scenes(dm_window, session, fog, table, tools.autosave_file)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)
@@ -204,6 +208,13 @@ def _connect_table(
         dm_window.map_view.set_viewport_outline(area)
 
     def on_table_changed(state: TableState) -> None:
+        panel.show_state(
+            state.grid.cell_px,
+            state.grid.offset_x,
+            state.grid.offset_y,
+            visible=state.show_grid,
+            true_scale=state.true_scale,
+        )
         grid = state.grid if state.show_grid else None
         dm_window.map_view.set_grid(grid)
         beamer_window.map_view.set_grid(grid)
@@ -334,6 +345,9 @@ def main(argv: list[str] | None = None) -> int:
         SettingsService(settings, repository),
         MapSession(QtImageSizeReader()),
         GitHubReleaseFeed(),
+        Workspace(
+            table=TableView(settings.beamer_pixels_per_inch), autosave_file=paths.autosave_file
+        ),
     )
     exit_code = app.exec()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)

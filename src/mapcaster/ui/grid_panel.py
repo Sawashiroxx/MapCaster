@@ -105,6 +105,33 @@ class GridPanel(Card):
     def _emit_grid(self) -> None:
         self.grid_changed.emit(self.cell_size.value(), self.offset_x.value(), self.offset_y.value())
 
+    def show_state(
+        self, cell_px: float, offset_x: float, offset_y: float, *, visible: bool, true_scale: bool
+    ) -> None:
+        """Zeigt Werte, die nicht vom Nutzer kamen (z. B. aus einer Szene).
+
+        Meldet dabei nichts zurück, sonst würde jede Anzeige eine neue
+        Änderung auslösen.
+        """
+        widgets = (
+            self.cell_size,
+            self.offset_x,
+            self.offset_y,
+            self.grid_action,
+            self.true_scale_action,
+        )
+        for widget in widgets:
+            widget.blockSignals(True)
+        try:
+            self.cell_size.setValue(cell_px)
+            self.offset_x.setValue(offset_x)
+            self.offset_y.setValue(offset_y)
+            self.grid_action.setChecked(visible)
+            self.true_scale_action.setChecked(true_scale)
+        finally:
+            for widget in widgets:
+                widget.blockSignals(False)
+
     def set_calibration(self, pixels_per_inch: float | None) -> None:
         """Zeigt den Stand der Kalibrierung und sperrt oder öffnet "Echter Maßstab".
 
