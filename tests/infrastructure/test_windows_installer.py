@@ -4,6 +4,7 @@ Der Austausch per PowerShell läuft echt nur unter Windows (in der CI auf
 windows-latest), auf anderen Systemen wird dieser Test übersprungen.
 """
 
+import json
 import subprocess
 import sys
 import threading
@@ -225,3 +226,33 @@ def test_update_rolls_back_completely_and_restarts_old_version(tmp_path: Path) -
     assert not list(target.glob("*.alt"))
     assert "Update fehlgeschlagen" in text
     assert _wait_for_restart(target)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Startverhalten nur unter Windows")
+def test_script_started_from_windowed_app_survives_its_exit(tmp_path: Path) -> None:
+    # Nachbau der echten Lage: MapCaster ist ein Fensterprogramm ohne Konsole
+    # (pythonw.exe statt MapCaster.exe), startet das Skript und beendet sich
+    # sofort. Das Skript muss trotzdem laufen und das Update einspielen.
+    target = _old_installation(tmp_path)
+    work = tmp_path / "work"
+    work.mkdir()
+    prepared = prepare_update(_make_zip(tmp_path / "u.zip", VALID), work)
+    command = build_command(
+        prepared, target=target, process_id=999_999, restart=target / "neustart.cmd"
+    )
+    starter = tmp_path / "starter.py"
+    starter.write_text(
+        "import json, sys\n"
+        "from mapcaster.infrastructure.windows_installer import launch_detached\n"
+        "launch_detached(json.loads(sys.argv[1]))\n",
+        encoding="utf-8",
+    )
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    subprocess.run([str(pythonw), str(starter), json.dumps(command)], timeout=60, check=True)
+
+    assert _wait_for_restart(target), (
+        prepared.log.read_text(encoding="utf-8", errors="replace")
+        if prepared.log.exists()
+        else "keine update.log: Skript ist nie gelaufen"
+    )
+    assert (target / "MapCaster.exe").read_text() == "neue exe"
