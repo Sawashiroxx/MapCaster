@@ -2,7 +2,7 @@
 
 Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beamer von oben oder auf einem Fernseher im Tisch. Mit Fog of War, echtem 1-Zoll-Maßstab für Miniaturen, Figuren, Türen und Kampf-Werkzeugen. Gebaut für D&D, für andere Pen-&-Paper-Systeme genauso brauchbar. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.19.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
+> **Stand:** Version `0.19.1`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
 
 ## Was MapCaster macht
 
@@ -155,8 +155,11 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.17.0 | 4-Ecken-Entzerrung für schräg stehende Beamer ✅ |
 | 0.18.0 | Rückgängig für alles, zuletzt benutzte Szenen ✅ |
 | 0.19.0 | Baukasten: Rechteck, Füllen, Größe ändern, automatisch sichern ✅ |
-| … | Stabilitätsrunde, dann Animationen (Flackern, Wasser) |
-| zum Schluss | Kamera erkennt, auf welchem Feld eine Miniatur steht |
+| 0.19.1 | Stabilitätsrunde: Spoiler durch Licht behoben, Baukasten schneller ✅ |
+| 0.19.x | Nur noch Fehlerbehebungen |
+| **1.0.0** | Ein ganzer Spielabend am echten Tisch lief ohne Fehler |
+| 1.1.0 | Animationen (Flackern, Wasser) |
+| 1.2.0 | Kamera erkennt, auf welchem Feld eine Miniatur steht |
 
 **Nicht in Version 1:** Projection Mapping auf 3D-Gelände, Würfel, Charakterbögen, Online-Spiel, Sound.
 

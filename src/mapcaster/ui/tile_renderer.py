@@ -50,6 +50,10 @@ TORCH_RADIUS = 2.5  # in Feldern
 # Kantenlänge des Fels-Musters in Feldern (danach wiederholt es sich).
 ROCK_TILE = 6
 _NEIGHBOURS = ((-1, 0), (1, 0), (0, -1), (0, 1))
+# So weit (in Feldern) reicht ein geändertes Feld: Wände und Schatten ragen
+# hinüber, eine Fackel leuchtet weiter.
+CHANGE_REACH = 2
+TORCH_CHANGE_REACH = math.ceil(TORCH_RADIUS) + 1
 
 
 def render_tile_map(
@@ -71,28 +75,86 @@ def render_tile_map(
     image = QImage(tile_map.columns * cell_px, tile_map.rows * cell_px, QImage.Format.Format_RGB32)
     image.fill(ROCK)
     painter = QPainter(image)
+    area = QRect(0, 0, tile_map.columns, tile_map.rows)
+    _paint(painter, tile_map, cell_px, seed, area, doors=doors)
+    painter.end()
+    return image
+
+
+def _paint(  # noqa: PLR0913 - ein Argument je Wert
+    painter: QPainter, tile_map: TileMap, cell_px: int, seed: int, area: QRect, *, doors: bool
+) -> None:
+    """Zeichnet alles, was in ``area`` (in Feldern) zu sehen ist."""
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    open_region = _open_region(tile_map, cell_px)
     # Fels als Muster über das ganze Bild (ein Aufruf), Böden decken ihn ab.
-    painter.fillRect(image.rect(), QBrush(_rock_texture(cell_px, seed)))
-    cells = [(column, row) for row in range(tile_map.rows) for column in range(tile_map.columns)]
+    painter.fillRect(
+        QRect(0, 0, tile_map.columns * cell_px, tile_map.rows * cell_px),
+        QBrush(_rock_texture(cell_px, seed)),
+    )
+    # Nachbarn ragen herein (Fugen, Wände, Schatten).
+    cells = _cells_around(tile_map, area)
+    open_region = _open_region(tile_map, cell_px, cells)
     for column, row in cells:
         terrain = tile_map.terrain(column, row)
         if terrain is not Terrain.ROCK:
             _floor(painter, _cell_area(column, row, cell_px), terrain, _cell_rng(seed, column, row))
-    _water_edges(painter, tile_map, cell_px)
-    _walls(painter, tile_map, cell_px, open_region)
+    _water_edges(painter, tile_map, cell_px, cells)
+    _walls(painter, tile_map, cell_px, open_region, cells)
+    near = set(cells)
     for (column, row), prop in sorted(tile_map.props().items()):
-        area = _cell_area(column, row, cell_px)
+        if (column, row) not in near:
+            continue
+        spot = _cell_area(column, row, cell_px)
         if prop is Prop.DOOR:
             if doors:
                 way = tile_map.is_open(column - 1, row) and tile_map.is_open(column + 1, row)
-                _door(painter, area, horizontal_way=way)
+                _door(painter, spot, horizontal_way=way)
         else:
-            _PROP_PAINTERS[prop](painter, area, _cell_rng(seed + 1, column, row))
+            _PROP_PAINTERS[prop](painter, spot, _cell_rng(seed + 1, column, row))
     _torch_light(painter, tile_map, cell_px, open_region)
+
+
+def update_tile_map_image(
+    image: QImage, before: TileMap, after: TileMap, cell_px: int, seed: int = DEFAULT_SEED
+) -> QImage:
+    """Zeichnet nur die Gegend neu, in der sich etwas geändert hat.
+
+    Für die Vorschau: Einzelne Pixel können durch Rundung um eine Farbstufe von
+    :func:`render_tile_map` abweichen.
+
+    Args:
+        image: Bild von ``before`` mit ``cell_px`` und ``seed``.
+        before: Karte, die ``image`` zeigt.
+        after: Neue Karte; andere Größe wird ganz gezeichnet.
+        cell_px: Pixel pro Feld.
+        seed: Startwert für die Zufallsdetails.
+    """
+    if (before.columns, before.rows) != (after.columns, after.rows):
+        return render_tile_map(after, cell_px, seed)
+    changed = [
+        (column, row)
+        for row in range(after.rows)
+        for column in range(after.columns)
+        if before.terrain(column, row) is not after.terrain(column, row)
+        or before.prop(column, row) is not after.prop(column, row)
+    ]
+    if not changed:
+        return image
+    torch = any(Prop.TORCH in {before.prop(*cell), after.prop(*cell)} for cell in changed)
+    reach = TORCH_CHANGE_REACH if torch else CHANGE_REACH
+    columns, rows = [c for c, _r in changed], [r for _c, r in changed]
+    left, top = min(columns) - reach, min(rows) - reach
+    area = QRect(
+        left, top, max(columns) + reach + 1 - left, max(rows) + reach + 1 - top
+    ).intersected(QRect(0, 0, after.columns, after.rows))
+    result = image.copy()
+    painter = QPainter(result)
+    painter.setClipRect(
+        area.x() * cell_px, area.y() * cell_px, area.width() * cell_px, area.height() * cell_px
+    )
+    _paint(painter, after, cell_px, seed, area, doors=True)
     painter.end()
-    return image
+    return result
 
 
 def _cell_area(column: int, row: int, cell: int) -> QRectF:
@@ -103,12 +165,20 @@ def _cell_rng(seed: int, column: int, row: int) -> random.Random:
     return random.Random(seed * 1_000_003 + row * 10_007 + column)
 
 
-def _open_region(tile_map: TileMap, cell: int) -> QRegion:
+def _cells_around(tile_map: TileMap, area: QRect) -> list[tuple[int, int]]:
+    """Alle Felder in und ein Feld um ``area``, zeilenweise."""
+    return [
+        (column, row)
+        for row in range(max(0, area.y() - 1), min(tile_map.rows, area.bottom() + 2))
+        for column in range(max(0, area.x() - 1), min(tile_map.columns, area.right() + 2))
+    ]
+
+
+def _open_region(tile_map: TileMap, cell: int, cells: list[tuple[int, int]]) -> QRegion:
     region = QRegion()
-    for row in range(tile_map.rows):
-        for column in range(tile_map.columns):
-            if tile_map.is_open(column, row):
-                region = region.united(QRect(column * cell, row * cell, cell, cell))
+    for column, row in cells:
+        if tile_map.is_open(column, row):
+            region = region.united(QRect(column * cell, row * cell, cell, cell))
     return region
 
 
@@ -217,17 +287,18 @@ def _crack(painter: QPainter, area: QRectF, rng: random.Random) -> None:
         point = end
 
 
-def _water_edges(painter: QPainter, tile_map: TileMap, cell: int) -> None:
+def _water_edges(
+    painter: QPainter, tile_map: TileMap, cell: int, cells: list[tuple[int, int]]
+) -> None:
     """Heller Uferrand, wo Wasser an offenen Boden grenzt."""
     painter.setPen(_pen(QColor(150, 200, 210, 170), cell / 20))
-    for row in range(tile_map.rows):
-        for column in range(tile_map.columns):
-            if tile_map.terrain(column, row) is not Terrain.WATER:
-                continue
-            for dx, dy in _NEIGHBOURS:
-                neighbour = tile_map.terrain(column + dx, row + dy)
-                if neighbour not in (Terrain.WATER, Terrain.ROCK):
-                    painter.drawLine(*_edge(column, row, dx, dy, cell))
+    for column, row in cells:
+        if tile_map.terrain(column, row) is not Terrain.WATER:
+            continue
+        for dx, dy in _NEIGHBOURS:
+            neighbour = tile_map.terrain(column + dx, row + dy)
+            if neighbour not in (Terrain.WATER, Terrain.ROCK):
+                painter.drawLine(*_edge(column, row, dx, dy, cell))
 
 
 def _edge(column: int, row: int, dx: int, dy: int, cell: int) -> tuple[QPointF, QPointF]:
@@ -246,18 +317,23 @@ def _edge(column: int, row: int, dx: int, dy: int, cell: int) -> tuple[QPointF, 
 # --- Wände ----------------------------------------------------------------------
 
 
-def _walls(painter: QPainter, tile_map: TileMap, cell: int, open_region: QRegion) -> None:
+def _walls(
+    painter: QPainter,
+    tile_map: TileMap,
+    cell: int,
+    open_region: QRegion,
+    cells: list[tuple[int, int]],
+) -> None:
     edges = [
         _edge(column, row, dx, dy, cell)
-        for row in range(tile_map.rows)
-        for column in range(tile_map.columns)
+        for column, row in cells
         if tile_map.is_open(column, row)
         for dx, dy in _NEIGHBOURS
         if not tile_map.is_open(column + dx, row + dy)
     ]
     # Schatten nach innen (nur auf offenen Feldern), dann die Mauer selbst.
     painter.save()
-    painter.setClipRegion(open_region)
+    painter.setClipRegion(open_region, Qt.ClipOperation.IntersectClip)
     for width, alpha in ((cell * 0.5, 60), (cell * 0.3, 90)):
         painter.setPen(
             # Flache Enden: Halbdurchsichtige Linien dürfen sich nicht überlappen,
@@ -365,7 +441,7 @@ def _torch_light(painter: QPainter, tile_map: TileMap, cell: int, open_region: Q
     if not torches:
         return
     painter.save()
-    painter.setClipRegion(open_region)
+    painter.setClipRegion(open_region, Qt.ClipOperation.IntersectClip)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Screen)
     painter.setPen(Qt.PenStyle.NoPen)
     radius = TORCH_RADIUS * cell

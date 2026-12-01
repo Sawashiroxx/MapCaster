@@ -171,6 +171,16 @@ class Token:
         return math.hypot(x - self.x, y - self.y) <= self.radius(grid)
 
     @property
+    def acts(self) -> bool:
+        """Ob Licht und Sicht wirken.
+
+        Versteckte Figuren wirken (so funktionieren Fackel und Gruppe). Bei
+        versteckten Monstern, Fallen und Rätseln würde der Lichtschein oder der
+        aufgedeckte Nebel verraten, wo sie sind.
+        """
+        return not self.hidden or self.kind is TokenKind.FIGURE
+
+    @property
     def initials(self) -> str:
         """Kurzzeichen für die Anzeige: Anfangsbuchstabe plus Ziffern am Ende.
 

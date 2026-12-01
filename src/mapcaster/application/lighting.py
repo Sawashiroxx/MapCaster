@@ -45,7 +45,7 @@ class LightPlan:
         if walls != self._walls:
             self._walls = walls
             self._known.clear()
-        wanted = [(t.x, t.y, t.light * grid.cell_px) for t in tokens if t.light > 0]
+        wanted = [(t.x, t.y, t.light * grid.cell_px) for t in tokens if t.light > 0 and t.acts]
         self._known = {key: self._known.get(key) or self._shine(*key) for key in wanted}
         return tuple(self._known.values())
 

@@ -55,10 +55,21 @@ from mapcaster.ui.theming import apply_theme, init_style
 from mapcaster.ui.update_controller import UpdateController
 from mapcaster.units_setup import connect_units
 
+BROKEN_SETTINGS_TEXT = (
+    "Die Einstellungen waren nicht lesbar, es gelten die Standardwerte. "
+    "Bitte den Tisch neu kalibrieren. Die alte Datei bleibt im Einstellungsordner liegen."
+)
+BROKEN_TEMPLATES_TEXT = (
+    "Deine eigenen Vorlagen waren nicht lesbar und fehlen. "
+    "Die alte Datei bleibt im Einstellungsordner liegen."
+)
+
 logger = logging.getLogger(__name__)
 
 
-def load_settings(repository: JsonSettingsRepository) -> AppSettings:
+def load_settings(
+    repository: JsonSettingsRepository, problems: list[str] | None = None
+) -> AppSettings:
     """Lädt die Einstellungen; bei einer kaputten Datei gelten die Standardwerte.
 
     Der Fehler wird geloggt (nicht verschluckt), das Programm startet aber
@@ -68,6 +79,7 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
 
     Args:
         repository: Quelle der Einstellungen.
+        problems: Bekommt einen Text für den DM, wenn die Datei kaputt ist.
 
     Returns:
         Die geladenen Einstellungen oder die Standardwerte.
@@ -76,6 +88,8 @@ def load_settings(repository: JsonSettingsRepository) -> AppSettings:
         return repository.load()
     except SettingsFileError:
         logger.exception("Einstellungen konnten nicht geladen werden, nutze Standardwerte.")
+    if problems is not None:
+        problems.append(BROKEN_SETTINGS_TEXT)
     try:
         backup = repository.back_up_broken_file()
     except OSError:
@@ -415,7 +429,8 @@ def main(argv: list[str] | None = None) -> int:
     log_unhandled_exceptions()
 
     repository = JsonSettingsRepository(paths.settings_file)
-    settings = load_settings(repository)
+    problems: list[str] = []
+    settings = load_settings(repository, problems)
     configure_logging(settings.log_level, paths.log_file)
     logger.info("MapCaster %s startet. Einstellungen: %s", __version__, paths.settings_file)
     instance = SingleInstance(paths.lock_file)
@@ -446,6 +461,12 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("Letztes Update fehlgeschlagen, Protokoll: %s", args.update_failed)
         QMessageBox.warning(None, APP_NAME, UPDATE_FAILED_TEXT.format(log=args.update_failed))
 
+    templates = TemplateLibrary(JsonTemplateRepository(paths.templates_file))
+    if templates.unreadable:
+        problems.append(BROKEN_TEMPLATES_TEXT)
+    if problems:
+        QMessageBox.warning(None, APP_NAME, "\n\n".join(problems))
+
     # Referenzen halten, sonst räumt Python die Fenster sofort wieder weg.
     dm_window, _beamer_window = start_ui(
         app,
@@ -454,7 +475,7 @@ def main(argv: list[str] | None = None) -> int:
         GitHubReleaseFeed(),
         Workspace(
             table=TableView(settings.beamer_pixels_per_inch),
-            templates=TemplateLibrary(JsonTemplateRepository(paths.templates_file)),
+            templates=templates,
             autosave_file=paths.autosave_file,
         ),
     )
