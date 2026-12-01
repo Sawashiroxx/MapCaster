@@ -66,8 +66,12 @@ class TokenController:
         area = self._beamer.map_view.visible_map_area()
         if area is None:
             return
+        # Nicht auf ein anderes Objekt: nächstes freie Feld um die Mitte.
+        x, y = self._board.free_spot(
+            area.x + area.width / 2, area.y + area.height / 2, template, self._table.state.grid
+        )
         try:
-            token = self._board.place(template, area.x + area.width / 2, area.y + area.height / 2)
+            token = self._board.place(template, x, y)
         except TokenError as error:
             self._dm.show_error(str(error))
             return

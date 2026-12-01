@@ -21,6 +21,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Beispielkarte und "Auf den Tisch" ohne gemalte Türen, damit eine offene Tür nicht doppelt erscheint; der PNG-Export enthält sie weiter.
 - Notizfelder folgen dem Theme.
 
+### Behoben
+
+- Mehrere neu gesetzte Objekte lagen exakt übereinander (alle in der Bildmitte); jetzt bekommt jedes das nächste freie Feld daneben.
+
 ## [0.8.0] - 2026-12-01
 
 ### Hinzugefügt

@@ -6,6 +6,7 @@ Szene bringt ihre Token mit.
 
 import dataclasses
 import logging
+import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
@@ -19,6 +20,8 @@ logger = logging.getLogger(__name__)
 # Höchstzahl Token pro Karte: mehr ist am Tisch nicht sinnvoll und schützt
 # vor manipulierten Szenendateien.
 MAX_TOKENS = 200
+# So viele Ringe um die Wunschstelle wird nach einem freien Platz gesucht.
+FREE_SPOT_RINGS = 6
 
 
 class TokenError(Exception):
@@ -108,6 +111,35 @@ class TokenBoard:
         logger.info("Token %d '%s' gesetzt.", token.token_id, token.name)
         self._notify()
         return token
+
+    def free_spot(
+        self, x: float, y: float, template: TokenTemplate, grid: GridSpec
+    ) -> tuple[float, float]:
+        """Nächster freier Platz um (x, y), damit neue Objekte nicht übereinander liegen.
+
+        Sucht ringförmig in Schritten von einem Rasterfeld (höchstens
+        :data:`FREE_SPOT_RINGS` Ringe). Ist alles belegt, bleibt es bei (x, y).
+        """
+        step = grid.cell_px * max(1.0, template.size)
+        radius = template.size * grid.cell_px / 2
+
+        def free(px: float, py: float) -> bool:
+            return all(
+                math.hypot(px - t.x, py - t.y) >= radius + t.radius(grid) - 1e-6
+                for t in self._tokens.values()
+            )
+
+        for ring in range(FREE_SPOT_RINGS + 1):
+            for dx in range(-ring, ring + 1):
+                for dy in range(-ring, ring + 1):
+                    if max(abs(dx), abs(dy)) != ring:
+                        continue
+                    candidate = (x + dx * step, y + dy * step)
+                    if self._map_size is not None:
+                        candidate = self._clamp(*candidate, self._map_size)
+                    if free(*candidate):
+                        return candidate
+        return x, y
 
     def select(self, token_id: int | None) -> None:
         """Wählt ein Token aus; ``None`` oder unbekannte Nummer heben die Auswahl auf."""

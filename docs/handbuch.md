@@ -99,7 +99,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 1. **Art** wählen. MapCaster übernimmt gleich die erste passende **Vorlage**.
 2. **Vorlage** wählen, z. B. "Oger 1" oder "Fallgrube". Name, Größe, Farbe, Notizen und "Versteckt setzen" werden ausgefüllt. Mit **(frei)** füllst du alles selbst aus.
 3. Bei Bedarf anpassen. **Notizen** sind nur für dich (Schwierigkeit, Lösung, wer den Schlüssel hat). Die Spieler sehen sie nie.
-4. **Setzen** (oder Enter im Namensfeld). Das Objekt erscheint in der Mitte dessen, was der Beamer zeigt. Der Name zählt gleich weiter: nach "Goblin 1" steht "Goblin 2" bereit.
+4. **Setzen** (oder Enter im Namensfeld). Das Objekt erscheint in der Mitte dessen, was der Beamer zeigt, oder auf dem nächsten freien Feld daneben, falls dort schon etwas steht. Der Name zählt gleich weiter: nach "Goblin 1" steht "Goblin 2" bereit.
 5. **Verschieben:** im DM-Fenster mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet es beim Loslassen im Feld ein (große Objekte auf den Linien).
 6. **Auswählen:** Objekt anklicken. Darunter stehen dann seine Notizen, und du kannst:
    - **Vor Spielern verstecken** (Taste H): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel werden von Anfang an versteckt gesetzt. Haben die Spieler eine Falle entdeckt, schaltest du sie hier sichtbar.

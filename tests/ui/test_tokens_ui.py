@@ -445,3 +445,16 @@ def test_shapes_and_labels_per_kind() -> None:
     assert token_label(Token(1, "Goblin 3", 0, 0, kind=TokenKind.MONSTER)) == "G3"
     assert token_label(Token(1, "Fallgrube", 0, 0, kind=TokenKind.TRAP)) == "!"
     assert token_label(Token(1, "Statue", 0, 0, kind=TokenKind.PUZZLE)) == "?"
+
+
+def test_new_objects_do_not_stack(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+
+    for _ in range(4):
+        t.panel.add_action.trigger()
+
+    positions = {(token.x, token.y) for token in t.tokens.tokens}
+    assert len(positions) == 4
