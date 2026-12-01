@@ -30,7 +30,7 @@ try_start() {
   local code=0
   su builder -c "export XDG_RUNTIME_DIR=/tmp/run-builder; mkdir -p -m 700 \$XDG_RUNTIME_DIR; $*" \
     >"/tmp/start-$name.txt" 2>&1 || code=$?
-  cat "/tmp/start-$name.txt"
+  cat "/tmp/start-$name.txt" /tmp/xvfb-builder.txt /tmp/weston.txt 2>/dev/null || true
   cat "$log" || { echo "Keine Logdatei."; return 1; }
   # 124: timeout hat das laufende Programm beendet, so soll es sein.
   [ "$code" -eq 124 ] || { echo "MapCaster endete selbst (Code $code)."; return 1; }
@@ -39,7 +39,7 @@ try_start() {
   if grep -q -E "ERROR|CRITICAL|Traceback" "$log"; then echo "Fehler im Log."; return 1; fi
 }
 
-try_start x11 "QT_QPA_PLATFORM=xcb xvfb-run -a -e /dev/stderr timeout 15 mapcaster"
+try_start x11 "QT_QPA_PLATFORM=xcb xvfb-run -a -e /tmp/xvfb-builder.txt timeout 15 mapcaster"
 # Einfache Anführungszeichen: Die Variablen gehören der Shell von "builder".
 # shellcheck disable=SC2016
 try_start wayland 'weston --backend=headless --socket=wl-test --idle-time=0 >/tmp/weston.txt 2>&1 & w=$!;
