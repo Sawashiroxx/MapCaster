@@ -51,6 +51,7 @@ from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
+from mapcaster.ui.screen_inhibitor import inhibit_screen_saver
 from mapcaster.ui.single_instance import SingleInstance
 from mapcaster.ui.theming import apply_theme, init_style
 from mapcaster.ui.update_controller import UpdateController
@@ -64,6 +65,9 @@ BROKEN_TEMPLATES_TEXT = (
     "Deine eigenen Vorlagen waren nicht lesbar und fehlen. "
     "Die alte Datei bleibt im Einstellungsordner liegen."
 )
+
+# Passt zu packaging/arch/mapcaster.desktop.
+DESKTOP_FILE_NAME = "mapcaster"
 
 logger = logging.getLogger(__name__)
 
@@ -444,6 +448,8 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
+    # Wayland ordnet Fenster darüber dem Startmenü-Eintrag (und Icon) zu.
+    app.setDesktopFileName(DESKTOP_FILE_NAME)
     # Gilt für alle Fenster, die kein eigenes Icon setzen.
     app.setWindowIcon(load_app_icon())
     init_style(app)
@@ -481,7 +487,9 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     instance.activated.connect(dm_window.bring_to_front)
+    # Jedes fragt nur auf seinem System.
     keep_awake()
+    inhibit_screen_saver()
     exit_code = app.exec()
     instance.release()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)

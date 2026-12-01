@@ -1,0 +1,42 @@
+# Paket für Arch Linux und Abkömmlinge (CachyOS, EndeavourOS, Manjaro).
+#
+# Selbst bauen: diese Datei in einen leeren Ordner legen, dann "makepkg -si".
+# Die Version muss zu pyproject.toml passen (wird getestet).
+# shellcheck shell=bash disable=SC2034,SC2154
+pkgname=mapcaster
+pkgver=0.19.4
+pkgrel=1
+pkgdesc="Battlemap auf dem Spieltisch zeigen, per Beamer oder Fernseher im Tisch"
+arch=('x86_64')
+url="https://github.com/Sawashiroxx/MapCaster"
+license=('LicenseRef-PolyForm-Noncommercial-1.0.0')
+depends=(
+  'dbus' 'fontconfig' 'freetype2' 'gcc-libs' 'glib2' 'glibc' 'hicolor-icon-theme'
+  'libglvnd' 'libx11' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'ttf-font' 'wayland'
+  'xcb-util-cursor' 'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-renderutil'
+  'xcb-util-wm' 'zlib'
+)
+# Das Programm ist fertig gebaut; strip würde es beschädigen.
+options=('!strip' '!debug')
+_archive="MapCaster-${pkgver}-linux-x86_64.tar.gz"
+source=("${url}/releases/download/v${pkgver}/${_archive}")
+# Entsteht erst nach dieser Datei, deshalb keine feste Prüfsumme.
+sha256sums=('SKIP')
+
+package() {
+  install -d "${pkgdir}/opt" "${pkgdir}/usr/bin"
+  cp -r "${srcdir}/MapCaster" "${pkgdir}/opt/mapcaster"
+  local app="${pkgdir}/opt/mapcaster"
+
+  # Diese Bibliotheken muss das System stellen: Grafiktreiber von Arch sind
+  # neuer als die mitgebauten und starten sonst nicht.
+  rm -f "${app}"/_internal/lib{stdc++,gcc_s,xkbcommon,xkbcommon-x11,fontconfig,freetype}.so* \
+    "${app}"/_internal/libwayland-*.so*
+
+  install -Dm644 "${app}/LICENSE.txt" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "${app}/mapcaster.svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/mapcaster.svg"
+  install -Dm644 "${app}/mapcaster.desktop" "${pkgdir}/usr/share/applications/mapcaster.desktop"
+  rm "${app}/mapcaster.svg" "${app}/mapcaster.desktop"
+  ln -s /opt/mapcaster/MapCaster "${pkgdir}/usr/bin/mapcaster"
+}

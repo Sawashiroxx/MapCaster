@@ -17,3 +17,4 @@ Entscheidungen werden nicht gelöscht. Ändert sich etwas, kommt ein neues ADR, 
 | [0010](0010-signatur-ueber-microsoft-store.md) | Signatur über den Microsoft Store | verworfen |
 | [0011](0011-zeichnen-mit-qpainter-fuer-effekte.md) | Licht, Schatten und Animationen vorerst mit QPainter | angenommen (vorläufig) |
 | [0012](0012-werte-je-tisch-geraet.md) | Kalibrierung, Drehung und Helligkeit je Tisch-Gerät | angenommen |
+| [0013](0013-linux-paket-fuer-arch.md) | Linux-Programm mit PyInstaller, Paket für Arch | angenommen |

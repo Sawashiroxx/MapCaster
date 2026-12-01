@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.19.3.
+> Stand: Version 0.19.4.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -49,6 +49,14 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 
 MapCaster läuft immer nur einmal. Startest du es noch einmal, kommt das offene Fenster nach vorn.
 
+## Installieren (Arch Linux, CachyOS)
+
+1. Unter [Releases](https://github.com/Sawashiroxx/MapCaster/releases/latest) die Datei `mapcaster-<Version>-1-x86_64.pkg.tar.zst` herunterladen.
+2. Im Download-Ordner: `sudo pacman -U mapcaster-*-x86_64.pkg.tar.zst`
+3. MapCaster aus dem Startmenü starten.
+
+Neue Versionen installierst du genauso darüber. Macht das Bild auf dem Tisch unter Wayland Ärger, starte im Terminal `QT_QPA_PLATFORM=xcb mapcaster`.
+
 ## Aufbau am Tisch
 
 1. Beamer oder Fernseher an den Laptop anschließen (z. B. per HDMI).
@@ -66,7 +74,7 @@ Ist kein zweiter Bildschirm da, öffnet sich die schwarze Fläche als kleineres 
 
 **Falscher Bildschirm?** MapCaster nimmt automatisch den, der nicht dein Hauptbildschirm ist. Einen anderen wählst du unter **Beamer → Bildschirm**. Die Wahl wird gespeichert, **Automatisch** hebt sie auf. Ist der gewählte gerade nicht angeschlossen, nimmt MapCaster wieder automatisch einen.
 
-**Bleibt wach:** Solange MapCaster läuft, schaltet Windows die Bildschirme nicht wegen Untätigkeit ab. Zuklappen des Laptops und der Energiesparmodus des Beamers oder Fernsehers selbst gehen weiter.
+**Bleibt wach:** Solange MapCaster läuft, schaltet Windows die Bildschirme nicht wegen Untätigkeit ab (unter Linux mit KDE Plasma oder GNOME ebenso). Zuklappen des Laptops und der Energiesparmodus des Beamers oder Fernsehers selbst gehen weiter.
 
 **Beenden:** Fenster am Laptop schließen oder `Strg+Q`. Das Bild auf dem Tisch geht mit zu.
 

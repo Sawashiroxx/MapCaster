@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MapCaster
+Comment=Battlemap auf dem Spieltisch zeigen
+Exec=mapcaster
+Icon=mapcaster
+Terminal=false
+Categories=Game;RolePlaying;
+StartupWMClass=mapcaster
