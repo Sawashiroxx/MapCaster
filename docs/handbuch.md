@@ -39,6 +39,33 @@ Schließ das MapCaster-Fenster auf dem Laptop oder drück **Strg+Q**. Die schwar
 
 Lässt sich eine Datei nicht öffnen, zeigt MapCaster eine Meldung. Die bisherige Karte bleibt dann stehen.
 
+## Eigene Karten bauen (Baukasten)
+
+Über **Datei → Karten-Baukasten** (Strg+B) baust du eigene Dungeons Feld für Feld. Ein Feld ist später auf dem Tisch ein 1-Zoll-Feld.
+
+1. Links ein Werkzeug wählen:
+   - **Untergrund:** Steinboden, Holzboden, Gras, Wasser, Fels
+   - **Objekte:** Tür, Säule, Truhe, Fackel, Treppe, Geröll
+2. Mit **gedrückter linker Maustaste** über die Felder malen.
+3. **Rechte Maustaste** radiert: erst das Objekt, dann wird das Feld zu Fels.
+4. **Strg+Z** macht den letzten Strich rückgängig.
+
+Wände musst du nicht malen: Sie entstehen automatisch dort, wo Boden an Fels grenzt. Fackeln werfen Licht auf den Boden. Eine Tür stellt sich quer zum Gang.
+
+Unter **Karte**:
+
+| Knopf | Was passiert |
+|---|---|
+| Neu (leer) | Neue Karte in der eingestellten Größe (4 bis 100 Felder je Richtung) |
+| Beispiel | Öffnet "Die versunkene Gruft" zum Weiterbauen |
+| Öffnen / Speichern | Baukasten-Datei (`.mcmap`), um später weiterzubauen |
+| Als Bild | Speichert die Karte als PNG (100 Pixel pro Feld) |
+| **Auf den Tisch** | Öffnet die Karte sofort in MapCaster: DM-Fenster und Beamer, Nebel komplett zu (Strg+Enter) |
+
+Hast du nicht gespeichert, fragt der Baukasten vor dem Schließen nach.
+
+Tipp: Die fertige Karte hat 100 Pixel pro Feld, genau wie die voreingestellte Feldgröße beim Raster. Du musst also nichts einstellen.
+
 ## Fog of War (Nebel)
 
 Eine neu geöffnete Karte ist für die Spieler **komplett verdeckt**, der Tisch bleibt dunkel. Du siehst die Karte am Laptop leicht abgedunkelt und weißt so immer, was die Spieler noch nicht sehen.

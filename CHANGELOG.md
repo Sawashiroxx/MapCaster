@@ -7,7 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
-- Beispielkarte "Die versunkene Gruft" zum Ausprobieren: *Datei → Beispielkarte öffnen*. Komplett per Code gemalt (`packaging/make_sample_map.py`), frei von fremden Rechten.
+- Karten-Baukasten (*Datei → Karten-Baukasten*, Strg+B): eigene Karten Feld für Feld malen. Untergrund Stein, Holz, Gras, Wasser, Fels; Objekte Tür, Säule, Truhe, Fackel, Treppe, Geröll. Wände automatisch, Fackellicht, Rückgängig pro Strich. Speichern als `.mcmap`, Export als PNG, "Auf den Tisch" öffnet die Karte sofort.
+- Beispielkarte "Die versunkene Gruft" zum Ausprobieren: *Datei → Beispielkarte öffnen*, im Baukasten auch zum Weiterbauen. Mit dem Baukasten-Zeichner erzeugt (`packaging/make_sample_map.py`), frei von fremden Rechten.
 
 ### Geändert
 

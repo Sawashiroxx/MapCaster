@@ -36,6 +36,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 | `infrastructure` | Netzwerk und Betriebssystem: GitHub-Releases, geprüfter Download, Windows-Updater | `application`, `domain`, Standardbibliothek | Qt, UI |
 | `ui` | Qt-Fenster, Übersetzung Qt ↔ Domäne, Update-Dialoge | `application`, `domain`, `infrastructure`, `PySide6` | Spiellogik |
 | `app.py` | Startpunkt: Pfade, Logging, Einstellungen, Fenster | alles | – |
+| `builder_setup.py` | Teil des Startpunkts: verbindet den Karten-Baukasten | alles | – |
 
 **Warum so streng?** Die Domäne ist das Herz (Fog-Logik, Kalibrier-Mathematik). Ohne Qt-Abhängigkeit lässt sie sich schnell und vollständig testen. Die UI bleibt dünn und austauschbar.
 
@@ -72,6 +73,13 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 3. Ist es neuer, fragt das DM-Fenster nach. Bei Ja: `download_verified()` prüft Größe und SHA-256, `prepare_update()` entpackt mit Schutz gegen unsichere Pfade, `launch_detached()` startet das PowerShell-Skript, MapCaster beendet sich.
 4. Das Skript wartet auf das Ende, tauscht die Dateien mit Rücksicherung und startet MapCaster neu.
 5. Ergebnisse aus Threads kommen per Qt-Signal (QueuedConnection) sicher im UI-Thread an.
+
+### Karten-Baukasten
+
+1. `TileMap` (Domäne): Raster aus Feldern mit Untergrund (`Terrain`) und höchstens einem Objekt (`Prop`). Wände werden nicht gespeichert, sie ergeben sich aus "offen grenzt an Fels". Speicherformat JSON (`to_dict`/`from_dict`), eine Zeile = ein Text aus Buchstaben.
+2. `MapBuilder` (Anwendung): Werkzeug, Malen/Radieren, Rückgängig pro Strich (höchstens 50 Schritte).
+3. `tile_renderer.render_tile_map` (UI): malt Feld für Feld. Jedes Feld hat einen festen Zufall aus Startwert und Position, deshalb ändert Malen nur das betroffene Feld. Derselbe Zeichner erzeugt auch die Beispielkarte (`packaging/make_sample_map.py`).
+4. `BuilderWindow` und `BuilderCanvas` (UI) melden Dateiwünsche per Signal. `builder_setup.py` (Composition Root, wie `app.py`) verbindet sie mit `persistence/tile_map_file.py` und der `MapSession`. "Auf den Tisch" rendert mit 100 px pro Feld in den Temp-Ordner und lädt die Karte wie jede andere.
 
 ### Karte laden
 

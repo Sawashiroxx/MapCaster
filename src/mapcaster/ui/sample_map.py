@@ -9,6 +9,8 @@ from importlib.resources import files
 from pathlib import Path
 
 SAMPLE_MAP_FILE = "beispielkarte.png"
+# Dieselbe Karte als Baukasten-Datei, zum Weiterbauen.
+SAMPLE_PROJECT_FILE = "beispielkarte.mcmap"
 SAMPLE_MAP_CELL_PX = 100
 
 
@@ -19,3 +21,8 @@ def sample_map_path() -> Path:
     ``--onedir``), die Datei liegt also wirklich auf der Festplatte.
     """
     return Path(str(files("mapcaster.ui").joinpath("assets", SAMPLE_MAP_FILE)))
+
+
+def sample_project_path() -> Path:
+    """Pfad der Beispielkarte als Baukasten-Datei (``.mcmap``)."""
+    return Path(str(files("mapcaster.ui").joinpath("assets", SAMPLE_PROJECT_FILE)))

@@ -55,6 +55,7 @@ Alternativ: `uv run python -m mapcaster`.
 - **Karte öffnen**: *Datei → Karte öffnen …* oder `Strg+O` (PNG, JPG, WEBP). Die Karte erscheint im DM-Fenster und auf dem Beamer, eingepasst ohne Verzerrung.
 - **Beenden**: DM-Fenster schließen oder `Strg+Q`. Das Beamer-Fenster geht dann mit zu.
 - **Beispielkarte**: *Datei → Beispielkarte öffnen* lädt "Die versunkene Gruft" (25 × 18 Felder zu 100 px) zum Ausprobieren.
+- **Karten-Baukasten**: *Datei → Karten-Baukasten* (Strg+B): eigene Dungeons Feld für Feld malen (Boden, Wasser, Gras, Türen, Säulen, Fackeln …), Wände entstehen automatisch. Speichern als `.mcmap`, Export als PNG, "Auf den Tisch" öffnet die Karte sofort.
 - **Fog of War**: Neue Karten sind komplett verdeckt. Fläche *Nebel* in der Seitenleiste: `1` Pinsel auf, `2` Pinsel zu, `3` Rechteck auf, `4` Rechteck zu, `[` / `]` Pinselgröße. Auf dem Beamer ist Verdecktes schwarz, im DM-Fenster nur abgedunkelt.
 - **Raster und echter Maßstab**: Fläche *Raster*: `G` Raster an/aus, Feldgröße und Versatz der Karte einstellen. Einmal *Beamer kalibrieren* (Linie mit dem Lineal messen), dann `M` *Echter Maßstab*: 1 Feld = 1 Zoll auf dem Tisch. Rechte Maustaste im DM-Fenster verschiebt den Ausschnitt.
 - **Theme wechseln**: *Ansicht → Theme*. Die Wahl wird sofort gespeichert. Das Beamer-Bild bleibt immer schwarz.

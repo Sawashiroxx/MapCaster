@@ -73,6 +73,7 @@ class DmWindow(QMainWindow):
     closed = Signal()
     theme_selected = Signal(str)
     map_file_chosen = Signal(str)
+    builder_requested = Signal()
     update_check_requested = Signal()
     auto_update_toggled = Signal(bool)
     fog_tool_selected = Signal(str)
@@ -211,6 +212,11 @@ class DmWindow(QMainWindow):
         open_action.setShortcut(QKeySequence(OPEN_MAP_SHORTCUT))
         open_action.triggered.connect(self._ask_for_map_file)
 
+        builder_action = QAction("Karten-Bau&kasten …", self)
+        builder_action.setShortcut(QKeySequence("Ctrl+B"))
+        builder_action.setToolTip("Eigene Karten Feld für Feld bauen")
+        builder_action.triggered.connect(self.builder_requested.emit)
+
         sample_action = QAction("&Beispielkarte öffnen", self)
         sample_action.setToolTip("Mitgelieferte Testkarte, 25 x 18 Felder zu 100 px")
         sample_action.triggered.connect(lambda: self.map_file_chosen.emit(str(sample_map_path())))
@@ -223,6 +229,8 @@ class DmWindow(QMainWindow):
         file_menu = self.menuBar().addMenu("&Datei")
         file_menu.addAction(open_action)
         file_menu.addAction(sample_action)
+        file_menu.addSeparator()
+        file_menu.addAction(builder_action)
         file_menu.addSeparator()
         file_menu.addAction(quit_action)
 

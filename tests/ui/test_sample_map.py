@@ -1,6 +1,7 @@
 """Tests für die mitgelieferte Beispielkarte und ihren Generator."""
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -19,7 +20,8 @@ from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
-from mapcaster.ui.sample_map import SAMPLE_MAP_CELL_PX, sample_map_path
+from mapcaster.ui.sample_map import SAMPLE_MAP_CELL_PX, sample_map_path, sample_project_path
+from mapcaster.ui.tile_renderer import render_tile_map
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -82,15 +84,22 @@ def test_sample_map_flow_reaches_beamer(qtbot: QtBot, qapp: QApplication, tmp_pa
     assert beamer_window.map_view.has_fog  # neue Karte, also verdeckt
 
 
-def test_generator_is_deterministic_and_sized_by_cell(qtbot: QtBot) -> None:
-    generator = _generator()
+def test_rendering_is_deterministic_and_sized_by_cell(qtbot: QtBot) -> None:
+    tile_map = _generator().build()
 
-    first = generator.render(cell_px=10)
-    second = generator.render(cell_px=10)
+    first = render_tile_map(tile_map, 10)
+    second = render_tile_map(tile_map, 10)
 
-    assert (first.width(), first.height()) == (generator.COLUMNS * 10, generator.ROWS * 10)
+    assert (first.width(), first.height()) == (tile_map.columns * 10, tile_map.rows * 10)
     assert first == second
-    assert generator.render(cell_px=10, seed=1) != first
+    assert render_tile_map(tile_map, 10, seed=1) != first
+
+
+def test_shipped_project_matches_generator() -> None:
+    # Die mitgelieferte .mcmap muss genau das sein, was der Generator baut.
+    shipped = json.loads(sample_project_path().read_text(encoding="utf-8"))
+
+    assert shipped == _generator().build().to_dict()
 
 
 def test_shipped_map_matches_generator_size() -> None:

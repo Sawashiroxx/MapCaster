@@ -21,6 +21,7 @@ from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.themes import THEMES
 from mapcaster.application.updates import ReleaseFeed
+from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
@@ -117,6 +118,7 @@ def start_ui(
 
     dm_window.theme_selected.connect(on_theme_selected)
     _connect_maps(dm_window, beamer_window, session, fog, table)
+    connect_builder(dm_window, session)
     _connect_fog(dm_window, beamer_window, fog)
     _connect_table(dm_window, beamer_window, table, service)
 
