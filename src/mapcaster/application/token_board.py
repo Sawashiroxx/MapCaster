@@ -187,6 +187,24 @@ class TokenBoard:
             self._tokens[token_id] = dataclasses.replace(token, hidden=hidden)
             self._notify()
 
+    def edit(self, token_id: int, *, name: str, size: float, color: str) -> None:
+        """Ändert Name, Größe und Farbe eines Tokens.
+
+        Raises:
+            TokenError: Ungültige Werte. Dann bleibt alles, wie es war.
+        """
+        token = self._tokens.get(token_id)
+        if token is None:
+            return
+        try:
+            changed = dataclasses.replace(token, name=name.strip(), size=size, color=color)
+        except ValueError as error:
+            raise TokenError(str(error)) from error
+        if changed != token:
+            self._tokens[token_id] = changed
+            logger.info("Token %d geändert: '%s'.", token_id, changed.name)
+            self._notify()
+
     def set_notes(self, token_id: int, notes: str) -> None:
         """Ändert die Notizen eines Tokens.
 

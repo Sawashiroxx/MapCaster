@@ -32,8 +32,10 @@ from mapcaster.ui.map_view import (
     WALL_COLOR,
     WALL_DOOR,
     WALL_DRAW,
+    WALL_DRAW_DOOR,
     WALL_ERASE,
     WALL_LOCK,
+    WALL_SECRET,
     MapView,
 )
 from mapcaster.ui.qt_images import QtImageSizeReader
@@ -371,3 +373,66 @@ def test_dm_sees_lock_on_closed_door(qtbot: QtBot) -> None:
     view.set_walls((Wall(400, 500, 600, 500, door=True, locked=True),))
 
     assert view.grab().toImage().pixelColor(200, 205) == LOCK_COLOR
+
+
+def test_drawing_a_door_on_an_image_map(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.dm.resize(1200, 900)
+    t.walls.restore([Wall(0, 400, 1000, 400)])
+    t.panel.draw_door_action.trigger()
+    assert t.panel.current_tool == WALL_DRAW_DOOR
+    view = t.dm.map_view
+    transform = view.view_transform()
+    assert transform is not None
+    start, end = (QPoint(*(round(v) for v in transform.to_view(x, 402))) for x in (400.0, 500.0))
+
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+
+    doors = [w for w in t.walls.walls if w.door]
+    assert len(doors) == 1
+    assert (doors[0].y0, doors[0].y1) == (400, 400)
+    assert len(t.walls.walls) == 3
+
+
+def test_door_error_is_shown(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    errors: list[str] = []
+    monkeypatch.setattr(DmWindow, "show_error", lambda _w, m: errors.append(m))
+    t = Table(qtbot, qapp, tmp_path)
+
+    t.dm.map_view.door_drawn.emit(0.0, 0.0, 100.0, 0.0, 10.0)
+
+    assert "Erst eine Karte" in errors[0]
+
+
+def test_players_do_not_see_secret_doors_until_opened(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, map_file: Path
+) -> None:
+    t = Table(qtbot, qapp, tmp_path)
+    t.dm.map_file_chosen.emit(str(map_file))
+    t.dm.reveal_all_requested.emit()
+    t.beamer.resize(1000, 800)
+    t.walls.restore([Wall(400, 400, 600, 400, door=True)])
+
+    def middle() -> QColor:
+        view = t.beamer.map_view
+        transform = view.view_transform()
+        assert transform is not None
+        x, y = transform.to_view(500, 400)
+        return view.grab().toImage().pixelColor(round(x), round(y))
+
+    assert middle() == DOOR_WOOD
+    t.panel.secret_action.trigger()
+    assert t.panel.current_tool == WALL_SECRET
+    t.dm.map_view.secret_toggle_at.emit(500.0, 401.0, 10.0)
+    assert t.walls.walls[0].secret
+    assert middle() == MAP_COLOR
+
+    t.dm.map_view.door_toggle_at.emit(500.0, 401.0, 10.0)
+    assert t.walls.walls[0].open
+    assert not t.walls.walls[0].secret

@@ -5,6 +5,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Türen auf Bildkarten: Werkzeug "Tür ziehen" (D). Die Tür rastet in die Wand darunter ein und schneidet die passende Lücke.
+- Geheimtüren: Werkzeug "Geheimtür" (S). Die Spieler sehen die Tür erst, wenn du sie öffnest; im DM-Fenster ist sie lila gestrichelt.
+- Figuren, Monster, Fallen und Rätsel nachträglich ändern: "Ändern …" (F2) für Name, Größe und Farbe.
+
+### Geändert
+
+- Szenen mit Geheimtüren lassen sich nur ab 0.11.0 öffnen. Szenen ohne bleiben für ältere Versionen lesbar.
+
 ## [0.10.0] - 2026-12-01
 
 ### Hinzugefügt
@@ -212,7 +224,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.11.0
 [0.10.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.10.0
 [0.9.2]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.9.2
 [0.9.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.9.1

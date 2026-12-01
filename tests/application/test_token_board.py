@@ -227,3 +227,21 @@ def test_free_spot_without_map_uses_wish_position() -> None:
     goblin = TokenTemplate("Goblin", TokenKind.MONSTER)
 
     assert TokenBoard().free_spot(30, 40, goblin, GridSpec(100)) == (30, 40)
+
+
+def test_edit_changes_name_size_and_color() -> None:
+    board, seen = _board()
+    token = _add(board)
+
+    board.edit(token.token_id, name=" Boss 1 ", size=2.0, color="#2e6fd8")
+    changed = board.tokens[0]
+    assert (changed.name, changed.size, changed.color) == ("Boss 1", 2.0, "#2e6fd8")
+    assert (changed.x, changed.y, changed.notes) == (token.x, token.y, token.notes)
+
+    count = len(seen)
+    board.edit(token.token_id, name="Boss 1", size=2.0, color="#2e6fd8")  # nichts Neues
+    board.edit(99, name="x", size=1.0, color="#2e6fd8")  # unbekannt
+    assert len(seen) == count
+    with pytest.raises(TokenError, match="Name"):
+        board.edit(token.token_id, name=" ", size=1.0, color="#2e6fd8")
+    assert board.tokens[0] == changed

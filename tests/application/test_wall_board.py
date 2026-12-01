@@ -163,3 +163,66 @@ def test_lock_and_unlock_doors() -> None:
     unlocked = board.toggle_lock_near(50, 50, 10)
     assert unlocked == Wall(0, 50, 100, 50, door=True)
     assert board.toggle_lock_near(500, 500, 10) is None
+
+
+def test_drawn_door_snaps_into_the_wall_and_is_one_undo_step() -> None:
+    board, _ = _board()
+    wall = Wall(0, 100, 300, 100)
+    board.restore((wall, Wall(0, 0, 0, 300)))
+
+    door = board.draw_door((98, 104, 203, 95), None, 10)
+
+    assert door == Wall(98, 100, 203, 100, door=True)
+    assert set(board.walls) == {
+        Wall(0, 100, 98, 100),
+        Wall(203, 100, 300, 100),
+        Wall(0, 0, 0, 300),
+        door,
+    }
+    assert board.undo()
+    assert list(board.walls) == [wall, Wall(0, 0, 0, 300)]
+
+
+def test_door_away_from_walls_stays_where_it_was_drawn() -> None:
+    board, _ = _board()
+    board.restore([Wall(0, 100, 300, 100)])
+
+    door = board.draw_door((50, 200, 150, 200), None, 10)
+
+    assert board.walls == (Wall(0, 100, 300, 100), door)
+
+
+def test_door_with_grid_snaps_to_corners() -> None:
+    board, _ = _board()
+    board.restore([Wall(0, 100, 300, 100)])
+
+    assert board.draw_door((105, 95, 190, 108), GridSpec(100), 10) == Wall(
+        100, 100, 200, 100, door=True
+    )
+    assert board.draw_door((5, 5, 8, 8), GridSpec(100), 10) is None  # zu kurz
+    assert len(board.walls) == 3
+
+
+def test_drawing_a_door_needs_a_map_and_room() -> None:
+    with pytest.raises(WallError, match="Erst eine Karte"):
+        WallBoard().draw_door((0, 0, 100, 0), None, 10)
+    board, _ = _board()
+    board.restore([Wall(0, 0, 10, 0)] * MAX_WALLS)
+    with pytest.raises(WallError, match=str(MAX_WALLS)):
+        board.draw_door((0, 500, 100, 500), None, 10)
+    assert not board.can_undo
+
+
+def test_secret_door_is_revealed_by_opening() -> None:
+    board, _ = _board()
+    board.restore([Wall(0, 0, 100, 0, door=True, open=True)])
+
+    secret = board.toggle_secret_near(50, 0, 10)
+    assert secret == Wall(0, 0, 100, 0, door=True, secret=True)
+    locked = board.toggle_lock_near(50, 0, 10)
+    assert locked == Wall(0, 0, 100, 0, door=True, locked=True, secret=True)
+    opened = board.toggle_door_near(50, 0, 10)
+    assert opened == Wall(0, 0, 100, 0, door=True, open=True)
+    board.toggle_secret_near(50, 0, 10)
+    assert board.toggle_secret_near(50, 0, 10) == Wall(0, 0, 100, 0, door=True)
+    assert board.toggle_secret_near(50, 90, 10) is None

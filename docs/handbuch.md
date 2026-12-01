@@ -103,6 +103,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 5. **Verschieben:** im DM-Fenster mit der linken Maustaste ziehen. Ist das Raster eingeblendet, rastet es beim Loslassen im Feld ein (große Objekte auf den Linien).
 6. **Auswählen:** Objekt anklicken. Darunter stehen dann seine Notizen, und du kannst:
    - **Vor Spielern verstecken** (Taste H): Die Spieler sehen es nicht, du siehst es blass und gestrichelt. Fallen und Rätsel werden von Anfang an versteckt gesetzt. Haben die Spieler eine Falle entdeckt, schaltest du sie hier sichtbar.
+   - **Ändern …** (Taste F2): Name, Größe und Farbe ändern.
    - **Notizen …**: Notizen des Objekts ändern.
    - **Entfernen** (Entf): von der Karte nehmen.
 
@@ -127,10 +128,11 @@ Wandlinien sieht nur der DM (pink). Sie sind die Grundlage für Sicht und Licht,
   1. **Wand ziehen** (Taste W) wählen.
   2. Mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden an den Linienkreuzungen ein.
   3. **Rückgängig** (oder Strg+Z, solange ein Wand-Werkzeug gewählt ist) nimmt die letzte Änderung zurück (Zeichnen, Löschen, Tür, Schloss, bis zu 30 Schritte), **Wand löschen** (Taste E) entfernt die Wand, die du anklickst.
+  4. **Tür ziehen** (Taste D): mit gedrückter linker Maustaste entlang der Wand ziehen. Die Tür rastet in die Wand ein, die Wand bekommt dort eine Lücke. Beides zusammen ist ein Schritt für **Rückgängig**.
 - **Tür auf/zu** (Taste T): Tür anklicken öffnet sie, nochmal klicken schließt sie. Eine verschlossene Tür wird beim Öffnen aufgeschlossen.
 - **Schloss** (Taste L): Tür anklicken verschließt sie (eine offene Tür geht dabei zu), nochmal klicken schließt sie auf.
 - Später lassen offene Türen Licht und Sicht durch, geschlossene nicht.
-- Geheimtüren: Setze vorerst ein Rätsel "Geheimtür" (versteckt) an die Stelle.
+- **Geheimtür** (Taste S): Tür anklicken macht sie geheim, nochmal klicken wieder normal. Die Spieler sehen sie nicht, du siehst sie lila gestrichelt. Öffnest du sie mit **Tür auf/zu**, erscheint sie auf dem Tisch. Auf Baukasten-Karten ist an der Stelle der Durchgang im Bild zu sehen, dort verrät sich eine Geheimtür also selbst. Am besten passen sie auf Bildkarten, auf denen eine durchgehende Wand gemalt ist.
 - Solange ein Wand-Werkzeug aktiv ist, malst du keinen Nebel und verschiebst keine Figuren. Nochmal auf das Werkzeug klicken (oder ein Nebel-Werkzeug wählen) schaltet es ab.
 - **Wände anzeigen** blendet sie im DM-Fenster aus, ohne sie zu löschen.
 - Wände werden mit der Szene gesichert.
