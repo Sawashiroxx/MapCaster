@@ -1,0 +1,22 @@
+"""Dateien so schreiben, dass ein Absturz die alte Fassung heil lässt."""
+
+import os
+from pathlib import Path
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    """Schreibt erst in eine Zwischendatei und ersetzt dann das Ziel (UTF-8).
+
+    Der Ordner muss schon da sein.
+
+    Raises:
+        OSError: Wenn nicht geschrieben werden kann. Die alte Datei bleibt dann
+            unverändert, die Zwischendatei wird entfernt.
+    """
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise

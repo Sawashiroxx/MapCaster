@@ -225,7 +225,7 @@ Hat der Rechner am Spieltisch kein Internet, lade die ZIP woanders herunter (z. 
 MapCaster.exe --install-update "D:\MapCaster-0.6.0-windows.zip"
 ```
 
-Den Pfad ersetzt du durch den Ort deiner ZIP. MapCaster spielt das Update ein und startet neu.
+Den Pfad ersetzt du durch den Ort deiner ZIP. MapCaster spielt das Update ein und startet neu. Schließe MapCaster vorher: Läuft es noch, bricht der Befehl mit Exit-Code 3 ab.
 
 ## Wenn das Bild auf dem falschen Bildschirm landet
 

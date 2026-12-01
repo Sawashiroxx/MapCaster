@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 from mapcaster.domain.tile_map import TileMap, TileMapError
+from mapcaster.persistence.atomic_file import write_text_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ def save_tile_map(path: Path, tile_map: TileMap) -> None:
     """
     text = json.dumps(tile_map.to_dict(), indent=1, ensure_ascii=False) + "\n"
     try:
-        path.write_text(text, encoding="utf-8")
+        write_text_atomic(path, text)
     except OSError as error:
         msg = f"'{path.name}' konnte nicht gespeichert werden: {error}"
         raise TileMapFileError(msg) from error

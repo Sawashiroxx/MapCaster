@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.9.1`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.9.2`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -135,10 +135,11 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.3.0 | Fog of War ✅ |
 | 0.4.0 | Raster + 1-Zoll-Kalibrierung ✅ |
 | 0.5.0 | Seitenleiste, Karten-Baukasten, Beispielkarte ✅ |
-| 0.6.0 | Szenen speichern/laden, Auto-Speichern, Figuren (Token), Update ohne Internet |
-| 0.7.0 | Wände |
-| 0.8.0 | Nebel rückgängig, Türen auf/zu, Sichtberechnung, Leistungstest |
-| 0.9.0 | Monster, Fallen, Rätsel mit Vorlagen; Türen für Spieler sichtbar, verschlossene Türen |
+| 0.6.0 | Szenen speichern/laden, Auto-Speichern, Figuren (Token), Update ohne Internet ✅ |
+| 0.7.0 | Wände ✅ |
+| 0.8.0 | Nebel rückgängig, Türen auf/zu, Sichtberechnung, Leistungstest ✅ |
+| 0.9.0 | Monster, Fallen, Rätsel mit Vorlagen; Türen für Spieler sichtbar, verschlossene Türen ✅ |
+| 0.9.1, 0.9.2 | Fehlerbehebungen, MapCaster läuft nur einmal ✅ |
 | … | Licht und Sicht, Animationen |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | später | Kamera erkennt Figuren auf dem Tisch |

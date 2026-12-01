@@ -21,6 +21,7 @@ from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
 from mapcaster.domain.token import Token, TokenKind
 from mapcaster.domain.wall import Wall
+from mapcaster.persistence.atomic_file import write_text_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -42,11 +43,9 @@ def save_scene(path: Path, scene: Scene) -> None:
         SceneFileError: Wenn nicht geschrieben werden kann.
     """
     text = json.dumps(_to_dict(scene, path.parent), indent=1, ensure_ascii=False) + "\n"
-    temporary = path.with_name(path.name + ".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        temporary.write_text(text, encoding="utf-8")
-        os.replace(temporary, path)
+        write_text_atomic(path, text)
     except OSError as error:
         msg = f"'{path.name}' konnte nicht gespeichert werden: {error}"
         raise SceneFileError(msg) from error

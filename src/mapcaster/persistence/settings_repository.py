@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from mapcaster.application.settings import AppSettings
+from mapcaster.persistence.atomic_file import write_text_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -81,9 +82,9 @@ class JsonSettingsRepository:
         Raises:
             OSError: Wenn die Datei nicht geschrieben werden kann.
         """
-        self._file_path.parent.mkdir(parents=True, exist_ok=True)
         text = json.dumps(asdict(settings), indent=2, ensure_ascii=False)
-        self._file_path.write_text(text + "\n", encoding="utf-8")
+        self._file_path.parent.mkdir(parents=True, exist_ok=True)
+        write_text_atomic(self._file_path, text + "\n")
         logger.info("Einstellungen gespeichert: %s", self._file_path)
 
     def back_up_broken_file(self) -> Path | None:

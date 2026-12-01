@@ -2,13 +2,13 @@
 
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any
 
 from mapcaster.application.template_library import MAX_CUSTOM_TEMPLATES, TemplateError
 from mapcaster.domain.token import TokenKind
 from mapcaster.domain.token_template import TokenTemplate
+from mapcaster.persistence.atomic_file import write_text_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -64,11 +64,9 @@ class JsonTemplateRepository:
                 for t in templates
             ],
         }
-        temporary = self.path.with_name(self.path.name + ".tmp")
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            temporary.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8")
-            os.replace(temporary, self.path)
+            write_text_atomic(self.path, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
         except OSError as error:
             msg = f"Vorlagen konnten nicht gespeichert werden: {error}"
             raise TemplateError(msg) from error
