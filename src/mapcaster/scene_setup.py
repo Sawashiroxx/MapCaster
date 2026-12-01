@@ -184,18 +184,25 @@ class SceneController:
     def keep_before_change(self) -> None:
         """Vor einem Kartenwechsel: legt den Stand beiseite, wenn er sonst verloren wäre."""
         scene = self._keeper.capture()
-        if self._history is None or scene is None or scene in (self._safe, self._kept):
+        if scene is None or scene in (self._safe, self._kept):
             return
+        error = self._put_into_history(scene)
+        if error is not None:
+            self._window.show_error(f"Der bisherige Stand konnte nicht gesichert werden:\n{error}")
+
+    def _put_into_history(self, scene: Scene) -> Exception | None:
+        if self._history is None:
+            return None
         try:
             path = self._history.new_path(scene.map_path, datetime.now())
             save_scene(path, keep_map_with_scene(scene, path, self._autosave_file))
         except (SceneFileError, OSError) as error:
-            logger.exception("Stand vor dem Kartenwechsel nicht gesichert.")
-            self._window.show_error(f"Der bisherige Stand konnte nicht gesichert werden:\n{error}")
-            return
+            logger.exception("Stand nicht beiseitegelegt.")
+            return error
         self._kept = scene
         self._history.prune(scene.map_path)
         self._show_history()
+        return None
 
     def on_map_changed(self, *_map: object) -> None:
         """Nach einem Kartenwechsel: Eine frisch geöffnete Karte ist noch unberührt."""
@@ -305,6 +312,7 @@ class SceneController:
 
     def _keep_declined(self, scene: Scene) -> None:
         """Hebt eine abgelehnte Sitzung auf, bevor die nächste Karte sie überschreibt."""
+        self._put_into_history(scene)
         previous = self._previous_file
         if previous is None:
             return

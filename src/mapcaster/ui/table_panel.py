@@ -14,6 +14,7 @@ from mapcaster.ui.card import Card
 
 OVERVIEW_SHORTCUT = "U"
 BLACKOUT_SHORTCUT = "B"
+LIGHT_HINT_TEXT = "Licht siehst du erst bei Dunkelheit: Regler nach rechts."
 
 
 class TablePanel(Card):
@@ -90,7 +91,16 @@ class TablePanel(Card):
         )
         self.darkness_slider.valueChanged.connect(self.darkness_changed.emit)
         self.body.addWidget(self.darkness_slider)
+        self.light_hint = QLabel(LIGHT_HINT_TEXT)
+        self.light_hint.setObjectName("cardHint")
+        self.light_hint.setWordWrap(True)
+        self.light_hint.setVisible(False)
+        self.body.addWidget(self.light_hint)
         self.show_darkness(0)
+
+    def show_light_hint(self, visible: bool) -> None:
+        """Hinweis, wenn Figuren Licht tragen, es aber taghell ist."""
+        self.light_hint.setVisible(visible)
 
     def show_darkness(self, percent: int) -> None:
         """Zeigt die Dunkelheit, ohne sie zurückzumelden."""

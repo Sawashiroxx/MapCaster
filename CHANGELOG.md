@@ -5,6 +5,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.19.3] - 2026-12-01
+
+### Hinzugefügt
+
+- Nebel-Werkzeug *Nur Figuren* (`5`): schaltet Pinsel und Rechteck ab, bis du wieder eins wählst.
+
+### Behoben
+
+- Leere Menüs *Zuletzt benutzte Szenen* und *Frühere Stände* waren nur grau. Jetzt steht drin, wie sie sich füllen.
+- Eine beim Start abgelehnte Sitzung steht auch unter *Frühere Stände*.
+- Sicht der Figuren: Der ganze Weg beim Ziehen wird aufgedeckt, nicht nur das Ziel. Führt der Weg durch eine Wand oder geschlossene Tür, zählt nur das Ziel.
+- Ist die Sicht an, aber keine Figur hat eine Sichtweite, sagt die Fläche *Nebel* das.
+- Trägt eine Figur Licht, aber es ist taghell, sagt die Fläche *Tisch*, dass Licht erst bei Dunkelheit zu sehen ist.
+
 ## [0.19.2] - 2026-12-01
 
 ### Behoben
@@ -335,7 +349,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.2...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.3...HEAD
+[0.19.3]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.3
 [0.19.2]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.2
 [0.19.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.1
 [0.19.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.0

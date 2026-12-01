@@ -23,10 +23,12 @@ FOG_TOOLS: tuple[tuple[FogTool, str, str, str], ...] = (
     (FogTool.HIDE_BRUSH, "Pinsel zu", "Mit dem Pinsel verdecken", "2"),
     (FogTool.REVEAL_RECT, "Rechteck auf", "Rechteck aufziehen und aufdecken", "3"),
     (FogTool.HIDE_RECT, "Rechteck zu", "Rechteck aufziehen und verdecken", "4"),
+    (FogTool.OFF, "Nur Figuren", "Pinsel aus: Die Maus zieht nur Figuren", "5"),
 )
 # [ und ] ändern den Pinsel um diesen Faktor.
 BRUSH_STEP = 1.25
 SIGHT_SHORTCUT = "F"
+SIGHT_HINT_TEXT = "Keine Figur hat eine Sicht. Figur anklicken, F2, Sicht einstellen."
 
 
 class FogPanel(Card):
@@ -131,3 +133,12 @@ class FogPanel(Card):
         )
         self.sight_action.toggled.connect(self.sight_toggled.emit)
         self.body.addWidget(self.button_for(self.sight_action))
+        self.sight_hint = QLabel(SIGHT_HINT_TEXT)
+        self.sight_hint.setObjectName("cardHint")
+        self.sight_hint.setWordWrap(True)
+        self.sight_hint.setVisible(False)
+        self.body.addWidget(self.sight_hint)
+
+    def show_sight_hint(self, visible: bool) -> None:
+        """Hinweis, wenn keine Figur eine Sichtweite hat."""
+        self.sight_hint.setVisible(visible)

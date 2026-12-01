@@ -20,7 +20,7 @@ from mapcaster.domain.version import Version
 from mapcaster.persistence.scene_file import load_scene
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.builder_window import BuilderWindow
-from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.dm_window import NO_HISTORY_TEXT, NO_RECENT_TEXT, DmWindow
 from mapcaster.ui.qt_images import QtImageSizeReader
 
 
@@ -307,7 +307,8 @@ def test_recent_scenes_in_the_menu(
     messages = Messages(monkeypatch)
     table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
     menu = table.dm.recent_menu
-    assert not menu.isEnabled()
+    assert [a.text() for a in menu.actions()] == [NO_RECENT_TEXT]
+    assert not menu.actions()[0].isEnabled()
     _play(table, map_file)
     first, second = tmp_path / "Höhle & Co.mcscene", tmp_path / "Turm.mcscene"
     table.dm.scene_save_chosen.emit(str(first))
@@ -339,7 +340,8 @@ def _other_map(tmp_path: Path, name: str = "turm.png") -> Path:
 
 
 def _titles(table: Table) -> list[str]:
-    return [action.text().split(" (")[0] for action in table.dm.history_menu.actions()]
+    actions = table.dm.history_menu.actions()
+    return [a.text().split(" (")[0] for a in actions if a.isEnabled()]
 
 
 def test_switching_maps_keeps_the_unsaved_session(
@@ -527,3 +529,23 @@ def test_untouched_builder_map_is_not_kept(
     table.dm.map_file_chosen.emit(str(map_file))
 
     assert _titles(table) == []
+
+
+def test_empty_history_explains_itself_and_declined_sessions_show_up(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages = Messages(monkeypatch, answer=False)
+    autosave = tmp_path / "zuletzt.mcscene"
+    first = Table(qtbot, qapp, tmp_path, autosave)
+    assert [a.text() for a in first.dm.history_menu.actions()] == [NO_HISTORY_TEXT]
+    _play(first, map_file)
+    first.dm.close()
+
+    second = Table(qtbot, qapp, tmp_path, autosave)
+    qtbot.waitUntil(lambda: len(messages.questions) == 1)
+
+    qtbot.waitUntil(lambda: _titles(second) == ["gruft"])

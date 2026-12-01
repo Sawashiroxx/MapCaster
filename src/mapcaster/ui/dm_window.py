@@ -76,6 +76,8 @@ CALIBRATION_DECIMALS = {Units.METRIC: 1, Units.IMPERIAL: 2}
 MAP_FILE_FILTER = "Kartenbilder ({})".format(
     " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
 )
+NO_RECENT_TEXT = "Noch keine. Mit Szene speichern (Strg+S) legst du welche an."
+NO_HISTORY_TEXT = "Noch keine. Entstehen, wenn du ohne Speichern die Karte wechselst."
 
 
 class DmWindow(QMainWindow):
@@ -256,6 +258,7 @@ class DmWindow(QMainWindow):
     def _on_fog_tool(self, tool_value: str) -> None:
         tool = FogTool(tool_value)
         self.map_view.set_brush_mode(brush=tool.is_brush)
+        self.map_view.set_fog_locked(tool is FogTool.OFF)
         # Wer ein Nebel-Werkzeug wählt, will nicht mehr Wände zeichnen.
         self.wall_panel.release_tool()
         self.combat_panel.release_tool()
@@ -376,9 +379,9 @@ class DmWindow(QMainWindow):
         restore_action.triggered.connect(self.restore_last_requested.emit)
 
         self.recent_menu = QMenu("Z&uletzt benutzte Szenen", self)
-        self.recent_menu.setEnabled(False)
+        self.show_recent_scenes(())
         self.history_menu = QMenu("&Frühere Stände", self)
-        self.history_menu.setEnabled(False)
+        self.show_history(())
 
         previous_action = QAction("&Abgelehnte Sitzung öffnen", self)
         previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
@@ -414,7 +417,8 @@ class DmWindow(QMainWindow):
             action.setToolTip(path)
             action.triggered.connect(lambda _checked=False, path=path: self._open_recent(path))
             self.recent_menu.addAction(action)
-        self.recent_menu.setEnabled(bool(paths))
+        if not paths:
+            _add_hint(self.recent_menu, NO_RECENT_TEXT)
 
     def show_history(self, entries: Sequence[tuple[str, str]]) -> None:
         """Füllt *Datei → Frühere Stände* mit (Text, Pfad), den neuesten zuerst."""
@@ -423,7 +427,8 @@ class DmWindow(QMainWindow):
             action = QAction(text.replace("&", "&&"), self.history_menu)
             action.triggered.connect(lambda _checked=False, path=path: self._open_history(path))
             self.history_menu.addAction(action)
-        self.history_menu.setEnabled(bool(entries))
+        if not entries:
+            _add_hint(self.history_menu, NO_HISTORY_TEXT)
 
     def _open_history(self, path: str) -> None:
         self.history_chosen.emit(path)
@@ -691,3 +696,10 @@ class DmWindow(QMainWindow):
             return
         self.closed.emit()
         super().closeEvent(event)
+
+
+def _add_hint(menu: QMenu, text: str) -> None:
+    """Grauer Hinweis in einem leeren Menü, damit klar ist, wie es sich füllt."""
+    hint = QAction(text, menu)
+    hint.setEnabled(False)
+    menu.addAction(hint)

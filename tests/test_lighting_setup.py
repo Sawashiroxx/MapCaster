@@ -112,3 +112,18 @@ def test_new_map_is_bright_again_and_unchanged_light_is_not_redrawn(
 
     assert drawn[-1] is None
     assert table.slider.value() == 0
+
+
+def test_hint_when_light_is_carried_in_broad_daylight(table: Table) -> None:
+    hint = table.dm.table_panel.light_hint
+    table.tools.tokens.restore([])
+    table.tools.table.set_darkness(0)
+    assert hint.isHidden()
+
+    table.tools.tokens.restore([Token(1, "Rathix", 200, 200, light=4)])
+    assert not hint.isHidden()
+    table.tools.table.set_darkness(60)
+    assert hint.isHidden()
+    table.tools.table.set_darkness(0)
+    table.tools.tokens.remove(1)
+    assert hint.isHidden()

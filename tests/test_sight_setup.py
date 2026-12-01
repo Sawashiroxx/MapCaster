@@ -135,3 +135,73 @@ def test_undo_never_reveals_anything_new(table: Table) -> None:
 
     assert last == 0.0
     assert (table.tools.tokens.tokens[0].x, table.tools.tokens.tokens[0].y) == (200, 400)
+
+
+def _walk(table: Table, *spots: tuple[float, float]) -> None:
+    view = table.dm.map_view
+    view.token_pressed.emit(1)
+    for x, y in spots:
+        view.token_dragged.emit(1, x, y)
+    view.token_dropped.emit(1, *spots[-1])
+
+
+def _small_steps(y0: float, y1: float) -> list[tuple[float, float]]:
+    return [(200.0, y0 + (y1 - y0) * n / 20) for n in range(1, 21)]
+
+
+def test_the_whole_way_is_revealed_in_one_step(table: Table) -> None:
+    table.tools.tokens.restore([Token(1, "Held", 200, 50, sight=1)])
+    table.switch_on()
+    assert table.fogged(200, 400)
+
+    _walk(table, *_small_steps(50, 750))
+
+    for y in range(50, 760, 25):
+        assert not table.fogged(200, y)
+    assert table.fogged(350, 400)  # nur so weit, wie die Figur sieht
+    table.dm.undo_requested.emit()
+    assert table.fogged(200, 400)
+    assert not table.fogged(200, 50)
+
+
+def test_lifting_over_a_wall_reveals_only_the_end(table: Table) -> None:
+    table.tools.tokens.restore([Token(1, "Held", 200, 100, sight=1)])
+    table.tools.walls.restore([Wall(0, 400, 1000, 400)])
+    table.switch_on()
+
+    _walk(table, *_small_steps(100, 700))
+
+    assert table.fogged(200, 300)
+    assert table.fogged(200, 500)
+    assert not table.fogged(200, 700)
+
+
+def test_a_fast_straight_drag_reveals_the_way_too(table: Table) -> None:
+    table.tools.tokens.restore([Token(1, "Held", 200, 50, sight=1)])
+    table.switch_on()
+
+    _walk(table, (200.0, 750.0))
+
+    assert not table.fogged(200, 400)
+
+
+def test_switched_off_reveals_no_way(table: Table) -> None:
+    _walk(table, *_small_steps(400, 750))
+    table.dm.map_view.token_pressed.emit(99)
+    table.dm.map_view.token_dragged.emit(99, 10.0, 10.0)
+    table.dm.map_view.token_dropped.emit(99, 10.0, 10.0)
+
+    assert table.fogged(200, 600)
+
+
+def test_hint_when_no_figure_can_see(table: Table) -> None:
+    hint = table.dm.fog_panel.sight_hint
+    table.switch_on()
+    assert hint.isHidden()
+    table.tools.tokens.restore([Token(1, "Ratte 1", 200, 400)])
+    assert not hint.isHidden()
+    table.switch_on()  # aus
+    assert hint.isHidden()
+    table.switch_on()
+    table.tools.tokens.restore([])
+    assert hint.isHidden()

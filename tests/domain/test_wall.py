@@ -6,7 +6,14 @@ import pytest
 
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.tile_map import Prop, Terrain, TileMap
-from mapcaster.domain.wall import Wall, cut_out, project_onto, snap_to_corner, walls_from_tile_map
+from mapcaster.domain.wall import (
+    Wall,
+    crosses,
+    cut_out,
+    project_onto,
+    snap_to_corner,
+    walls_from_tile_map,
+)
 
 
 @pytest.mark.parametrize(
@@ -164,3 +171,20 @@ def test_project_onto_stays_on_the_wall() -> None:
 
     assert project_onto(wall, 30, 8) == (30, 0)
     assert project_onto(wall, 150, 8) == (100, 0)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "expected"),
+    [
+        ((50, -10), (50, 10), True),
+        ((50, -10), (50, 0), True),  # berührt
+        ((50, -10), (50, -1), False),
+        ((150, -10), (150, 10), False),  # daneben
+        ((-10, 0), (20, 0), True),  # auf derselben Linie, überlappt
+        ((110, 0), (120, 0), False),  # auf derselben Linie, dahinter
+        ((-10, -10), (5, 30), False),  # nur die Rechtecke überlappen
+    ],
+)
+def test_crosses(start: tuple[float, float], end: tuple[float, float], expected: bool) -> None:
+    assert crosses(Wall(0, 0, 100, 0), start, end) is expected
+    assert crosses(Wall(100, 0, 0, 0), end, start) is expected

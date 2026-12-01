@@ -36,6 +36,8 @@ class FogTool(Enum):
     HIDE_BRUSH = "hide_brush"
     REVEAL_RECT = "reveal_rect"
     HIDE_RECT = "hide_rect"
+    # Nur Figuren ziehen; die Maus ändert den Nebel nicht.
+    OFF = "off"
 
     @property
     def is_brush(self) -> bool:
@@ -201,7 +203,7 @@ class FogEditor:
 
     def apply_rect(self, x0: float, y0: float, x1: float, y1: float) -> None:
         """Wendet ein aufgezogenes Rechteck an (nur bei Rechteck-Werkzeugen)."""
-        if self._fog is None or self._tool.is_brush:
+        if self._fog is None or self._tool.is_brush or self._tool is FogTool.OFF:
             return
         before = self._fog.cells
         if self._tool.reveals:

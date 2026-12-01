@@ -84,6 +84,25 @@ class Wall:
         return math.hypot(x - (self.x0 + share * dx), y - (self.y0 + share * dy))
 
 
+def crosses(wall: Wall, start: tuple[float, float], end: tuple[float, float]) -> bool:
+    """Ob die Strecke von ``start`` nach ``end`` die Wand schneidet oder berührt."""
+
+    def side(a: tuple[float, float], b: tuple[float, float], p: tuple[float, float]) -> float:
+        return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+    first, last = (wall.x0, wall.y0), (wall.x1, wall.y1)
+    # Grobe Prüfung zuerst: Sie entscheidet auch, wenn alles auf einer Linie liegt.
+    for axis in (0, 1):
+        if max(start[axis], end[axis]) < min(first[axis], last[axis]):
+            return False
+        if min(start[axis], end[axis]) > max(first[axis], last[axis]):
+            return False
+    return (
+        side(first, last, start) * side(first, last, end) <= 0
+        and side(start, end, first) * side(start, end, last) <= 0
+    )
+
+
 def project_onto(wall: Wall, x: float, y: float) -> tuple[float, float]:
     """Nächster Punkt auf der Wandstrecke."""
     dx, dy = wall.x1 - wall.x0, wall.y1 - wall.y0

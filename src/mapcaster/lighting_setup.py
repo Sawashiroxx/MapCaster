@@ -45,12 +45,13 @@ class LightingController(QObject):
         """Rechnet die Dunkelheit neu, wenn sich etwas geändert hat."""
         state = self._tools.table.state
         self._dm.table_panel.show_darkness(state.darkness)
+        tokens = self._tools.tokens.tokens
+        carries_light = any(token.light > 0 and token.acts for token in tokens)
+        self._dm.table_panel.show_light_hint(carries_light and state.darkness == 0)
         battle_map = self._session.current_map
         wanted = None
         if battle_map is not None and state.darkness > 0:
-            lights = self._plan.lights(
-                self._tools.tokens.tokens, self._tools.walls.walls, state.grid
-            )
+            lights = self._plan.lights(tokens, self._tools.walls.walls, state.grid)
             wanted = ((battle_map.width, battle_map.height), state.darkness, lights)
         if wanted == self._shown:
             return
