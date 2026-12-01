@@ -10,6 +10,7 @@ Alle Koordinaten der öffentlichen Methoden sind **Kartenpixel**.
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 FOGGED = 255
@@ -18,6 +19,7 @@ REVEALED = 0
 # Längere Seite des Nebel-Rasters höchstens so viele Zellen: begrenzt Speicher
 # und Rechenzeit (2048 x 2048 = 4 MB) und ist feiner, als ein Pinsel je malt.
 MAX_CELLS_PER_SIDE = 2048
+MIN_POLYGON_POINTS = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +141,44 @@ class FogLayer:
     def reveal_rect(self, x0: float, y0: float, x1: float, y1: float) -> CellRect | None:
         """Deckt ein Rechteck auf; die Ecken dürfen in beliebiger Reihenfolge kommen."""
         return self._paint_rect(x0, y0, x1, y1, REVEALED)
+
+    def reveal_polygon(self, points: Sequence[tuple[float, float]]) -> CellRect | None:
+        """Deckt alle Zellen auf, deren Mitte im Polygon liegt.
+
+        Returns:
+            Der geänderte Bereich oder ``None``, wenn keine Zelle getroffen wurde.
+        """
+        if len(points) < MIN_POLYGON_POINTS:
+            return None
+        size = self.cell_size
+        cells = [(x / size, y / size) for x, y in points]
+        crossings = self._row_crossings(cells)
+        left, right, rows = self.columns, 0, []
+        for row, xs in crossings.items():
+            xs.sort()
+            # Je zwei Schnittpunkte begrenzen ein Stück. Genau auf der Kante bleibt zu.
+            for enter, leave in zip(xs[::2], xs[1::2], strict=True):
+                start = max(0, math.ceil(enter - 0.5))
+                end = min(self.columns, math.ceil(leave - 0.5))
+                if start >= end:
+                    continue
+                base = row * self.columns
+                self._cells[base + start : base + end] = bytes([REVEALED]) * (end - start)
+                left, right = min(left, start), max(right, end)
+                rows.append(row)
+        return CellRect(left, min(rows), right, max(rows) + 1) if rows else None
+
+    def _row_crossings(self, cells: Sequence[tuple[float, float]]) -> dict[int, list[float]]:
+        """Wo die Kanten eines Polygons die Zeilenmitten schneiden (Zeile -> x-Werte)."""
+        crossings: dict[int, list[float]] = {}
+        for (x0, y0), (x1, y1) in zip(cells, (*cells[1:], cells[0]), strict=True):
+            low, high = min(y0, y1), max(y0, y1)
+            # Zeilen, deren Mitte in [low, high) liegt.
+            first, last = max(0, math.ceil(low - 0.5)), min(self.rows, math.ceil(high - 0.5))
+            for row in range(first, last):
+                x = x0 + (row + 0.5 - y0) * (x1 - x0) / (y1 - y0)
+                crossings.setdefault(row, []).append(x)
+        return crossings
 
     def hide_rect(self, x0: float, y0: float, x1: float, y1: float) -> CellRect | None:
         """Verdeckt ein Rechteck; die Ecken dürfen in beliebiger Reihenfolge kommen."""

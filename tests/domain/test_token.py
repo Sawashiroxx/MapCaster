@@ -1,11 +1,12 @@
 """Tests für Token (Figuren)."""
 
 import math
+from typing import Any
 
 import pytest
 
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import MAX_NAME_LENGTH, Token, next_name, snap_to_grid
+from mapcaster.domain.token import MAX_NAME_LENGTH, MAX_SIGHT, Token, next_name, snap_to_grid
 
 GRID = GridSpec(100)
 
@@ -82,3 +83,9 @@ def test_snap_to_grid(
 
 def test_snap_respects_grid_offset() -> None:
     assert snap_to_grid(123, 178, 1.0, GridSpec(100, 10, 20)) == (160, 170)
+
+
+@pytest.mark.parametrize("sight", [-1, MAX_SIGHT + 1, True, 1.5])
+def test_invalid_sight_is_rejected(sight: Any) -> None:
+    with pytest.raises(ValueError, match="Sichtweite"):
+        Token(1, "Held", 0, 0, sight=sight)

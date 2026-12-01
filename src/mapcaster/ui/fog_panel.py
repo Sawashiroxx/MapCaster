@@ -26,6 +26,7 @@ FOG_TOOLS: tuple[tuple[FogTool, str, str, str], ...] = (
 )
 # [ und ] ändern den Pinsel um diesen Faktor.
 BRUSH_STEP = 1.25
+SIGHT_SHORTCUT = "F"
 
 
 class FogPanel(Card):
@@ -36,12 +37,14 @@ class FogPanel(Card):
         brush_radius_changed: Neuer Pinselradius in Kartenpixeln.
         reveal_all_clicked: "Alles auf" angeklickt (noch nicht bestätigt).
         hide_all_clicked: "Alles zu" angeklickt (noch nicht bestätigt).
+        sight_toggled: Nebel um Figuren lichten (``True``) oder nicht.
     """
 
     tool_selected = Signal(str)
     brush_radius_changed = Signal(int)
     reveal_all_clicked = Signal()
     hide_all_clicked = Signal()
+    sight_toggled = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; das erste Werkzeug ist gewählt."""
@@ -49,6 +52,7 @@ class FogPanel(Card):
         self._create_tools()
         self._create_brush_size()
         self._create_all_buttons()
+        self._create_sight()
 
     def _create_tools(self) -> None:
         group = QActionGroup(self)
@@ -116,3 +120,14 @@ class FogPanel(Card):
         self.body.addLayout(row)
         self.reveal_all_action = reveal_all
         self.hide_all_action = hide_all
+
+    def _create_sight(self) -> None:
+        self.sight_action = QAction("Sicht der Figuren", self)
+        self.sight_action.setCheckable(True)
+        self.sight_action.setShortcut(QKeySequence(SIGHT_SHORTCUT))
+        self.sight_action.setToolTip(
+            "Figuren mit Sichtweite lichten den Nebel um sich, Wände halten die Sicht auf "
+            f"(Taste {SIGHT_SHORTCUT})"
+        )
+        self.sight_action.toggled.connect(self.sight_toggled.emit)
+        self.body.addWidget(self.button_for(self.sight_action))

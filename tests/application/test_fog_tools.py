@@ -290,3 +290,20 @@ def test_painting_on_after_undo_is_a_step_of_its_own() -> None:
 
 def test_undo_without_map() -> None:
     assert not FogEditor().undo()
+
+
+def test_revealed_areas_are_one_undo_step() -> None:
+    editor = _editor_with_map()
+    assert editor.fog is not None
+    square = [(0.0, 0.0), (50.0, 0.0), (50.0, 50.0), (0.0, 50.0)]
+    other = [(100.0, 100.0), (150.0, 100.0), (150.0, 150.0), (100.0, 150.0)]
+
+    editor.reveal_areas([square, other])
+    assert not editor.fog.is_fogged(25, 25)
+    assert not editor.fog.is_fogged(125, 125)
+    editor.reveal_areas([square])  # nichts Neues: kein Schritt
+    editor.undo()
+
+    assert editor.fog.revealed_fraction() == 0.0
+    assert not editor.can_undo
+    FogEditor().reveal_areas([square])  # ohne Karte passiert nichts

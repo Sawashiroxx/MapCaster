@@ -30,6 +30,7 @@ class AppSettings:
             auf dem Tisch 1 Zoll messen. Aus der Zeit vor den Geräteprofilen;
             das erste Tisch-Gerät im Vollbild übernimmt den Wert.
         display_profiles: Kalibrierung, Drehung und Helligkeit je Gerät.
+        auto_reveal: Nebel um Figuren mit Sichtweite lichten.
     """
 
     log_level: str = "INFO"
@@ -38,6 +39,7 @@ class AppSettings:
     check_for_updates: bool = True
     beamer_pixels_per_inch: float | None = None
     display_profiles: Mapping[str, DisplayProfile] = field(default_factory=dict)
+    auto_reveal: bool = False
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -58,6 +60,10 @@ class AppSettings:
             raise TypeError(msg)
         if not isinstance(self.check_for_updates, bool):
             msg = "check_for_updates muss true oder false sein."
+            raise TypeError(msg)
+
+        if not isinstance(self.auto_reveal, bool):
+            msg = "auto_reveal muss true oder false sein."
             raise TypeError(msg)
 
         profiles = self.display_profiles

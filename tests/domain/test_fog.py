@@ -12,6 +12,7 @@ from mapcaster.domain.fog import (
     FogLayer,
     FogSnapshot,
 )
+from mapcaster.domain.visibility import polygon_contains
 
 
 def test_starts_completely_fogged() -> None:
@@ -251,3 +252,25 @@ def test_snapshot_rejects_inconsistent_data(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         FogSnapshot(columns, rows, cell_size, cells)
+
+
+def test_reveal_polygon_matches_point_in_polygon() -> None:
+    fog = FogLayer(200, 150)
+    polygon = [(20.0, 10.0), (180.0, 40.0), (120.0, 140.0), (90.0, 60.0), (-30.0, 120.0)]
+
+    area = fog.reveal_polygon(polygon)
+
+    assert area is not None
+    for row in range(150):
+        for column in range(200):
+            x, y = column + 0.5, row + 0.5
+            assert fog.is_fogged(x, y) is not polygon_contains(polygon, x, y)
+
+
+def test_reveal_polygon_outside_or_degenerate_changes_nothing() -> None:
+    fog = FogLayer(100, 100)
+
+    assert fog.reveal_polygon([(0, 0), (10, 10)]) is None
+    assert fog.reveal_polygon([(200, 200), (300, 200), (250, 300)]) is None
+    assert fog.reveal_polygon([(1, 1), (1.2, 1), (1.1, 1.2)]) is None  # trifft keine Zellmitte
+    assert fog.revealed_fraction() == 0.0

@@ -19,6 +19,9 @@ RED, GREEN, GREY, PURPLE, YELLOW, BLUE = (
     "#2e6fd8",
 )
 
+# 8 Felder = 40 Fuß, so weit reicht eine Fackel.
+HERO_SIGHT = 8
+
 
 @dataclass(frozen=True, slots=True)
 class TokenTemplate:
@@ -32,6 +35,7 @@ class TokenTemplate:
         notes: Notizen für den DM.
         hidden: Ob das Token versteckt gesetzt wird.
         builtin: Eingebaut (nicht löschbar) oder vom DM angelegt.
+        sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
     """
 
     name: str
@@ -41,6 +45,7 @@ class TokenTemplate:
     notes: str = ""
     hidden: bool = False
     builtin: bool = False
+    sight: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte mit denselben Regeln wie ein Token.
@@ -62,6 +67,7 @@ class TokenTemplate:
             self.hidden,
             self.kind,
             self.notes,
+            self.sight,
         )
 
 
@@ -78,7 +84,11 @@ def _puzzle(name: str, notes: str) -> TokenTemplate:
 
 
 BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
-    TokenTemplate("Held 1", TokenKind.FIGURE, 1.0, BLUE, builtin=True),
+    TokenTemplate("Held 1", TokenKind.FIGURE, 1.0, BLUE, builtin=True, sight=HERO_SIGHT),
+    # Für echte Miniaturen: auf dem Tisch unsichtbar, lichtet aber den Nebel.
+    TokenTemplate(
+        "Gruppe", TokenKind.FIGURE, 1.0, BLUE, hidden=True, builtin=True, sight=HERO_SIGHT
+    ),
     TokenTemplate("NSC 1", TokenKind.FIGURE, 1.0, GREEN, builtin=True),
     _monster("Ratte 1", 0.5),
     _monster("Goblin 1"),

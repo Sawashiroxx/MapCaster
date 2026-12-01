@@ -11,7 +11,7 @@ großer Nebel roh 4 MB hat, meist aber nur wenige KB ergibt.
 import logging
 import math
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from enum import Enum
 
 from mapcaster.domain.battle_map import BattleMap
@@ -203,6 +203,15 @@ class FogEditor:
             changed = self._fog.hide_rect(x0, y0, x1, y1)
         if changed is not None:
             self._finish_step(before)
+
+    def reveal_areas(self, areas: Iterable[Sequence[tuple[float, float]]]) -> None:
+        """Deckt mehrere Flächen (Polygone) auf, zusammen ein Rückgängig-Schritt."""
+        if self._fog is None:
+            return
+        before = self._fog.cells
+        for area in areas:
+            self._fog.reveal_polygon(area)
+        self._finish_step(before)
 
     def reveal_all(self) -> None:
         """Deckt die ganze Karte auf."""

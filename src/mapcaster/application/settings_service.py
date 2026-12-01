@@ -55,6 +55,11 @@ class SettingsService:
         self._settings = dataclasses.replace(self._settings, check_for_updates=enabled)
         self._save(f"Update-Suche beim Start: {'an' if enabled else 'aus'}")
 
+    def set_auto_reveal(self, enabled: bool) -> None:
+        """Schaltet das Lichten des Nebels um Figuren ein oder aus und speichert das."""
+        self._settings = dataclasses.replace(self._settings, auto_reveal=enabled)
+        self._save(f"Sicht der Figuren: {'an' if enabled else 'aus'}")
+
     def set_beamer_display_name(self, name: str | None) -> None:
         """Speichert, auf welchen Bildschirm das Beamer-Fenster gehört.
 

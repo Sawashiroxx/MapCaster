@@ -1,4 +1,4 @@
-"""Dialog zum Ändern einer Figur auf der Karte: Name, Größe, Farbe."""
+"""Dialog zum Ändern einer Figur auf der Karte: Name, Größe, Farbe, Sichtweite."""
 
 from dataclasses import dataclass
 
@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from mapcaster.domain.token import MAX_NAME_LENGTH, Token
-from mapcaster.ui.token_panel import TOKEN_COLOR_CHOICES, TOKEN_SIZE_CHOICES, color_icon
+from mapcaster.ui.token_panel import TOKEN_COLOR_CHOICES, TOKEN_SIZE_CHOICES, color_icon, sight_box
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,11 +23,13 @@ class TokenValues:
         name: Anzeigename.
         size: Größe in Rasterfeldern.
         color: Farbe ``#rrggbb``.
+        sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
     """
 
     name: str
     size: float
     color: str
+    sight: int = 0
 
 
 class TokenDialog(QDialog):
@@ -52,6 +54,8 @@ class TokenDialog(QDialog):
             self.color_box.addItem(color_icon(token.color), token.color, token.color)
         self.color_box.setCurrentIndex(self.color_box.findData(token.color))
 
+        self.sight_box = sight_box(token.sight)
+
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -62,6 +66,7 @@ class TokenDialog(QDialog):
         form.addRow("Name", self.name_edit)
         form.addRow("Größe", self.size_box)
         form.addRow("Farbe", self.color_box)
+        form.addRow("Sicht", self.sight_box)
         form.addRow(self.buttons)
 
     def values(self) -> TokenValues:
@@ -70,6 +75,7 @@ class TokenDialog(QDialog):
             self.name_edit.text().strip(),
             float(self.size_box.currentData()),
             str(self.color_box.currentData()),
+            self.sight_box.value(),
         )
 
     def _check_name(self, text: str) -> None:

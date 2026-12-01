@@ -98,6 +98,7 @@ class TemplateLibrary:
             template.notes,
             template.hidden,
             builtin=False,
+            sight=template.sight,
         )
         updated = [t for t in self._custom if (t.name, t.kind) != (own.name, own.kind)]
         if len(updated) >= MAX_CUSTOM_TEMPLATES:

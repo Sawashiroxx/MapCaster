@@ -526,4 +526,5 @@ def test_token_dialog_shows_and_returns_values(qtbot: QtBot) -> None:
     dialog.size_box.setCurrentIndex(1)
     dialog.color_box.setCurrentIndex(0)
     assert ok.isEnabled()
-    assert dialog.values() == TokenValues("Ork 2", 1.0, "#c0392b")
+    dialog.sight_box.setValue(6)
+    assert dialog.values() == TokenValues("Ork 2", 1.0, "#c0392b", 6)

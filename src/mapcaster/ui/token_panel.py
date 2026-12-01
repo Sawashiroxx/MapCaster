@@ -8,7 +8,7 @@ Die Fläche entscheidet nichts selbst, sie meldet per Signal.
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -18,10 +18,18 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QSpinBox,
     QWidget,
 )
 
-from mapcaster.domain.token import MAX_NAME_LENGTH, MAX_NOTES_LENGTH, Token, TokenKind, next_name
+from mapcaster.domain.token import (
+    MAX_NAME_LENGTH,
+    MAX_NOTES_LENGTH,
+    MAX_SIGHT,
+    Token,
+    TokenKind,
+    next_name,
+)
 from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.ui.card import Card
 
@@ -61,6 +69,20 @@ def color_icon(color: str) -> QIcon:
     return QIcon(pixmap)
 
 
+def sight_box(value: int) -> QSpinBox:
+    """Eingabe der Sichtweite in Feldern."""
+    box = QSpinBox()
+    box.setRange(0, MAX_SIGHT)
+    box.setSpecialValueText("keine")
+    box.setSuffix(" Felder")
+    box.setValue(value)
+    box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+    # Nur per Klick, sonst landen Tastenkürzel als Ziffern im Feld.
+    box.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+    box.setToolTip("So weit lichtet sich der Nebel, wenn die Sicht der Figuren an ist")
+    return box
+
+
 class TokenPanel(Card):
     """Objekte anlegen, Vorlagen verwalten, Ausgewähltes bearbeiten.
 
@@ -70,7 +92,7 @@ class TokenPanel(Card):
         delete_template_requested: Diese eigene Vorlage löschen (:class:`TokenTemplate`).
         hide_toggled: Ausgewähltes vor den Spielern verstecken (``True``) oder zeigen.
         edit_notes_requested: Notizen des Ausgewählten bearbeiten.
-        edit_requested: Name, Größe und Farbe des Ausgewählten ändern.
+        edit_requested: Name, Größe, Farbe und Sicht des Ausgewählten ändern.
         remove_requested: Ausgewähltes entfernen.
     """
 
@@ -131,6 +153,11 @@ class TokenPanel(Card):
             self.color_box.addItem(color_icon(color), text, color)
         form.addRow("Farbe", self.color_box)
 
+        self.sight_box = sight_box(0)
+        self.sight_box.setObjectName("token_sight")
+        self.sight_box.editingFinished.connect(self.sight_box.clearFocus)
+        form.addRow("Sicht", self.sight_box)
+
         self.notes_edit = QPlainTextEdit()
         self.notes_edit.setObjectName("token_notes")
         self.notes_edit.setPlaceholderText("Notizen nur für dich (Werte, Lösung …)")
@@ -178,7 +205,7 @@ class TokenPanel(Card):
         self.notes_action.triggered.connect(self.edit_notes_requested.emit)
         self.edit_action = QAction("Ändern …", self)
         self.edit_action.setShortcut(QKeySequence(EDIT_SHORTCUT))
-        self.edit_action.setToolTip(f"Name, Größe und Farbe ändern (Taste {EDIT_SHORTCUT})")
+        self.edit_action.setToolTip(f"Name, Größe, Farbe und Sicht ändern (Taste {EDIT_SHORTCUT})")
         self.edit_action.triggered.connect(self.edit_requested.emit)
         self.remove_action = QAction("Entfernen", self)
         self.remove_action.setShortcut(QKeySequence(REMOVE_SHORTCUT))
@@ -251,6 +278,7 @@ class TokenPanel(Card):
         self.color_box.setCurrentIndex(color)
         self.notes_edit.setPlainText(template.notes)
         self.hidden_check.setChecked(template.hidden)
+        self.sight_box.setValue(template.sight)
 
     def current_template(self) -> TokenTemplate | None:
         """Die eingestellten Werte als Vorlage, oder ``None`` bei ungültigen Werten."""
@@ -264,6 +292,7 @@ class TokenPanel(Card):
                 str(self.color_box.currentData()),
                 notes,
                 self.hidden_check.isChecked(),
+                sight=self.sight_box.value(),
             )
         except ValueError:
             return None

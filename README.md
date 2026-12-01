@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token und 1-Zoll-Raster. Auch für einen Fernseher im Tisch. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.12.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.13.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -92,6 +92,7 @@ Beispiel:
 | `check_for_updates` | `true` | Beim Start nach einer neuen Version suchen. Auch über *Hilfe → Beim Start nach Updates suchen*. |
 | `beamer_pixels_per_inch` | `null` | Ergebnis der Kalibrierung (Beamerpixel pro Zoll auf dem Tisch). `null` = noch nicht kalibriert. Einfacher über *Beamer kalibrieren*. |
 | `display_profiles` | `{}` | Kalibrierung, Drehung und Helligkeit je Gerät. Trägt MapCaster selbst ein. |
+| `auto_reveal` | `false` | Nebel um Figuren lichten. Einfacher über *Nebel → Sicht der Figuren*. |
 | `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
 Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten, schreibt den Fehler ins Log und sichert die Datei als `settings.json.kaputt`, damit das nächste Speichern nichts überschreibt.
@@ -144,6 +145,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.10.0 | Beamer-Bildschirm wählen, an- und abstecken, Zoom im DM-Fenster ✅ |
 | 0.11.0, 0.11.1 | Türen auf Bildkarten zeichnen, Geheimtüren, Figuren nachträglich ändern ✅ |
 | 0.12.0 | Überblick, Schwarzbild, Bild drehen und dimmen, Werte je Gerät ✅ |
+| 0.13.0 | Nebel lichtet sich um Figuren (zuschaltbar) ✅ |
 | … | Licht und Sicht, Animationen |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | später | Kamera erkennt Figuren auf dem Tisch |

@@ -95,3 +95,8 @@ def test_pixels_per_inch_rejects_implausible(value: float) -> None:
 def test_display_profiles_must_map_devices_to_profiles(profiles: Any) -> None:
     with pytest.raises(TypeError, match="display_profiles"):
         AppSettings(display_profiles=profiles)
+
+
+def test_auto_reveal_must_be_bool() -> None:
+    with pytest.raises(TypeError, match="auto_reveal"):
+        AppSettings(auto_reveal="ja")  # type: ignore[arg-type]
