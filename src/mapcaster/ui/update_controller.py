@@ -42,7 +42,7 @@ class InstallSteps:
     prepare: Callable[[Path, Path], windows_installer.PreparedUpdate] = (
         windows_installer.prepare_update
     )
-    launch: Callable[[list[str]], None] = windows_installer.launch_detached
+    launch: Callable[[list[str], Path], None] = windows_installer.launch_detached
     open_url: Callable[[str], object] = field(
         default=lambda url: QDesktopServices.openUrl(QUrl(url))
     )
@@ -228,7 +228,7 @@ class UpdateController(QObject):
                 process_id=os.getpid(),
                 restart=target / windows_installer.EXE_NAME,
             )
-            self._steps.launch(command)
+            self._steps.launch(command, prepared.log)
         except UpdateError as error:
             logger.exception("Update konnte nicht installiert werden.")
             self._window.show_error(f"Das Update konnte nicht installiert werden.\n\n{error}")

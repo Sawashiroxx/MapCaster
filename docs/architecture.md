@@ -70,7 +70,7 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 
 1. Nach dem Start (abschaltbar) oder über *Hilfe → Nach Updates suchen* startet `UpdateController.check()` einen Hintergrund-Thread.
 2. `find_update()` (Anwendung) holt über `GitHubReleaseFeed` (Infrastruktur) das neueste Release und vergleicht mit `Version` (Domäne).
-3. Ist es neuer, fragt das DM-Fenster nach. Bei Ja: `download_verified()` prüft Größe und SHA-256, `prepare_update()` entpackt mit Schutz gegen unsichere Pfade, `launch_detached()` startet das PowerShell-Skript, MapCaster beendet sich.
+3. Ist es neuer, fragt das DM-Fenster nach. Bei Ja: `download_verified()` prüft Größe und SHA-256, `prepare_update()` entpackt mit Schutz gegen unsichere Pfade, `launch_detached()` startet das PowerShell-Skript mit versteckter Konsole (`CREATE_NO_WINDOW`, aus einem Windows-Job gelöst) und wartet, bis es seine `update.log` angelegt hat. Erst dann beendet sich MapCaster; läuft das Skript nicht an, bleibt MapCaster offen und meldet den Fehler.
 4. Das Skript wartet auf das Ende, tauscht die Dateien mit Rücksicherung und startet MapCaster neu.
 5. Ergebnisse aus Threads kommen per Qt-Signal (QueuedConnection) sicher im UI-Thread an.
 

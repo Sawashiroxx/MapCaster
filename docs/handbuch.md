@@ -138,7 +138,7 @@ Ohne Internet passiert einfach nichts. MapCaster funktioniert trotzdem.
 
 Tipp: Lege den MapCaster-Ordner z. B. auf den Desktop oder in *Dokumente*. In *C:\Programme* darf MapCaster sich nicht selbst aktualisieren.
 
-Klappt ein Update nicht, startet die alte Version wieder und nichts geht verloren. Was passiert ist, steht in `update.log` im Ordner `%TEMP%\mapcaster-update-…` (in die Adresszeile des Explorers `%TEMP%` eingeben).
+Klappt ein Update nicht, bleibt MapCaster offen und zeigt eine Fehlermeldung, oder die alte Version startet wieder. Es geht nichts verloren. Was passiert ist, steht in `update.log` im Ordner `%TEMP%\mapcaster-update-…` (in die Adresszeile des Explorers `%TEMP%` eingeben).
 
 ## Wenn das Bild auf dem falschen Bildschirm landet
 
