@@ -163,7 +163,7 @@ def test_beamer_view_ignores_mouse(qtbot: QtBot) -> None:
 
 
 def _toolbar_action(window: DmWindow, text: str) -> QAction:
-    found = [a for a in window.fog_toolbar.actions() if a.text() == text]
+    found = [a for a in window.fog_panel.actions() if a.text() == text]
     assert len(found) == 1, text
     return found[0]
 
@@ -172,9 +172,9 @@ def test_fog_toolbar_is_disabled_until_a_map_is_shown(qtbot: QtBot) -> None:
     window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(window)
 
-    assert not window.fog_toolbar.isEnabled()
+    assert not window.fog_panel.isEnabled()
     window.show_map(_pixmap())
-    assert window.fog_toolbar.isEnabled()
+    assert window.fog_panel.isEnabled()
 
 
 @pytest.mark.parametrize(
@@ -208,8 +208,8 @@ def test_brush_slider_and_bracket_shortcuts(qtbot: QtBot) -> None:
     assert slider is not None
     values: list[int] = []
     window.brush_radius_changed.connect(values.append)
-    bigger = next(a for a in window.actions() if a.text() == "Pinsel größer")
-    smaller = next(a for a in window.actions() if a.text() == "Pinsel kleiner")
+    bigger = window.fog_panel.brush_bigger_action
+    smaller = window.fog_panel.brush_smaller_action
 
     slider.setValue(100)
     bigger.trigger()

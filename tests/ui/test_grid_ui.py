@@ -24,7 +24,7 @@ from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.calibration_pattern import LINE_FRACTION
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
-from mapcaster.ui.grid_toolbar import GridToolbar
+from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import GRID_COLOR, VIEWPORT_COLOR, MapView
 
 LEFT_COLOR = QColor("#c0392b")
@@ -280,10 +280,10 @@ def test_calibration_line_length_stays_fixed(qtbot: QtBot) -> None:
 # --- Werkzeugleiste --------------------------------------------------------
 
 
-def _toolbar(qtbot: QtBot) -> tuple[DmWindow, GridToolbar]:
+def _toolbar(qtbot: QtBot) -> tuple[DmWindow, GridPanel]:
     window = DmWindow(THEMES, DEFAULT_THEME_ID)
     qtbot.addWidget(window)
-    return window, window.grid_toolbar
+    return window, window.grid_panel
 
 
 def test_toolbar_reports_grid_values(qtbot: QtBot) -> None:
@@ -310,16 +310,22 @@ def test_true_scale_is_locked_until_calibrated(qtbot: QtBot) -> None:
     _window, toolbar = _toolbar(qtbot)
 
     assert not toolbar.true_scale_action.isEnabled()
+    assert "nicht kalibriert" in toolbar.calibration_label.text()
 
-    toolbar.set_true_scale_available(available=True)
+    toolbar.set_calibration(100)  # ganze Zahl, wie sie aus settings.json kommen kann
+    assert "100" in toolbar.calibration_label.text()
+    toolbar.set_calibration(41.25)
+    assert toolbar.true_scale_action.isEnabled()
+    assert "41" in toolbar.calibration_label.text()
     toolbar.true_scale_action.setChecked(True)
-    toolbar.set_true_scale_available(available=False)
+    toolbar.set_calibration(None)
 
     assert not toolbar.true_scale_action.isEnabled()
     assert not toolbar.true_scale_action.isChecked()
+    assert "nicht kalibriert" in toolbar.calibration_label.text()
 
 
-def _active(qtbot: QtBot) -> tuple[DmWindow, GridToolbar]:
+def _active(qtbot: QtBot) -> tuple[DmWindow, GridPanel]:
     window, toolbar = _toolbar(qtbot)
     # waitExposed/waitActive warten nur als Kontextmanager (pytest-qt-Doku).
     with qtbot.waitExposed(window):
@@ -350,8 +356,8 @@ def test_spin_boxes_do_not_grab_focus_on_start(qtbot: QtBot) -> None:
 
 def test_digits_go_into_spin_box_and_focus_returns_after_enter(qtbot: QtBot) -> None:
     window, toolbar = _active(qtbot)
-    window.fog_toolbar.setEnabled(True)
-    tools = window.fog_toolbar.actions()[:4]
+    window.fog_panel.setEnabled(True)
+    tools = window.fog_panel.actions()[:4]
     box = toolbar.cell_size
     box.setFocus()
     box.selectAll()
@@ -430,12 +436,12 @@ def test_calibration_flow_saves_and_unlocks_true_scale(
 
     monkeypatch.setattr(dm, "ask_calibration_cm", measure)
 
-    dm.grid_toolbar.calibrate_action.trigger()
+    dm.grid_panel.calibrate_action.trigger()
 
     assert calibrating_while_asked == [True]
     assert not beamer.is_calibrating
     assert service.current.beamer_pixels_per_inch == pytest.approx(100)
-    assert dm.grid_toolbar.true_scale_action.isEnabled()
+    assert dm.grid_panel.true_scale_action.isEnabled()
     assert messages and "100.0" in messages[0]
     # Gespeichert, also auch nach einem Neustart da.
     reloaded = JsonSettingsRepository(tmp_path / "s.json").load()
@@ -450,11 +456,11 @@ def test_cancelled_calibration_changes_nothing(
     )
     monkeypatch.setattr(dm, "ask_calibration_cm", lambda: None)
 
-    dm.grid_toolbar.calibrate_action.trigger()
+    dm.grid_panel.calibrate_action.trigger()
 
     assert not beamer.is_calibrating
     assert service.current.beamer_pixels_per_inch is None
-    assert not dm.grid_toolbar.true_scale_action.isEnabled()
+    assert not dm.grid_panel.true_scale_action.isEnabled()
     assert messages == []
 
 
@@ -466,7 +472,7 @@ def test_implausible_calibration_shows_error(
     )
     monkeypatch.setattr(dm, "ask_calibration_cm", lambda: 0.1)
 
-    dm.grid_toolbar.calibrate_action.trigger()
+    dm.grid_panel.calibrate_action.trigger()
 
     assert not beamer.is_calibrating
     assert service.current.beamer_pixels_per_inch is None
@@ -484,7 +490,7 @@ def test_true_scale_flow_with_grid_and_panning(
         monkeypatch,
         AppSettings(check_for_updates=False, beamer_pixels_per_inch=100),
     )
-    toolbar = dm.grid_toolbar
+    toolbar = dm.grid_panel
     assert toolbar.true_scale_action.isEnabled()  # gespeicherte Kalibrierung gilt sofort
 
     dm.map_file_chosen.emit(str(_map_file(tmp_path)))
@@ -518,7 +524,7 @@ def test_grid_toggle_reaches_both_views(
     )
     dm.map_file_chosen.emit(str(_map_file(tmp_path)))
     dm.reveal_all_requested.emit()  # sonst verdeckt der Nebel das Raster auf dem Beamer
-    toolbar = dm.grid_toolbar
+    toolbar = dm.grid_panel
     toolbar.cell_size.setValue(100)
     dm_before = dm.map_view.grab().toImage()
     beamer_before = beamer.map_view.grab().toImage()
@@ -543,7 +549,7 @@ def test_beamer_resize_updates_outline(
         AppSettings(check_for_updates=False, beamer_pixels_per_inch=100),
     )
     dm.map_file_chosen.emit(str(_map_file(tmp_path)))
-    dm.grid_toolbar.true_scale_action.trigger()
+    dm.grid_panel.true_scale_action.trigger()
 
     beamer.resize(600, 300)
     qtbot.waitUntil(lambda: beamer.map_view.width() == 600)

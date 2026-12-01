@@ -12,39 +12,29 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
+    QHBoxLayout,
     QInputDialog,
     QLabel,
     QMainWindow,
     QMessageBox,
-    QSlider,
     QStackedWidget,
-    QToolBar,
+    QVBoxLayout,
+    QWidget,
 )
 
 from mapcaster import __version__
-from mapcaster.application.fog_tools import (
-    DEFAULT_BRUSH_RADIUS,
-    MAX_BRUSH_RADIUS,
-    MIN_BRUSH_RADIUS,
-    FogTool,
-)
+from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
-from mapcaster.ui.grid_toolbar import GridToolbar
+from mapcaster.ui.fog_panel import FogPanel
+from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.map_view import MapView
 
 PLACEHOLDER_TEXT = "Noch keine Karte geladen."
 QUIT_SHORTCUT = "Ctrl+Q"
 
-# Werkzeug, kurze Beschriftung, Erklärung (Tooltip), Tastenkürzel
-FOG_TOOLS: tuple[tuple[FogTool, str, str, str], ...] = (
-    (FogTool.REVEAL_BRUSH, "Pinsel auf", "Mit dem Pinsel aufdecken", "1"),
-    (FogTool.HIDE_BRUSH, "Pinsel zu", "Mit dem Pinsel verdecken", "2"),
-    (FogTool.REVEAL_RECT, "Rechteck auf", "Rechteck aufziehen und aufdecken", "3"),
-    (FogTool.HIDE_RECT, "Rechteck zu", "Rechteck aufziehen und verdecken", "4"),
-)
-# [ und ] ändern den Pinsel um diesen Faktor.
-BRUSH_STEP = 1.25
+# Breite der Seitenleiste mit den Flächen "Nebel" und "Raster".
+SIDEBAR_WIDTH = 270
 OPEN_MAP_SHORTCUT = "Ctrl+O"
 CALIBRATION_QUESTION = (
     "Auf dem Tisch ist jetzt eine weiße Linie zu sehen.\n"
@@ -114,17 +104,35 @@ class DmWindow(QMainWindow):
         self._pages = QStackedWidget()
         self._pages.addWidget(placeholder)
         self._pages.addWidget(self.map_view)
-        self.setCentralWidget(self._pages)
+
+        self.fog_panel = FogPanel()
+        self.grid_panel = GridPanel()
+        self._connect_fog_panel()
+        # Ohne Karte gibt es keinen Nebel zu bearbeiten.
+        self.fog_panel.setEnabled(False)
+
+        sidebar = QWidget()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(SIDEBAR_WIDTH)
+        side_layout = QVBoxLayout(sidebar)
+        side_layout.setContentsMargins(0, 0, 0, 0)
+        side_layout.setSpacing(12)
+        side_layout.addWidget(self.fog_panel)
+        side_layout.addWidget(self.grid_panel)
+        side_layout.addStretch()
+
+        central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(12)
+        layout.addWidget(sidebar)
+        layout.addWidget(self._pages, stretch=1)
+        self.setCentralWidget(central)
 
         self._theme_actions: dict[str, QAction] = {}
         self._create_file_menu()
         self._create_view_menu(themes)
         self._create_help_menu(check_for_updates=check_for_updates)
-        self._create_fog_toolbar()
-        # Raster in eine eigene Zeile, sonst wird die Leiste zu breit.
-        self.addToolBarBreak()
-        self.grid_toolbar = GridToolbar(self)
-        self.addToolBar(self.grid_toolbar)
         self.set_current_theme(current_theme_id)
 
     def show_map(self, pixmap: QPixmap) -> None:
@@ -135,67 +143,18 @@ class DmWindow(QMainWindow):
         """
         self.map_view.set_pixmap(pixmap)
         self._pages.setCurrentWidget(self.map_view)
-        self.fog_toolbar.setEnabled(True)
+        self.fog_panel.setEnabled(True)
 
-    def _create_fog_toolbar(self) -> None:
-        """Werkzeugleiste "Nebel": Werkzeuge, Pinselgröße, alles auf/zu."""
-        toolbar = QToolBar("Nebel", self)
-        toolbar.setObjectName("fog_toolbar")
-        toolbar.setMovable(False)
-        self.addToolBar(toolbar)
-        self.fog_toolbar = toolbar
+    def _connect_fog_panel(self) -> None:
+        """Leitet die Nebel-Fläche an die Signale des Fensters weiter."""
+        panel = self.fog_panel
+        panel.tool_selected.connect(self._on_fog_tool)
+        panel.brush_radius_changed.connect(self.brush_radius_changed.emit)
+        panel.reveal_all_clicked.connect(self._confirm_reveal_all)
+        panel.hide_all_clicked.connect(self._confirm_hide_all)
 
-        group = QActionGroup(self)
-        group.setExclusive(True)
-        for tool, text, tooltip, shortcut in FOG_TOOLS:
-            action = QAction(text, self)
-            action.setCheckable(True)
-            action.setData(tool.value)
-            action.setShortcut(QKeySequence(shortcut))
-            action.setToolTip(f"{tooltip} (Taste {shortcut})")
-            group.addAction(action)
-            toolbar.addAction(action)
-        group.actions()[0].setChecked(True)
-        group.triggered.connect(self._on_fog_tool)
-        self._fog_tool_group = group
-
-        toolbar.addSeparator()
-        toolbar.addWidget(QLabel(" Pinsel "))
-        slider = QSlider(Qt.Orientation.Horizontal)
-        slider.setObjectName("brush_size")
-        slider.setRange(MIN_BRUSH_RADIUS, MAX_BRUSH_RADIUS)
-        slider.setValue(DEFAULT_BRUSH_RADIUS)
-        slider.setFixedWidth(120)
-        slider.setToolTip("Pinselgröße ( [ kleiner, ] größer )")
-        slider.valueChanged.connect(self.brush_radius_changed.emit)
-        toolbar.addWidget(slider)
-        self.brush_slider = slider
-
-        smaller = QAction("Pinsel kleiner", self)
-        smaller.setShortcut(QKeySequence("["))
-        smaller.triggered.connect(lambda: slider.setValue(round(slider.value() / BRUSH_STEP)))
-        bigger = QAction("Pinsel größer", self)
-        bigger.setShortcut(QKeySequence("]"))
-        bigger.triggered.connect(lambda: slider.setValue(round(slider.value() * BRUSH_STEP)))
-        # Nur als Tastenkürzel, ohne eigene Schaltfläche.
-        self.addAction(smaller)
-        self.addAction(bigger)
-
-        toolbar.addSeparator()
-        reveal_all = QAction("Alles auf", self)
-        reveal_all.setToolTip("Ganze Karte für die Spieler aufdecken")
-        reveal_all.triggered.connect(self._confirm_reveal_all)
-        hide_all = QAction("Alles zu", self)
-        hide_all.setToolTip("Ganze Karte wieder verdecken")
-        hide_all.triggered.connect(self._confirm_hide_all)
-        toolbar.addAction(reveal_all)
-        toolbar.addAction(hide_all)
-
-        # Ohne Karte gibt es nichts zu bearbeiten.
-        toolbar.setEnabled(False)
-
-    def _on_fog_tool(self, action: QAction) -> None:
-        tool = FogTool(str(action.data()))
+    def _on_fog_tool(self, tool_value: str) -> None:
+        tool = FogTool(tool_value)
         self.map_view.set_brush_mode(brush=tool.is_brush)
         self.fog_tool_selected.emit(tool.value)
 

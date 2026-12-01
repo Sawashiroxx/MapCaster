@@ -35,7 +35,7 @@ def test_dm_window_shows_placeholder(qtbot: QtBot) -> None:
     qtbot.addWidget(window)
     window.show()
 
-    pages = window.centralWidget()
+    pages = window.findChild(QStackedWidget)
     assert isinstance(pages, QStackedWidget)
     label = pages.currentWidget()
     assert isinstance(label, QLabel)
