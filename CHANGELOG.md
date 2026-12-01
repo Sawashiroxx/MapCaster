@@ -5,6 +5,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-01
+
 ### Behoben
 
 - Szenen aus einer fortgesetzten Sitzung verwiesen auf die Kartenkopie der automatischen Sicherung und zeigten später eine andere Karte. Die Karte wird jetzt neben die Szene kopiert.
