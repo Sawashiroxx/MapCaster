@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.5.1. Dieses Handbuch wächst mit jeder neuen Funktion.
+> Stand: Version 0.5.2. Dieses Handbuch wächst mit jeder neuen Funktion.
 
 ## Wofür ist MapCaster?
 
@@ -11,6 +11,7 @@ Du stellst einen Beamer so auf, dass er von oben auf euren Spieltisch leuchtet. 
 1. Den Ordner `MapCaster` irgendwohin kopieren, z. B. auf den Desktop.
 2. Darin `MapCaster.exe` doppelklicken. Python brauchst du nicht.
 3. Warnt Windows beim ersten Start: "Weitere Informationen" → "Trotzdem ausführen".
+   Das passiert, weil MapCaster nicht signiert ist. Damit Windows gar nicht erst fragt: Vor dem Entpacken Rechtsklick auf die ZIP → *Eigenschaften* → unten **"Zulassen"** anhaken → OK.
 
 ## Aufbau am Tisch
 
@@ -125,8 +126,6 @@ Im MapCaster-Fenster oben auf **Ansicht → Theme** und eins auswählen:
 Die Wahl gilt sofort und bleibt beim nächsten Start erhalten. Das Bild auf dem Tisch bleibt immer schwarz, egal welches Theme.
 
 ## Updates
-
-Hast du MapCaster aus dem **Microsoft Store**, kümmert sich der Store um Updates. Im Menü *Hilfe* steht dann "Updates kommen über den Microsoft Store". Der Rest dieses Abschnitts gilt für die Version von GitHub (ZIP).
 
 MapCaster schaut beim Start nach, ob es eine neue Version gibt. Wenn ja, fragt es dich:
 

@@ -25,7 +25,6 @@ from mapcaster.builder_setup import connect_builder
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.fog import FogLayer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
-from mapcaster.infrastructure.windows_package import is_packaged
 from mapcaster.logging_setup import configure_logging
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
@@ -89,7 +88,7 @@ def start_ui(
     app: QApplication,
     service: SettingsService,
     session: MapSession,
-    feed: ReleaseFeed | None,
+    feed: ReleaseFeed,
     workspace: Workspace | None = None,
 ) -> tuple[DmWindow, BeamerWindow]:
     """Wendet das Theme an, erzeugt beide Fenster, verbindet sie und zeigt sie an.
@@ -98,8 +97,7 @@ def start_ui(
         app: Die laufende Qt-Anwendung.
         service: Hält die aktuellen Einstellungen und speichert Änderungen.
         session: Hält die aktuelle Karte.
-        feed: Quelle für Update-Infos. ``None`` in der Store-Version: Dort
-            aktualisiert der Microsoft Store, der eigene Updater bleibt aus.
+        feed: Quelle für Update-Infos.
         workspace: Nebel und Tischansicht (Standard: neu, mit gespeicherter Kalibrierung).
 
     Returns:
@@ -257,31 +255,15 @@ def _place_beamer(settings: AppSettings, beamer_window: BeamerWindow) -> None:
 
 
 def _connect_updates(
-    app: QApplication, dm_window: DmWindow, service: SettingsService, feed: ReleaseFeed | None
+    app: QApplication, dm_window: DmWindow, service: SettingsService, feed: ReleaseFeed
 ) -> None:
     """Updates: Menü "Hilfe" und (falls eingeschaltet) automatisch nach dem Start."""
-    if feed is None:
-        logger.info("Store-Version: Updates kommen über den Microsoft Store.")
-        dm_window.use_store_updates()
-        return
     # Der Controller hängt am DM-Fenster und lebt so lange wie dieses.
     updates = UpdateController(dm_window, feed, __version__, quit_app=app.quit)
     dm_window.update_check_requested.connect(lambda: updates.check(manual=True))
     dm_window.auto_update_toggled.connect(service.set_check_for_updates)
     if service.current.check_for_updates:
         QTimer.singleShot(AUTO_UPDATE_DELAY_MS, lambda: updates.check(manual=False))
-
-
-def release_feed() -> ReleaseFeed | None:
-    """Quelle für Updates: GitHub, außer in der Store-Version.
-
-    Returns:
-        ``None`` im Store-Paket (dort aktualisiert der Microsoft Store),
-        sonst die GitHub-Releases.
-    """
-    if is_packaged():
-        return None
-    return GitHubReleaseFeed()
 
 
 def main() -> int:
@@ -312,7 +294,7 @@ def main() -> int:
         app,
         SettingsService(settings, repository),
         MapSession(QtImageSizeReader()),
-        release_feed(),
+        GitHubReleaseFeed(),
     )
     exit_code = app.exec()
     logger.info("MapCaster beendet (Exit-Code %d).", exit_code)

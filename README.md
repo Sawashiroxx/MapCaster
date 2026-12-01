@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.5.1`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Themes, Windows-Programm mit automatischen Updates, Store-Paket. 4-Ecken-Kalibrierung, Token und Szenen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.5.2`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Themes, Windows-Programm mit automatischen Updates. 4-Ecken-Kalibrierung, Token und Szenen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -130,16 +130,16 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.2.0 | Automatische Updates ✅ |
 | 0.3.0 | Fog of War ✅ |
 | 0.4.0 | Raster + 1-Zoll-Kalibrierung ✅ |
-| 0.5.0 | Seitenleiste, Karten-Baukasten, Beispielkarte, Store-Paket ✅ |
+| 0.5.0 | Seitenleiste, Karten-Baukasten, Beispielkarte ✅ |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | … | Token / Figuren |
 | 1.0.0 | Szenen speichern/laden – MVP komplett |
 
 **Nicht in Version 1:** Projection Mapping auf 3D-Gelände, Würfel, Charakterbögen, Online-Spiel, Sound.
 
-## Microsoft Store
+## Windows-Warnung beim ersten Start
 
-Ohne SmartScreen-Warnung geht es nur über den Microsoft Store. Jedes Release enthält dafür `MapCaster-<Version>-store-upload.msix` (unsigniert, nur zum Hochladen). Die Store-Version aktualisiert der Store, der eingebaute Updater schaltet sich dort ab. Anleitung: [docs/store.md](docs/store.md).
+MapCaster ist nicht signiert. Beim ersten Start einer heruntergeladenen Version fragt Windows (SmartScreen) deshalb nach: *Weitere Informationen → Trotzdem ausführen*. Vermeiden lässt sich das, wenn du vor dem Entpacken in den Eigenschaften der ZIP **"Zulassen"** anhakst. Updates, die MapCaster selbst lädt, betrifft das normalerweise nicht. Warum es keine Signatur gibt: [ADR 0010](docs/adr/0010-signatur-ueber-microsoft-store.md).
 
 ## Lizenz
 

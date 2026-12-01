@@ -9,15 +9,13 @@ from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 import mapcaster.app
-import mapcaster.app as app_module
-from mapcaster.app import load_settings, release_feed, start_ui
+from mapcaster.app import load_settings, start_ui
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.themes import get_theme
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.domain.version import Version
-from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.qt_images import QtImageSizeReader
 
@@ -237,27 +235,3 @@ def test_auto_update_switch_in_menu_is_saved(
     switch.trigger()
 
     assert repository.load().check_for_updates is False
-
-
-def test_store_version_has_no_own_updater(
-    qtbot: QtBot, qapp: QApplication, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    with caplog.at_level(logging.INFO):
-        dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session(), None)
-    qtbot.addWidget(dm_window)
-    qtbot.addWidget(beamer_window)
-
-    actions = {a.text(): a for a in dm_window.findChildren(QAction)}
-    store_entry = actions["Updates kommen über den Microsoft Store"]
-    assert not store_entry.isEnabled()
-    assert not actions["Beim &Start nach Updates suchen"].isEnabled()
-    assert "Nach &Updates suchen …" not in actions
-    assert "Microsoft Store" in caplog.text
-
-
-def test_release_feed_depends_on_store_package(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(app_module, "is_packaged", lambda: True)
-    assert release_feed() is None
-
-    monkeypatch.setattr(app_module, "is_packaged", lambda: False)
-    assert isinstance(release_feed(), GitHubReleaseFeed)
