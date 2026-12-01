@@ -136,6 +136,10 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 **Nicht in Version 1:** Projection Mapping auf 3D-Gelände, Würfel, Charakterbögen, Online-Spiel, Sound.
 
+## Microsoft Store
+
+Ohne SmartScreen-Warnung geht es nur über den Microsoft Store. Jedes Release enthält dafür `MapCaster-<Version>-store-upload.msix` (unsigniert, nur zum Hochladen). Die Store-Version aktualisiert der Store, der eingebaute Updater schaltet sich dort ab. Anleitung: [docs/store.md](docs/store.md).
+
 ## Lizenz
 
 [PolyForm Noncommercial 1.0.0](LICENSE): kostenlos für private und andere nicht-kommerzielle Zwecke, auch zum Ändern und Weitergeben. **Verkaufen oder in einem bezahlten Produkt oder Dienst nutzen ist nur mit Erlaubnis von Joshua Blum erlaubt.**
