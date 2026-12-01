@@ -56,7 +56,7 @@ class CombatPanel(Card):
         self._group.triggered.connect(lambda _action: self.tool_changed.emit(self.current_tool))
 
         self.remove_action = QAction("Letzte weg", self)
-        self.remove_action.setToolTip("Letzte Fläche wegnehmen (Strg+Z bei Kampf-Werkzeug)")
+        self.remove_action.setToolTip("Letzte Fläche wegnehmen")
         self.remove_action.triggered.connect(self.remove_last_requested.emit)
         self.clear_action = QAction("Alle weg", self)
         self.clear_action.setToolTip("Alle Flächen wegnehmen")

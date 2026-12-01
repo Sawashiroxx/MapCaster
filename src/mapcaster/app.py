@@ -24,6 +24,7 @@ from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.template_library import TemplateLibrary
 from mapcaster.application.themes import THEMES
 from mapcaster.application.token_board import TokenBoard
+from mapcaster.application.undo_log import UndoLog
 from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.benchmark import run_with_dialogs
@@ -173,7 +174,7 @@ def start_ui(
     connect_units(dm_window, beamer_window, service)
     connect_lighting(dm_window, beamer_window, session, tools)
     _connect_undo(dm_window, tools)
-    connect_scenes(dm_window, session, tools)
+    connect_scenes(dm_window, session, tools, service)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)
@@ -275,7 +276,6 @@ def _connect_walls(
 
     board.add_listener(refresh)
     panel.visibility_toggled.connect(lambda _visible: refresh(board.walls))
-    panel.undo_requested.connect(board.undo)
     panel.clear_requested.connect(board.clear)
     dm_window.map_view.wall_drawn.connect(on_drawn)
     dm_window.map_view.wall_erase_at.connect(board.erase_near)
@@ -286,17 +286,11 @@ def _connect_walls(
 
 
 def _connect_undo(dm_window: DmWindow, tools: Workspace) -> None:
-    """Strg+Z: beim Wand- oder Kampf-Werkzeug dessen letzter Schritt, sonst der Nebel."""
-
-    def on_undo() -> None:
-        if dm_window.wall_panel.current_tool:
-            tools.walls.undo()
-        elif dm_window.combat_panel.current_tool:
-            tools.areas.remove_last()
-        else:
-            tools.fog.undo()
-
-    dm_window.undo_requested.connect(on_undo)
+    """Strg+Z: immer die letzte Aktion, egal in welchem Werkzeug."""
+    log = UndoLog(tools.fog, tools.tokens, tools.walls, tools.areas)
+    dm_window.undo_requested.connect(log.undo)
+    dm_window.wall_panel.undo_requested.connect(lambda: log.undo_in(tools.walls))
+    dm_window.combat_panel.remove_last_requested.connect(lambda: log.undo_in(tools.areas))
 
 
 def _connect_table(

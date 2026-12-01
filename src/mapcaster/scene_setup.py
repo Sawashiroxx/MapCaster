@@ -23,6 +23,7 @@ from PySide6.QtCore import QTimer
 
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.scenes import SceneError, SceneKeeper
+from mapcaster.application.settings_service import SettingsService
 from mapcaster.builder_setup import table_map_path
 from mapcaster.domain.scene import Scene
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
@@ -90,16 +91,22 @@ class SceneController:
     """Speichern, Öffnen, Auto-Speichern und Fortsetzen von Szenen."""
 
     def __init__(
-        self, dm_window: DmWindow, keeper: SceneKeeper, autosave_file: Path | None
+        self,
+        dm_window: DmWindow,
+        keeper: SceneKeeper,
+        service: SettingsService,
+        autosave_file: Path | None,
     ) -> None:
         """Verbindet das Menü des DM-Fensters.
 
         Args:
             dm_window: Meldet die Wünsche des DM.
             keeper: Holt und setzt den Stand der Sitzung.
+            service: Merkt sich die zuletzt benutzten Szenen.
             autosave_file: Datei für das automatische Sichern; ``None`` = aus.
         """
         self._window = dm_window
+        self._service = service
         self._keeper = keeper
         self._autosave_file = autosave_file
         self._timer = QTimer(dm_window)
@@ -107,10 +114,11 @@ class SceneController:
         self._timer.setInterval(AUTOSAVE_DELAY_MS)
         self._timer.timeout.connect(self.autosave_now)
         dm_window.scene_save_chosen.connect(lambda path: self.save_to(Path(path)))
-        dm_window.scene_open_chosen.connect(lambda path: self.open_file(Path(path)))
+        dm_window.scene_open_chosen.connect(lambda path: self.open_chosen(Path(path)))
         dm_window.restore_last_requested.connect(self.restore_last)
         dm_window.restore_previous_requested.connect(self.restore_previous)
         dm_window.closed.connect(self.autosave_now)
+        dm_window.show_recent_scenes(service.current.recent_scenes)
 
     @property
     def autosave_pending(self) -> bool:
@@ -146,7 +154,22 @@ class SceneController:
             self._window.show_error(f"Die Szene wurde nicht gespeichert.\n\n{error}")
             return False
         logger.info("Szene gespeichert: %s", path)
+        self._remember(path)
         return True
+
+    def open_chosen(self, path: Path) -> bool:
+        """Öffnet eine Szene, die der DM gewählt hat, und merkt sie sich."""
+        opened = self.open_file(path)
+        if opened:
+            self._remember(path)
+        elif not path.is_file():
+            self._service.forget_recent_scene(str(path.absolute()))
+            self._window.show_recent_scenes(self._service.current.recent_scenes)
+        return opened
+
+    def _remember(self, path: Path) -> None:
+        self._service.add_recent_scene(str(path.absolute()))
+        self._window.show_recent_scenes(self._service.current.recent_scenes)
 
     def open_file(self, path: Path) -> bool:
         """Öffnet eine Szene; bei Fehlern bleibt alles, wie es war."""
@@ -219,14 +242,16 @@ class SceneController:
         self._keep_declined(scene)
 
 
-def connect_scenes(dm_window: DmWindow, session: MapSession, tools: Workspace) -> SceneController:
+def connect_scenes(
+    dm_window: DmWindow, session: MapSession, tools: Workspace, service: SettingsService
+) -> SceneController:
     """Richtet Szenen ein. Ohne ``tools.autosave_file`` gibt es kein Auto-Speichern.
 
     Returns:
         Der Controller. Er hängt am DM-Fenster und lebt so lange wie dieses.
     """
     keeper = SceneKeeper(session, tools.fog, tools.table, tools.tokens, tools.walls)
-    controller = SceneController(dm_window, keeper, tools.autosave_file)
+    controller = SceneController(dm_window, keeper, service, tools.autosave_file)
     if tools.autosave_file is None:
         return controller
     session.add_listener(controller.schedule_autosave)

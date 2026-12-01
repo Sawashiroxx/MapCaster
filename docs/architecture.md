@@ -60,6 +60,10 @@ Pfeil = "importiert". **Abhängigkeiten zeigen nur nach innen**, Richtung `domai
 5. `plan_beamer_placement` (Anwendung) → `select_beamer_display` (Domäne) entscheidet, wo das Beamer-Fenster hingeht. `ScreenController` (`screen_setup.py`) wiederholt das, wenn Bildschirme an- oder abgesteckt werden, aber nur, wenn sich der Platz wirklich ändert.
 6. Beamer-Fenster und DM-Fenster werden angezeigt. Schließen des DM-Fensters beendet die Anwendung.
 
+### Rückgängig
+
+Nebel, Figuren, Wände und Flächen merken sich ihre Schritte selbst und melden jeden neuen (`add_step_listener`). `UndoLog` (Anwendung) kennt nur die Reihenfolge und nimmt mit Strg+Z immer die letzte Aktion zurück. Schritte, die ein Werkzeug nicht mehr kennt (neue Karte, geladene Szene), werden übersprungen. Ein ganzer Zug einer Figur ist ein Schritt; das Einrasten nach dem Setzen gehört zum Setzen.
+
 ### Fog of War
 
 Rückgängig: `FogEditor` sichert vor jeder Änderung den Nebel zlib-komprimiert (höchstens 30 Stände). Ein Pinselstrich zählt als ein Schritt: `MapView.brush_started` beim Drücken, gesichert wird beim ersten Punkt, der wirklich etwas ändert. Neue Karte oder geladene Szene leeren den Verlauf.

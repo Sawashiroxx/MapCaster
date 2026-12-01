@@ -60,10 +60,10 @@ def test_remove_clear_limit_and_new_map() -> None:
     assert len(board.placed) == MAX_AREAS
     assert board.placed[0].x0 == 300  # die ältesten sind weg
 
-    assert board.remove_last()
+    assert board.undo()
     assert len(board.placed) == MAX_AREAS - 1
     board.clear()
-    assert not board.remove_last()
+    assert not board.undo()
     count = len(seen)
     board.clear()
     assert len(seen) == count

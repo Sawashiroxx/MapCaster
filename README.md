@@ -2,7 +2,7 @@
 
 Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beamer von oben oder auf einem Fernseher im Tisch. Mit Fog of War, echtem 1-Zoll-Maßstab für Miniaturen, Figuren, Türen und Kampf-Werkzeugen. Gebaut für D&D, für andere Pen-&-Paper-Systeme genauso brauchbar. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.17.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
+> **Stand:** Version `0.18.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
 
 ## Was MapCaster macht
 
@@ -93,6 +93,7 @@ Beispiel:
 | `auto_reveal` | `false` | Nebel um Figuren lichten. Einfacher über *Nebel → Sicht der Figuren*. |
 | `show_combat` | `false` | Kampf-Werkzeuge einblenden. Einfacher über *Ansicht → Kampf-Werkzeuge*. |
 | `units` | `"metrisch"` | Maßeinheiten: `metrisch` oder `imperial`. Einfacher über *Ansicht → Maßeinheiten*. |
+| `recent_scenes` | `[]` | Zuletzt benutzte Szenen, höchstens acht. Trägt MapCaster selbst ein. |
 | `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
 
 Ist die Datei kaputt, startet MapCaster trotzdem mit Standardwerten, schreibt den Fehler ins Log und sichert die Datei als `settings.json.kaputt`, damit das nächste Speichern nichts überschreibt. Im selben Ordner liegen die letzte Sitzung (`zuletzt.mcscene`), die zuletzt abgelehnte (`abgelehnt.mcscene`) und die eigenen Vorlagen (`vorlagen.json`).
@@ -153,7 +154,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.16.0 | Dunkelheit, Licht und Schatten (stehend) ✅ |
 | 0.17.0 | 4-Ecken-Entzerrung für schräg stehende Beamer ✅ |
 | … | Animationen (Flackern, Wasser) |
-| … | Komfort: Rückgängig für Figuren, zuletzt benutzte Szenen, Baukasten-Werkzeuge |
+| 0.18.0 | Rückgängig für alles, zuletzt benutzte Szenen ✅ |
+| … | Baukasten: Größe ändern, Füllen, Auto-Speichern |
 | zum Schluss | Kamera erkennt, auf welchem Feld eine Miniatur steht |
 
 **Nicht in Version 1:** Projection Mapping auf 3D-Gelände, Würfel, Charakterbögen, Online-Spiel, Sound.

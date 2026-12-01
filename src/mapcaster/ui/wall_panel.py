@@ -76,8 +76,8 @@ class WallPanel(Card):
         self._group.triggered.connect(self._on_tool)
 
         self.undo_action = QAction("Rückgängig", self)
-        # Strg+Z liegt im Menü "Bearbeiten" und trifft beim Wand-Werkzeug die Wände.
-        self.undo_action.setToolTip("Letzte Wand- oder Türänderung zurücknehmen (Strg+Z)")
+        # Strg+Z im Menü "Bearbeiten" nimmt die letzte Aktion überhaupt zurück.
+        self.undo_action.setToolTip("Letzte Wand- oder Türänderung zurücknehmen")
         self.undo_action.triggered.connect(self.undo_requested.emit)
         self.clear_action = QAction("Alle löschen", self)
         self.clear_action.setToolTip("Alle Wände dieser Karte entfernen")

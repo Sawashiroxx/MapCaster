@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.17.0.
+> Stand: Version 0.18.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -32,13 +32,13 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `T` `L` `S` | Tür auf/zu, Schloss, Geheimtür |
 | `A` `K` | Kampf (wenn eingeblendet): Messen, Kreis |
 | Mausrad, `Strg` `+` / `-` / `0` | Ansicht am Laptop: größer, kleiner, ganze Karte |
-| `Strg+Z` | Rückgängig |
+| `Strg+Z` | Die letzte Aktion zurücknehmen |
 | `Strg+O` | Karte öffnen |
 | `Strg+S`, `Strg+Umschalt+O` | Szene speichern, öffnen |
 | `Strg+B` | Karten-Baukasten |
 | `Strg+Q` | Beenden |
 
-`Strg+Z` wirkt auf das, womit du gerade arbeitest: bei einem Wand-Werkzeug auf Wände und Türen, bei einem Kampf-Werkzeug auf die Flächen, sonst auf den Nebel.
+`Strg+Z` nimmt immer die letzte Aktion zurück, egal ob Nebel, Figur, Wand, Tür oder Fläche. Je Bereich gehen etwa 30 Schritte (Flächen: 20). Eine neue Karte oder geladene Szene ist ein neuer Anfang.
 
 ## Installieren (Windows)
 
@@ -156,7 +156,7 @@ Eine neu geöffnete Karte ist für die Spieler **komplett verdeckt**. Du siehst 
 
 - **Pinselgröße**: mit dem Regler oder `[` und `]`. Der gestrichelte Kreis unter der Maus zeigt, wie groß der Pinsel ist.
 - **Alles auf / Alles zu**: fragt vorher nach, damit du die Karte nicht aus Versehen verrätst. Wollen die Spieler nur wissen, wo sie sind, nimm lieber **Überblick**.
-- **Rückgängig**: `Strg+Z`, bis zu 30 Schritte. Ein ganzer Pinselstrich zählt als ein Schritt.
+- **Rückgängig**: `Strg+Z`. Ein ganzer Pinselstrich zählt als ein Schritt.
 
 ### Sicht der Figuren (zuschaltbar)
 
@@ -167,7 +167,7 @@ Mit **Sicht der Figuren** (`F`) lichten Figuren den Nebel selbst. Anfangs ist da
 3. **Sicht der Figuren** einschalten.
 4. Figur dorthin ziehen, wo die Gruppe steht, und loslassen. Der Nebel lichtet sich, so weit ihre **Sicht** reicht.
 
-Beim Ziehen wird nichts aufgedeckt, erst beim Loslassen. Zieh in kleinen Schritten, sonst bleibt der Weg dazwischen verdeckt. Wände und geschlossene Türen halten die Sicht auf. Öffnest du eine Tür, sehen die Figuren hindurch. `Strg+Z` nimmt das letzte Aufdecken zurück. Eine Figur genau auf einer Wand oder geschlossenen Tür sieht nichts.
+Beim Ziehen wird nichts aufgedeckt, erst beim Loslassen. Zieh in kleinen Schritten, sonst bleibt der Weg dazwischen verdeckt. Wände und geschlossene Türen halten die Sicht auf. Öffnest du eine Tür, sehen die Figuren hindurch. `Strg+Z` nimmt erst das Aufdecken zurück, nochmal auch den Zug der Figur. Eine Figur genau auf einer Wand oder geschlossenen Tür sieht nichts.
 
 ## Figuren, Monster, Fallen und Rätsel
 
@@ -190,7 +190,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
    - **Ändern …** (`F2`): Name, Größe, Farbe, Sicht und Licht.
    - **Zustände …** (`C`): liegend, vergiftet, betäubt, gepackt, verängstigt, konzentriert, bewusstlos, tot. Die Spieler sehen sie als Abzeichen, tote Figuren sind durchgestrichen.
    - **Notizen …**: Notizen ändern.
-   - **Entfernen** (`Entf`): von der Karte nehmen. Das lässt sich nicht rückgängig machen.
+   - **Entfernen** (`Entf`): von der Karte nehmen. `Strg+Z` holt es zurück.
 
 **Eigene Vorlagen:** Werte einstellen und **Als Vorlage** klicken. Sie steht danach mit ★ in der Liste, auch nach einem Neustart. Eine mit gleichem Namen und gleicher Art wird ersetzt. **Vorlage löschen** entfernt die gewählte eigene Vorlage, die eingebauten bleiben.
 
@@ -207,7 +207,7 @@ Gut zu wissen:
 **Ansicht → Kampf-Werkzeuge** blendet die Fläche **Kampf** ein:
 
 - **Messen** (`A`): von Feld zu Feld ziehen. Die Entfernung steht in Feldern und in deinen [Maßeinheiten](#aussehen-und-maßeinheiten) da, auch auf dem Tisch. Schräg zählt wie gerade (übliche D&D-5e-Regel).
-- **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`).
+- **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`). **Alle weg** lässt sich nicht zurücknehmen.
 
 Flächen liegen auf dem Tisch unter dem Nebel und verraten nichts. Sie werden nicht mit der Szene gesichert. Blendest du die Werkzeuge aus, sind auch die Flächen weg.
 
@@ -222,7 +222,7 @@ Wandlinien siehst nur du (pink). Sie halten die Sicht der Figuren auf.
   1. **Wand ziehen** (`W`): mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden ein.
   2. **Tür ziehen** (`D`): entlang der Wand ziehen. Die Tür rastet ein, die Wand bekommt dort eine Lücke. Eine Tür auf einer Tür ersetzt die alte.
   3. **Wand löschen** (`E`): anklicken entfernt sie.
-  4. **Rückgängig** (oder `Strg+Z`): nimmt die letzte Änderung zurück, bis zu 30 Schritte.
+  4. **Rückgängig** (Knopf): nimmt die letzte Änderung an Wänden und Türen zurück, auch wenn du danach etwas anderes gemacht hast.
 - **Tür auf/zu** (`T`): anklicken öffnet, nochmal klicken schließt. Eine verschlossene Tür wird dabei aufgeschlossen.
 - **Schloss** (`L`): anklicken verschließt, nochmal klicken schließt auf.
 - **Geheimtür** (`S`): anklicken macht sie geheim, nochmal klicken wieder normal. Die Spieler sehen sie erst, wenn du sie mit **Tür auf/zu** öffnest. Am besten auf Bildkarten mit gemalter Wand: Auf Baukasten-Karten ist der Durchgang im Bild zu sehen.
@@ -265,7 +265,7 @@ Eine **Szene** ist der Stand am Tisch: Karte, Nebel, Figuren, Wände, Raster und
 
 - **Automatisch gesichert:** ein paar Sekunden nach jeder Änderung und beim Beenden.
 - **Weitermachen:** Beim Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Nein** hebt MapCaster sie auf: **Datei → Abgelehnte Sitzung öffnen**. Aufgehoben wird immer nur die zuletzt abgelehnte. **Datei → Letzte Sitzung fortsetzen** geht jederzeit.
-- **Eigene Szenen:** **Datei → Szene speichern …** (`Strg+S`) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (`Strg+Umschalt+O`) lädt sie.
+- **Eigene Szenen:** **Datei → Szene speichern …** (`Strg+S`) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (`Strg+Umschalt+O`) lädt sie. Die letzten acht stehen unter **Datei → Zuletzt benutzte Szenen**.
 
 Gut zu wissen:
 

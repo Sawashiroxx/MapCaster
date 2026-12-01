@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 MAX_TOKENS = 200
 # So viele Ringe um die Wunschstelle wird nach einem freien Platz gesucht.
 FREE_SPOT_RINGS = 6
+# So viele Schritte lassen sich zurücknehmen.
+MAX_UNDO = 30
 
 
 class TokenError(Exception):
@@ -63,6 +65,10 @@ class TokenBoard:
         self._map_size: tuple[int, int] | None = None
         self._next_id = 1
         self._listeners: list[TokenListener] = []
+        self._history: list[tuple[Token, ...]] = []
+        self._step_listeners: list[Callable[[], None]] = []
+        # Token, das gerade gezogen wird: Ein ganzer Zug ist ein Schritt.
+        self._moving: int | None = None
 
     @property
     def state(self) -> TokenState:
@@ -79,6 +85,10 @@ class TokenBoard:
         """Das ausgewählte Token oder ``None``."""
         return None if self._selected is None else self._tokens[self._selected]
 
+    def add_step_listener(self, listener: Callable[[], None]) -> None:
+        """Meldet künftig jeden neuen Rückgängig-Schritt."""
+        self._step_listeners.append(listener)
+
     def add_listener(self, listener: TokenListener) -> None:
         """Meldet künftig jede Änderung an ``listener``."""
         self._listeners.append(listener)
@@ -89,6 +99,7 @@ class TokenBoard:
         self._tokens.clear()
         self._selected = None
         self._next_id = 1
+        self._forget_history()
         self._notify()
 
     def add(self, name: str, *, size: float, color: str, x: float, y: float) -> Token:
@@ -114,6 +125,7 @@ class TokenBoard:
             msg = f"Mehr als {MAX_TOKENS} Figuren pro Karte gehen nicht."
             raise TokenError(msg)
         token = template.to_token(self._next_id, *self._clamp(x, y, size_px))
+        self._push()
         self._tokens[token.token_id] = token
         self._next_id += 1
         self._selected = token.token_id
@@ -152,6 +164,7 @@ class TokenBoard:
 
     def select(self, token_id: int | None) -> None:
         """Wählt ein Token aus; ``None`` oder unbekannte Nummer heben die Auswahl auf."""
+        self._moving = None
         selected = token_id if token_id in self._tokens else None
         if selected != self._selected:
             self._selected = selected
@@ -163,13 +176,27 @@ class TokenBoard:
         if token is None or self._map_size is None:
             return
         cx, cy = self._clamp(x, y, self._map_size)
+        if self._moving != token_id and (cx, cy) != (token.x, token.y):
+            self._push()
+            self._moving = token_id
         # Nach oben holen: Das gezogene Token liegt über den anderen.
         del self._tokens[token_id]
         self._tokens[token_id] = dataclasses.replace(token, x=cx, y=cy)
         self._notify()
 
-    def drop(self, token_id: int, x: float, y: float, grid: GridSpec | None) -> None:
-        """Lässt ein Token los; mit Raster rastet es ein."""
+    def drop(
+        self, token_id: int, x: float, y: float, grid: GridSpec | None, *, new_step: bool = True
+    ) -> None:
+        """Lässt ein Token los; mit Raster rastet es ein.
+
+        Args:
+            token_id: Nummer des Tokens.
+            x: Stelle waagrecht (Kartenpixel).
+            y: Stelle senkrecht.
+            grid: Raster zum Einrasten oder ``None``.
+            new_step: ``False``, wenn das Loslassen zum vorigen Schritt gehört
+                (z. B. Einrasten nach dem Setzen).
+        """
         token = self._tokens.get(token_id)
         if token is None or self._map_size is None:
             return
@@ -178,12 +205,16 @@ class TokenBoard:
             # Am Rand kann das nächste Feld außerhalb liegen: dann das Feld davor.
             x = _into_range(x, self._map_size[0], grid.cell_px)
             y = _into_range(y, self._map_size[1], grid.cell_px)
+        if not new_step:
+            self._moving = token_id
         self.move(token_id, x, y)
+        self._moving = None
 
     def set_hidden(self, token_id: int, hidden: bool) -> None:
         """Versteckt ein Token vor den Spielern oder zeigt es wieder."""
         token = self._tokens.get(token_id)
         if token is not None and token.hidden != hidden:
+            self._push()
             self._tokens[token_id] = dataclasses.replace(token, hidden=hidden)
             self._notify()
 
@@ -217,6 +248,7 @@ class TokenBoard:
         except ValueError as error:
             raise TokenError(str(error)) from error
         if changed != token:
+            self._push()
             self._tokens[token_id] = changed
             logger.info("Token %d geändert: '%s'.", token_id, changed.name)
             self._notify()
@@ -226,6 +258,7 @@ class TokenBoard:
         token = self._tokens.get(token_id)
         wanted = tuple(dict.fromkeys(conditions))
         if token is not None and token.conditions != wanted:
+            self._push()
             self._tokens[token_id] = dataclasses.replace(token, conditions=wanted)
             self._notify()
 
@@ -239,15 +272,19 @@ class TokenBoard:
         if token is None or token.notes == notes:
             return
         try:
-            self._tokens[token_id] = dataclasses.replace(token, notes=notes)
+            changed = dataclasses.replace(token, notes=notes)
         except ValueError as error:
             raise TokenError(str(error)) from error
+        self._push()
+        self._tokens[token_id] = changed
         self._notify()
 
     def remove(self, token_id: int) -> None:
         """Nimmt ein Token von der Karte."""
-        if self._tokens.pop(token_id, None) is None:
+        if token_id not in self._tokens:
             return
+        self._push()
+        del self._tokens[token_id]
         if self._selected == token_id:
             self._selected = None
         self._notify()
@@ -272,7 +309,35 @@ class TokenBoard:
         self._tokens = restored
         self._selected = None
         self._next_id = max(restored, default=0) + 1
+        self._forget_history()
         self._notify()
+
+    def undo(self) -> bool:
+        """Nimmt die letzte Änderung zurück (Setzen, Ziehen, Ändern, Entfernen ...).
+
+        Returns:
+            ``True``, wenn etwas zurückgenommen wurde.
+        """
+        if not self._history:
+            return False
+        self._tokens = {token.token_id: token for token in self._history.pop()}
+        if self._selected not in self._tokens:
+            self._selected = None
+        self._moving = None
+        self._notify()
+        return True
+
+    def _push(self) -> None:
+        """Merkt sich den Stand vor einer Änderung (höchstens :data:`MAX_UNDO`)."""
+        self._moving = None
+        self._history.append(self.tokens)
+        del self._history[:-MAX_UNDO]
+        for listener in self._step_listeners:
+            listener()
+
+    def _forget_history(self) -> None:
+        self._history.clear()
+        self._moving = None
 
     def _require_map(self) -> tuple[int, int]:
         if self._map_size is None:

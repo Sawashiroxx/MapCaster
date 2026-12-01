@@ -118,3 +118,20 @@ def test_new_and_edited_tokens_reveal(table: Table, monkeypatch: pytest.MonkeyPa
     table.dm.token_panel.edit_action.trigger()
 
     assert not table.fogged(token.x, token.y)
+
+
+def test_undo_never_reveals_anything_new(table: Table) -> None:
+    table.switch_on()
+    for x, y in ((200.0, 700.0), (250.0, 100.0)):
+        table.dm.map_view.token_dragged.emit(1, x, y)
+        table.dm.map_view.token_dropped.emit(1, x, y)
+    fog = table.tools.fog.fog
+    assert fog is not None
+    last = fog.revealed_fraction()
+    for _n in range(5):  # zwei Züge, zweimal Aufdecken, Einschalten
+        table.dm.undo_requested.emit()
+        assert fog.revealed_fraction() <= last
+        last = fog.revealed_fraction()
+
+    assert last == 0.0
+    assert (table.tools.tokens.tokens[0].x, table.tools.tokens.tokens[0].y) == (200, 400)

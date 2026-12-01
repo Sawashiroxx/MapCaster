@@ -160,7 +160,7 @@ def test_only_one_tool_at_a_time(table: Table) -> None:
     assert table.panel.current_tool == ""
 
 
-def test_undo_removes_areas_only_with_the_tool(table: Table) -> None:
+def test_undo_removes_the_last_area(table: Table) -> None:
     table.panel.tool_actions[AreaShape.CUBE].trigger()
     table.drag(200, 200, 400, 200)
     table.drag(200, 500, 400, 500)
@@ -178,3 +178,18 @@ def test_new_map_clears_the_areas(table: Table) -> None:
     table.dm.map_file_chosen.emit(str(table.path))
 
     assert table.tools.areas.areas == ()
+
+
+def test_remove_last_button_keeps_the_undo_order(table: Table) -> None:
+    grid = table.tools.table.state.grid
+    table.tools.areas.shape = AreaShape.CIRCLE
+    table.tools.areas.finish((100, 100, 400, 100), grid)
+    table.tools.fog.reveal_all()
+    table.tools.areas.finish((500, 100, 800, 100), grid)
+
+    table.panel.remove_last_requested.emit()
+    table.dm.undo_requested.emit()  # Nebel, nicht die erste Fläche
+
+    assert len(table.tools.areas.placed) == 1
+    assert table.tools.fog.fog is not None
+    assert table.tools.fog.fog.revealed_fraction() == 0.0

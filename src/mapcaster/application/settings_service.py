@@ -5,7 +5,7 @@ import logging
 from typing import Protocol
 
 from mapcaster.application.display_profile import DisplayProfile
-from mapcaster.application.settings import AppSettings
+from mapcaster.application.settings import MAX_RECENT_SCENES, AppSettings
 from mapcaster.application.themes import Theme, get_theme
 from mapcaster.domain.units import Units
 
@@ -65,6 +65,22 @@ class SettingsService:
         """Merkt sich, ob die Kampf-Werkzeuge eingeblendet sind."""
         self._settings = dataclasses.replace(self._settings, show_combat=visible)
         self._save(f"Kampf-Werkzeuge: {'an' if visible else 'aus'}")
+
+    def add_recent_scene(self, path: str) -> None:
+        """Setzt eine Szene an die Spitze der zuletzt benutzten."""
+        others = [known for known in self._settings.recent_scenes if known != path]
+        self._set_recent((path, *others))
+
+    def forget_recent_scene(self, path: str) -> None:
+        """Nimmt eine Szene aus der Liste, z. B. weil es die Datei nicht mehr gibt."""
+        if path in self._settings.recent_scenes:
+            self._set_recent(tuple(p for p in self._settings.recent_scenes if p != path))
+
+    def _set_recent(self, paths: tuple[str, ...]) -> None:
+        self._settings = dataclasses.replace(
+            self._settings, recent_scenes=paths[:MAX_RECENT_SCENES]
+        )
+        self._save("Zuletzt benutzte Szenen")
 
     def set_units(self, units: Units) -> None:
         """Speichert die Maßeinheiten."""

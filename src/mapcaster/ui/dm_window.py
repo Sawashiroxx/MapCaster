@@ -7,6 +7,7 @@ das Menü "Datei" zum Öffnen einer Karte und zum Beenden sowie das Menü
 """
 
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QScrollArea,
     QStackedWidget,
@@ -371,6 +373,9 @@ class DmWindow(QMainWindow):
         restore_action.setToolTip("Lädt den automatisch gesicherten Stand")
         restore_action.triggered.connect(self.restore_last_requested.emit)
 
+        self.recent_menu = QMenu("Z&uletzt benutzte Szenen", self)
+        self.recent_menu.setEnabled(False)
+
         previous_action = QAction("&Abgelehnte Sitzung öffnen", self)
         previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
         previous_action.triggered.connect(self.restore_previous_requested.emit)
@@ -386,12 +391,28 @@ class DmWindow(QMainWindow):
         file_menu.addSeparator()
         file_menu.addAction(save_scene_action)
         file_menu.addAction(open_scene_action)
+        file_menu.addMenu(self.recent_menu)
         file_menu.addAction(restore_action)
         file_menu.addAction(previous_action)
         file_menu.addSeparator()
         file_menu.addAction(builder_action)
         file_menu.addSeparator()
         file_menu.addAction(quit_action)
+
+    def show_recent_scenes(self, paths: Sequence[str]) -> None:
+        """Füllt *Datei → Zuletzt benutzte Szenen*, die neueste zuerst."""
+        self.recent_menu.clear()
+        self.recent_menu.setToolTipsVisible(True)
+        for path in paths:
+            # "&" im Namen wäre sonst eine Tastenmarkierung.
+            action = QAction(Path(path).stem.replace("&", "&&"), self.recent_menu)
+            action.setToolTip(path)
+            action.triggered.connect(lambda _checked=False, path=path: self._open_recent(path))
+            self.recent_menu.addAction(action)
+        self.recent_menu.setEnabled(bool(paths))
+
+    def _open_recent(self, path: str) -> None:
+        self.scene_open_chosen.emit(path)
 
     def _ask_for_map_file(self) -> None:
         """Öffnet den Dateidialog und meldet die gewählte Datei per Signal."""
@@ -413,11 +434,11 @@ class DmWindow(QMainWindow):
             self.scene_open_chosen.emit(path)
 
     def _create_edit_menu(self) -> None:
-        """Menü "Bearbeiten": Rückgängig für Nebel (bzw. Wände beim Wand-Werkzeug)."""
+        """Menü "Bearbeiten": Rückgängig."""
         undo_action = QAction("&Rückgängig", self)
         undo_action.setShortcut(QKeySequence(UNDO_SHORTCUT))
         undo_action.setToolTip(
-            "Nimmt den letzten Nebel-Schritt zurück, beim Wand-Werkzeug die letzte Wand-Änderung"
+            "Nimmt die letzte Aktion zurück: Nebel, Figur, Wand, Tür oder Fläche"
         )
         undo_action.triggered.connect(self.undo_requested.emit)
         self.menuBar().addMenu("&Bearbeiten").addAction(undo_action)
