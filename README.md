@@ -2,7 +2,7 @@
 
 Desktop-Tool für D&D-Spielleiter: projiziert die Battlemap per Beamer von oben auf den Spieltisch – mit Fog of War, Token, 1-Zoll-Raster und 4-Ecken-Kalibrierung. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.9.2`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
+> **Stand:** Version `0.10.0`. Karten öffnen, eigene Karten im Baukasten bauen, Beispielkarte, Fog of War, Raster mit echten 1-Zoll-Feldern, Figuren, Monster, Fallen und Rätsel mit Vorlagen, Wände und Türen, Szenen mit Auto-Speichern, Themes, Windows-Programm mit automatischen Updates. Licht/Sicht und Animationen kommen als Nächstes (siehe [Fahrplan](#fahrplan)).
 
 ## Was MapCaster macht
 
@@ -88,7 +88,7 @@ Beispiel:
 | Feld | Standard | Bedeutung |
 |---|---|---|
 | `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
-| `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Die Namen stehen im Log. |
+| `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Einfacher über *Beamer → Bildschirm*. |
 | `check_for_updates` | `true` | Beim Start nach einer neuen Version suchen. Auch über *Hilfe → Beim Start nach Updates suchen*. |
 | `beamer_pixels_per_inch` | `null` | Ergebnis der Kalibrierung (Beamerpixel pro Zoll auf dem Tisch). `null` = noch nicht kalibriert. Einfacher über *Beamer kalibrieren*. |
 | `theme` | `"drachenhort"` | Farbthema: `drachenhort` (dunkel, D&D), `drachenblut` (schwarz-rot, Goth), `mitternacht` (dunkel), `pergament` (hell). Einfacher über *Ansicht → Theme*. |
@@ -140,6 +140,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.8.0 | Nebel rückgängig, Türen auf/zu, Sichtberechnung, Leistungstest ✅ |
 | 0.9.0 | Monster, Fallen, Rätsel mit Vorlagen; Türen für Spieler sichtbar, verschlossene Türen ✅ |
 | 0.9.1, 0.9.2 | Fehlerbehebungen, MapCaster läuft nur einmal ✅ |
+| 0.10.0 | Beamer-Bildschirm wählen, an- und abstecken, Zoom im DM-Fenster ✅ |
 | … | Licht und Sicht, Animationen |
 | … | Kalibriermodus Beamer (4-Ecken-Entzerrung, Profile) |
 | später | Kamera erkennt Figuren auf dem Tisch |

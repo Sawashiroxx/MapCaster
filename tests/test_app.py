@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 import mapcaster.app
+import mapcaster.screen_setup
 from mapcaster.app import load_settings, start_ui
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
@@ -132,7 +133,7 @@ def test_missing_screen_is_logged_and_beamer_stays_hidden(
     tmp_path: Path,
 ) -> None:
     # Bildschirm wird genau beim Start abgesteckt.
-    monkeypatch.setattr(mapcaster.app, "find_screen", lambda _display: None)
+    monkeypatch.setattr(mapcaster.screen_setup, "find_screen", lambda _display: None)
 
     with caplog.at_level(logging.ERROR):
         dm_window, beamer_window = start_ui(qapp, _service(tmp_path), _session(), _feed())

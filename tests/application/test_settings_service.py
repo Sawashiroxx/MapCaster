@@ -98,3 +98,15 @@ def test_invalid_pixels_per_inch_changes_nothing() -> None:
 
     assert service.current.beamer_pixels_per_inch is None
     assert store.saved == []
+
+
+def test_beamer_display_is_saved_and_can_be_automatic_again() -> None:
+    store = FakeStore()
+    service = SettingsService(AppSettings(), store)
+
+    service.set_beamer_display_name("HDMI-1")
+    assert service.current.beamer_display_name == "HDMI-1"
+    service.set_beamer_display_name(None)
+
+    assert service.current.beamer_display_name is None
+    assert [s.beamer_display_name for s in store.saved] == ["HDMI-1", None]

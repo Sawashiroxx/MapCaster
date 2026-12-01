@@ -79,3 +79,38 @@ def test_map_rect_to_view() -> None:
 def test_rejects_invalid_scale(scale: float) -> None:
     with pytest.raises(ValueError, match="Maßstab"):
         ViewTransform(scale, 0, 0)
+
+
+AREA = Rect(0, 0, 800, 400)
+
+
+def test_zoom_one_is_the_fitted_map() -> None:
+    assert ViewTransform.zoomed(2000, 1000, AREA, 1, (0, 0)) == ViewTransform.fit(2000, 1000, AREA)
+
+
+def test_zoom_centers_on_a_map_point() -> None:
+    transform = ViewTransform.zoomed(2000, 1000, AREA, 4, (900, 400))
+
+    assert transform.scale == pytest.approx(1.6)
+    assert transform.to_map(400, 200) == pytest.approx((900, 400))
+
+
+def test_zoom_stops_at_the_map_border() -> None:
+    top_left = ViewTransform.zoomed(2000, 1000, AREA, 2, (-500, -500))
+    bottom_right = ViewTransform.zoomed(2000, 1000, AREA, 2, (9000, 9000))
+
+    assert top_left.to_map(0, 0) == pytest.approx((0, 0))
+    assert bottom_right.to_map(800, 400) == pytest.approx((2000, 1000))
+
+
+def test_zoom_keeps_a_map_centered_where_it_still_fits() -> None:
+    # Hochkant-Karte: in der Breite bleibt auch bei 2-fach Platz.
+    transform = ViewTransform.zoomed(500, 1000, AREA, 2, (0, 500))
+
+    assert transform.map_rect_to_view(Rect(0, 0, 500, 1000)).x == pytest.approx(200)
+
+
+@pytest.mark.parametrize("zoom", [0.5, 0, -1, math.nan])
+def test_zoom_below_one_is_rejected(zoom: float) -> None:
+    with pytest.raises(ValueError, match="Zoom"):
+        ViewTransform.zoomed(2000, 1000, AREA, zoom, (0, 0))

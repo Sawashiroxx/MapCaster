@@ -5,6 +5,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+### Hinzugefügt
+
+- Menü *Beamer*: Bildschirm wählen (wird gespeichert) und das Beamer-Fenster wieder zeigen (F9), z. B. nach Alt+F4.
+- Beamer an- oder abstecken geht im laufenden Spiel: Das Beamer-Fenster zieht automatisch um. Vorher half nur ein Neustart.
+- Zoom im DM-Fenster: Mausrad, Strg++ und Strg+-, Strg+0 für die ganze Karte. Verschieben mit der mittleren Maustaste oder Strg + rechter Maustaste. Auf dem Beamer ändert sich dabei nichts.
+
 ## [0.9.2] - 2026-12-01
 
 ### Hinzugefügt
@@ -204,7 +212,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.10.0
 [0.9.2]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.9.2
 [0.9.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.9.1
 [0.9.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.9.0

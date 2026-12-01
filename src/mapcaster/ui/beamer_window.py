@@ -96,6 +96,9 @@ class BeamerWindow(QWidget):
             screen: Ziel-Bildschirm.
             fullscreen: ``True`` für Vollbild, ``False`` für ein normales Fenster.
         """
+        # Aus dem Vollbild heraus lässt sich das Fenster nicht auf einen anderen
+        # Bildschirm schieben, deshalb erst zurück ins normale Fenster.
+        self.setWindowState(Qt.WindowState.WindowNoState)
         self.setScreen(screen)
         self.move(screen.geometry().topLeft())
         if fullscreen:
