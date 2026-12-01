@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Store-Paket (MSIX) für den Microsoft Store, an jedem Release als `MapCaster-<Version>-store-upload.msix`. Anleitung in `docs/store.md`.
+- Die Store-Version erkennt sich selbst und überlässt Updates dem Store.
 - Beispielkarte "Die versunkene Gruft" zum Ausprobieren: *Datei → Beispielkarte öffnen*. Komplett per Code gemalt (`packaging/make_sample_map.py`), frei von fremden Rechten.
 
 ### Geändert

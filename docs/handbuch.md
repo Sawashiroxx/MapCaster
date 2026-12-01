@@ -99,6 +99,9 @@ Die Wahl gilt sofort und bleibt beim nächsten Start erhalten. Das Bild auf dem 
 
 ## Updates
 
+Hast du MapCaster aus dem **Microsoft Store**, kümmert sich der Store um Updates. Im Menü *Hilfe* steht dann "Updates kommen über den Microsoft Store". Der Rest dieses Abschnitts gilt für die Version von GitHub (ZIP).
+
+
 MapCaster schaut beim Start nach, ob es eine neue Version gibt. Wenn ja, fragt es dich:
 
 - **Ja**: Das Update wird geladen und geprüft, MapCaster schließt sich kurz und startet in der neuen Version wieder. Eigene Dateien im MapCaster-Ordner bleiben liegen.
