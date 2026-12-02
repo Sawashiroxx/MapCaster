@@ -172,7 +172,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | 0.19.1 | Stabilitätsrunde: Spoiler durch Licht behoben, Baukasten schneller ✅ |
 | 0.19.2 | Kein Datenverlust beim Kartenwechsel, Tisch bleibt wach ✅ |
 | 0.19.3 | Leere Menüs erklären sich, Hinweis zum Licht ✅ |
-| 0.19.4 | Linux-Programm, Paket für Arch und CachyOS ✅ |
+| 0.19.4 | Linux-Programm, Paket für Arch und CachyOS vorbereitet ✅ |
 | 0.19.x | Nur noch Fehlerbehebungen |
 | **1.0.0** | Ein ganzer Spielabend am echten Tisch lief ohne Fehler |
 | 1.1.0 | Animationen (Flackern, Wasser) |
