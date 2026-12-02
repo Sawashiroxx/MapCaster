@@ -5,6 +5,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Behoben
+
+- `M` ohne Kalibrierung tat einfach nichts. Jetzt fragt MapCaster, ob du gleich kalibrieren willst.
+- Fläche *Tisch* sagt, dass Überblick (`U`) und Verschieben mit der rechten Maustaste erst im echten Maßstab wirken.
+- `A` (Messen) und `K` (Kreis) blenden die Kampf-Werkzeuge selbst ein, statt bei ausgeblendeter Fläche nichts zu tun.
+- Die Rätsel-Vorlage *Geheimtür* heißt jetzt *Geheimer Mechanismus*: Sie wurde mit dem Wand-Werkzeug *Geheimtür* (`S`) verwechselt.
+
 ## [0.19.4] - 2026-12-01
 
 ### Hinzugefügt

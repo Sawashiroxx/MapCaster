@@ -18,6 +18,10 @@ GRID_SHORTCUT = "G"
 TRUE_SCALE_SHORTCUT = "M"
 NOT_CALIBRATED_TOOLTIP = "Erst den Beamer kalibrieren"
 NOT_CALIBRATED_TEXT = "Beamer noch nicht kalibriert"
+NEED_CALIBRATION_TEXT = (
+    "Echter Maßstab braucht erst eine Kalibrierung: eine Linie auf dem Tisch "
+    "ausmessen und die Länge eintragen. Dauert eine Minute.\n\nJetzt kalibrieren?"
+)
 
 
 class GridPanel(Card):
@@ -28,12 +32,14 @@ class GridPanel(Card):
         grid_changed: Feldgröße, Versatz x, Versatz y (Kartenpixel) geändert.
         true_scale_toggled: Echter Maßstab ein (``True``) oder aus.
         calibrate_requested: Der DM will den Beamer kalibrieren.
+        calibration_needed: Echter Maßstab gewünscht, aber noch nicht kalibriert.
     """
 
     grid_visibility_toggled = Signal(bool)
     grid_changed = Signal(float, float, float)
     true_scale_toggled = Signal(bool)
     calibrate_requested = Signal()
+    calibration_needed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; echter Maßstab ist gesperrt, bis kalibriert wurde."""
@@ -71,6 +77,11 @@ class GridPanel(Card):
         self.true_scale_action.setShortcut(QKeySequence(TRUE_SCALE_SHORTCUT))
         self.true_scale_action.toggled.connect(self.true_scale_toggled.emit)
         self.body.addWidget(self.button_for(self.true_scale_action))
+        # Gleiche Taste, solange gesperrt: sonst passiert auf M einfach nichts.
+        self.locked_scale_action = QAction("Echter Maßstab (gesperrt)", self)
+        self.locked_scale_action.setShortcut(QKeySequence(TRUE_SCALE_SHORTCUT))
+        self.locked_scale_action.triggered.connect(self.calibration_needed.emit)
+        self.addAction(self.locked_scale_action)
 
         self.calibrate_action = QAction("Beamer kalibrieren …", self)
         self.calibrate_action.setToolTip(
@@ -150,6 +161,7 @@ class GridPanel(Card):
             self.true_scale_action.setChecked(False)
             self.true_scale_action.blockSignals(False)
         self.true_scale_action.setEnabled(available)
+        self.locked_scale_action.setEnabled(not available)
         size = self._units.field_on_table
         scale_tooltip = f"1 Rasterfeld = {size} auf dem Tisch (Taste {TRUE_SCALE_SHORTCUT})"
         self.true_scale_action.setToolTip(scale_tooltip if available else NOT_CALIBRATED_TOOLTIP)

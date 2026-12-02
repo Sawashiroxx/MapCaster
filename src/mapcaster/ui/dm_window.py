@@ -500,6 +500,11 @@ class DmWindow(QMainWindow):
         self.combat_action.toggled.connect(self.combat_panel.setVisible)
         self.combat_action.toggled.connect(self.combat_toggled.emit)
         view_menu.addAction(self.combat_action)
+        # Kürzel wirken auch bei ausgeblendeter Fläche und blenden sie dann ein.
+        for action in self.combat_panel.tool_actions.values():
+            if not action.shortcut().isEmpty():
+                self.addAction(action)
+            action.triggered.connect(lambda: self.combat_action.setChecked(True))
         units_menu = view_menu.addMenu("&Maßeinheiten")
         self._units_group = QActionGroup(self)
         self._units_group.setExclusive(True)

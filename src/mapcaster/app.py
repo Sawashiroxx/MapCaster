@@ -50,6 +50,7 @@ from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
+from mapcaster.ui.grid_panel import NEED_CALIBRATION_TEXT
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.screen_inhibitor import inhibit_screen_saver
 from mapcaster.ui.single_instance import SingleInstance
@@ -333,6 +334,7 @@ def _connect_table(
         dm_window.map_view.set_grid(grid)
         beamer_window.map_view.set_grid(grid)
         beamer_window.map_view.set_fixed_scale(state.beamer_scale, state.center)
+        dm_window.table_panel.show_scale_hint(state.beamer_scale is None)
         # Der Rahmen im DM-Fenster zeigt, was der Beamer gerade zeigt.
         tabletop.refresh_outline()
 
@@ -368,6 +370,13 @@ def _connect_table(
     panel.grid_changed.connect(table.set_grid)
     panel.true_scale_toggled.connect(table.set_true_scale)
     panel.calibrate_requested.connect(on_calibrate)
+
+    def offer_calibration() -> None:
+        # M ohne Kalibrierung: fragen statt still nichts tun.
+        if dm_window.ask_yes_no("Echter Maßstab", NEED_CALIBRATION_TEXT):
+            on_calibrate()
+
+    panel.calibration_needed.connect(offer_calibration)
     panel.set_calibration(table.state.pixels_per_inch)
     dm_window.map_view.pan_dragged.connect(on_pan)
 

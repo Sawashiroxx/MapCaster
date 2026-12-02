@@ -132,5 +132,8 @@ BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
     _puzzle("Hebelrätsel", "Lösung:"),
     _puzzle("Sprechende Statue", "Rätselfrage:\nAntwort:"),
     _puzzle("Verschlossene Tür", "Schloss knacken SG 15 oder Lösung:"),
-    _puzzle("Geheimtür", "Wahrnehmung SG 15 zum Finden. Öffnet durch:"),
+    _puzzle(
+        "Geheimer Mechanismus",
+        "Wahrnehmung SG 15 zum Finden. Öffnet durch:\n(Die Tür selbst: Fläche Wände, Geheimtür S)",
+    ),
 )

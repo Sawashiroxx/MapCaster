@@ -127,7 +127,7 @@ Hast du nicht gespeichert, fragt der Baukasten vor dem Schließen nach. Außerde
 
 Die Fläche **Tisch** steht ganz oben in der Seitenleiste:
 
-- **Überblick** (`U`): Der Tisch zeigt die ganze Karte, z. B. wenn die Gruppe wissen will, wo sie ist. Der Nebel bleibt, Unentdecktes also schwarz. Im echten Maßstab zeigt ein Rahmen, wo ihr gerade spielt. Nochmal drücken: zurück.
+- **Überblick** (`U`, nur im echten Maßstab): Der Tisch zeigt die ganze Karte, z. B. wenn die Gruppe wissen will, wo sie ist. Der Nebel bleibt, Unentdecktes also schwarz. Im echten Maßstab zeigt ein Rahmen, wo ihr gerade spielt. Nochmal drücken: zurück.
 - **Schwarz** (`B`): Der Tisch ist sofort dunkel. Nochmal drücken: zurück.
 - **Helligkeit**: dunkelt das ganze Bild ab, z. B. weil der Fernseher blendet.
 - **Dunkelheit**: macht es auf der Karte dunkel, siehe [Dunkelheit und Licht](#dunkelheit-und-licht).
@@ -223,7 +223,7 @@ Gut zu wissen:
 
 ## Kampf-Werkzeuge (zuschaltbar)
 
-**Ansicht → Kampf-Werkzeuge** blendet die Fläche **Kampf** ein:
+**Ansicht → Kampf-Werkzeuge** (oder einfach `A` bzw. `K`) blendet die Fläche **Kampf** ein:
 
 - **Messen** (`A`): von Feld zu Feld ziehen. Die Entfernung steht in Feldern und in deinen [Maßeinheiten](#aussehen-und-maßeinheiten) da, auch auf dem Tisch. Schräg zählt wie gerade (übliche D&D-5e-Regel).
 - **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`). **Alle weg** lässt sich nicht zurücknehmen.
@@ -271,7 +271,7 @@ Mit Enter bestätigen. Danach wirken die Tasten `1` bis `5` wieder für den Nebe
 
 ### 3. Echter Maßstab
 
-1. **Echter Maßstab** (`M`). Das geht erst nach der Kalibrierung.
+1. **Echter Maßstab** (`M`). Das geht erst nach der Kalibrierung. Drückst du `M` vorher, bietet MapCaster an, gleich zu kalibrieren.
 2. Ein Feld ist jetzt 1 Zoll groß. Die Karte ist dafür meist zu groß, der Tisch zeigt einen **Ausschnitt**.
 3. Am Laptop zeigt ein **Rahmen**, was gerade auf dem Tisch zu sehen ist.
 4. Mit **gedrückter rechter Maustaste** ziehst du den Ausschnitt dorthin, wo die Gruppe ist.

@@ -41,3 +41,10 @@ def test_to_token_copies_everything_and_trims_name() -> None:
     token = template.to_token(7, 100, 200)
 
     assert token == Token(7, "Oger 1", 100, 200, 2.0, "#c0392b", True, TokenKind.MONSTER, "Stark")
+
+
+def test_puzzle_names_do_not_clash_with_the_wall_tool() -> None:
+    # "Geheimtür" ist das Werkzeug auf der Fläche Wände (S), keine Vorlage.
+    names = {t.name for t in BUILTIN_TEMPLATES}
+    assert "Geheimtür" not in names
+    assert "Geheimer Mechanismus" in names
