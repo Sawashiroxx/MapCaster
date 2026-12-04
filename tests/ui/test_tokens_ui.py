@@ -353,6 +353,7 @@ def test_place_trap_hidden_with_notes(
     trap = t.tokens.tokens[0]
     assert (trap.kind, trap.hidden, trap.name) == (TokenKind.TRAP, True, "Fallgrube")
     assert "SG 15" in trap.notes
+    assert trap.icon is TokenIcon.PIT  # Bild der Vorlage kommt mit
     assert "Falle, versteckt" in t.panel.selection_label.text()
     assert "SG 15" in t.panel.selection_label.text()
 

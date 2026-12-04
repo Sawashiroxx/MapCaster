@@ -22,6 +22,8 @@ class InitiativeBoard:
         """Startet ohne Kampf."""
         self._state = Initiative()
         self._listeners: list[InitiativeListener] = []
+        # Von der Karte genommen (z. B. aus Versehen): Wurf merken, falls Strg+Z sie zurückholt.
+        self._parked: dict[int, int] = {}
 
     @property
     def state(self) -> Initiative:
@@ -51,7 +53,13 @@ class InitiativeBoard:
     def keep_only(self, token_ids: Iterable[int]) -> None:
         """Wirft alle hinaus, die nicht mehr auf der Karte stehen."""
         present = set(token_ids)
-        self.remove(e.token_id for e in self._state.entries if e.token_id not in present)
+        state = self._state
+        gone = [e for e in state.entries if e.token_id not in present]
+        self._parked.update((e.token_id, e.score) for e in gone)
+        state = state.without({e.token_id for e in gone})
+        for token_id in [t for t in self._parked if t in present]:
+            state = state.with_score(token_id, self._parked.pop(token_id))
+        self._set(state)
 
     def next_turn(self) -> None:
         """Der Nächste ist dran."""
@@ -63,6 +71,7 @@ class InitiativeBoard:
 
     def clear(self) -> None:
         """Kampf vorbei."""
+        self._parked.clear()
         self._set(Initiative())
 
     def start_new_map(self, _battle_map: BattleMap) -> None:

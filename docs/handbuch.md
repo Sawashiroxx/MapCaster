@@ -247,9 +247,9 @@ Erscheint mit den Kampf-Werkzeugen (**Ansicht → Kampf-Werkzeuge**) als Fläche
 
 **Am Tisch** steht oben eine Leiste: Runde, dann wer dran ist (gold), dann die Übrigen. Um die Figur, die dran ist, liegt ein goldener Ring.
 
-**Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
+**Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz, ebenso alle, die noch im Nebel stehen. Blendest du die Kampf-Werkzeuge aus, verschwindet auch die Leiste am Tisch. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
 
-Die Reihenfolge wird nicht in der Szene gespeichert und gehört nicht zu **Rückgängig**.
+Die Reihenfolge wird nicht in der Szene gespeichert. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
 
 ## Wände und Türen
 

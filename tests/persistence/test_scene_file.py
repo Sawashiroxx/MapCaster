@@ -334,10 +334,11 @@ def test_icon_survives_and_old_files_stay_unchanged(tmp_path: Path, map_file: Pa
     assert all("icon" not in token for token in data["tokens"])
     data["tokens"][0]["icon"] = TokenIcon.LOCK.value
     data["tokens"][1]["icon"] = "drache-aus-einer-neuen-version"
+    data["tokens"].append({**data["tokens"][1], "id": 9, "icon": 3})
     path.write_text(json.dumps(data), encoding="utf-8")
 
     scene = load_scene(path)
 
-    assert [t.icon for t in scene.tokens] == [TokenIcon.LOCK, TokenIcon.NONE]
+    assert [t.icon for t in scene.tokens] == [TokenIcon.LOCK, TokenIcon.NONE, TokenIcon.NONE]
     save_scene(path, scene)
     assert load_scene(path) == scene

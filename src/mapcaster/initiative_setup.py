@@ -12,6 +12,7 @@ from mapcaster.application.initiative_board import InitiativeError
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.token_board import TokenState
 from mapcaster.domain.initiative import Initiative
+from mapcaster.domain.token import Token
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 
@@ -29,6 +30,8 @@ class InitiativeController(QObject):
         self._beamer = beamer_window
         self._tokens = tools.tokens
         self._board = tools.initiative
+        self._fog = tools.fog
+        self._table_shown = dm_window.combat_action.isChecked()
         panel = dm_window.initiative_panel
         panel.add_requested.connect(self.add_selected)
         panel.remove_requested.connect(lambda token_id: self._board.remove((token_id,)))
@@ -37,6 +40,9 @@ class InitiativeController(QObject):
         panel.clear_requested.connect(self._board.clear)
         self._board.add_listener(self._show)
         self._tokens.add_listener(self._on_tokens)
+        # Aufgedeckter Nebel kann jemanden in der Leiste sichtbar machen.
+        self._fog.add_listener(lambda _fog: self._show(self._board.state))
+        dm_window.combat_toggled.connect(self._on_combat_toggled)
 
     def add_selected(self) -> None:
         """Fragt den Wurf des ausgewählten Tokens ab und nimmt es auf."""
@@ -52,6 +58,16 @@ class InitiativeController(QObject):
             self._board.set_score(token.token_id, score)
         except InitiativeError as error:
             self._dm.show_error(str(error))
+
+    def _on_combat_toggled(self, visible: bool) -> None:
+        # Ohne Kampf-Werkzeuge keine Knöpfe: dann auch keine Leiste am Tisch.
+        self._table_shown = visible
+        self._show(self._board.state)
+
+    def _seen(self, token: Token) -> bool:
+        """Ob die Spieler das Token sehen: nicht versteckt und nicht im Nebel."""
+        fog = self._fog.fog
+        return not token.hidden and not (fog is not None and fog.is_fogged(token.x, token.y))
 
     def _on_tokens(self, state: TokenState) -> None:
         # Von der Karte genommen: auch aus dem Kampf. Sonst nur neu zeigen (Name, versteckt).
@@ -75,7 +91,9 @@ class InitiativeController(QObject):
 
         # Tisch: ab dem, der dran ist, und nur, wer zu sehen ist.
         order = entries[state.turn :] + entries[: state.turn] if entries else []
-        visible = [e for e in order if not tokens[e.token_id].hidden]
+        visible = [e for e in order if self._seen(tokens[e.token_id])]
+        if not self._table_shown:
+            visible = []
         current_visible = bool(visible) and visible[0].token_id == state.current
         names = tuple(tokens[e.token_id].name for e in visible)
         # Ist ein verstecktes Monster dran, wird niemand hervorgehoben: nichts verraten.

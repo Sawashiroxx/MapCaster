@@ -40,6 +40,7 @@ class Table:
         qtbot.addWidget(self.beamer)
         self.dm.map_file_chosen.emit(str(path))
         self.beamer.resize(1000, 800)
+        self.tools.fog.reveal_all()  # Die Gruppe sieht den Raum.
         self.panel = self.dm.initiative_panel
         self.scores: list[int] = []
         self.dm.ask_initiative = self._ask  # type: ignore[method-assign]
@@ -124,3 +125,43 @@ def test_without_selection_it_explains_and_new_map_ends_the_fight(
     assert image.save(str(other))
     table.dm.map_file_chosen.emit(str(other))
     assert table.tools.initiative.state.entries == ()
+
+
+def test_monsters_in_the_fog_stay_off_the_bar(table: Table) -> None:
+    table.join("Ayla", 10)
+    table.tools.fog.hide_all()
+    ork = table.join("Ork 1", 18)  # nicht versteckt, aber im Nebel
+    assert table.bar() == ((), 1, False)
+    assert table.ring() is None
+
+    table.tools.fog.reveal_all()
+    assert table.bar() == (("Ork 1", "Ayla"), 1, True)
+    assert table.ring() == ork
+
+
+def test_undo_after_removing_keeps_the_place(table: Table) -> None:
+    table.join("Ayla", 10)
+    ork = table.join("Ork 1", 18)
+    table.tools.tokens.remove(ork)
+    assert [e.token_id for e in table.tools.initiative.state.entries] != [ork, 1]
+
+    assert table.tools.tokens.undo()
+    assert table.bar()[0] == ("Ork 1", "Ayla")
+
+
+def test_hidden_combat_tools_take_the_bar_off_the_table(table: Table) -> None:
+    table.join("Ayla", 10)
+    table.dm.combat_action.trigger()  # aus
+    assert table.bar()[0] == ()
+    assert table.ring() is None
+    table.dm.combat_action.trigger()  # wieder an
+    assert table.bar()[0] == ("Ayla",)
+
+
+def test_marked_row_survives_moving_a_figure(table: Table) -> None:
+    ayla = table.join("Ayla", 10)
+    table.join("Ork 1", 18)
+    table.panel.order_list.setCurrentRow(1)
+    table.tools.tokens.move(ayla, 300, 300)
+    item = table.panel.order_list.currentItem()
+    assert item is not None and "Ayla" in item.text()

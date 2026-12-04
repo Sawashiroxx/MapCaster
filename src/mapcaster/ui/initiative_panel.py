@@ -70,6 +70,7 @@ class InitiativePanel(Card):
         grid.addWidget(self.button_for(self.next_action), 1, 1)
         grid.addWidget(self.button_for(self.clear_action), 2, 0, 1, 2)
         self.body.addLayout(grid)
+        self._shown: tuple[object, ...] | None = None
         self.show_order((), None, 1)
 
     def show_order(
@@ -82,6 +83,12 @@ class InitiativePanel(Card):
             current: Stelle dessen, der dran ist, oder ``None`` ohne Kampf.
             round_number: Kampfrunde.
         """
+        shown = (rows, current, round_number)
+        if shown == self._shown:
+            return  # Ziehen einer Figur: Liste und Markierung bleiben.
+        self._shown = shown
+        marked = self.order_list.currentItem()
+        marked_id = None if marked is None else marked.data(Qt.ItemDataRole.UserRole)
         self.order_list.clear()
         for index, (token_id, text) in enumerate(rows):
             marker = "▶ " if index == current else "    "
@@ -92,6 +99,8 @@ class InitiativePanel(Card):
                 font.setBold(True)
                 item.setFont(font)
             self.order_list.addItem(item)
+            if token_id == marked_id:
+                self.order_list.setCurrentItem(item)
         fighting = bool(rows)
         self.round_label.setText(f"Runde {round_number}" if fighting else EMPTY_TEXT)
         for action in (self.remove_action, self.next_action, self.previous_action):

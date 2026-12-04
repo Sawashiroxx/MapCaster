@@ -27,6 +27,7 @@ from mapcaster.domain.token import (
     MAX_NOTES_LENGTH,
     MAX_SIGHT,
     Token,
+    TokenIcon,
     TokenKind,
     next_name,
 )
@@ -328,9 +329,17 @@ class TokenPanel(Card):
                 self.hidden_check.isChecked(),
                 sight=self.sight_box.value(),
                 light=self.light_box.value(),
+                icon=self._template_icon(),
             )
         except ValueError:
             return None
+
+    def _template_icon(self) -> TokenIcon:
+        """Bild der gewählten Vorlage; die Fläche selbst hat kein Feld dafür."""
+        chosen = self._chosen_template()
+        if chosen is None or chosen.kind is not self.current_kind:
+            return TokenIcon.NONE
+        return chosen.icon
 
     def _request_add(self) -> None:
         template = self.current_template()
