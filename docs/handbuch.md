@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.19.4.
+> Stand: Version 0.20.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
