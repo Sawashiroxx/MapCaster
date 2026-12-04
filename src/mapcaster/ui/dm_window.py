@@ -35,7 +35,7 @@ from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.domain.display import Display
 from mapcaster.domain.initiative import MAX_SCORE, MIN_SCORE
 from mapcaster.domain.keystone import Keystone
-from mapcaster.domain.token import Condition, Token
+from mapcaster.domain.token import MAX_HP, Condition, Token
 from mapcaster.domain.units import Units
 from mapcaster.ui.combat_panel import CombatPanel
 from mapcaster.ui.condition_dialog import ConditionDialog
@@ -310,6 +310,19 @@ class DmWindow(QMainWindow):
         self.combat_action.setChecked(visible)
         self.combat_panel.setVisible(visible)
         self.initiative_panel.setVisible(visible)
+
+    def ask_damage(self, token: Token) -> int | None:
+        """Fragt Schaden ab (Heilung negativ). ``None``, wenn abgebrochen wurde."""
+        value, accepted = QInputDialog.getInt(
+            self,
+            "Schaden",
+            f"{token.name}: TP {token.hp} / {token.hp_max}\n\n"
+            "Schaden eintragen, z. B. 7. Heilung mit Minus, z. B. -5.",
+            0,
+            -MAX_HP,
+            MAX_HP,
+        )
+        return value if accepted else None
 
     def ask_initiative(self, name: str, suggestion: int) -> int | None:
         """Fragt den Initiative-Wurf ab. ``None``, wenn abgebrochen wurde."""

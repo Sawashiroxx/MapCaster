@@ -342,3 +342,20 @@ def test_icon_survives_and_old_files_stay_unchanged(tmp_path: Path, map_file: Pa
     assert [t.icon for t in scene.tokens] == [TokenIcon.LOCK, TokenIcon.NONE, TokenIcon.NONE]
     save_scene(path, scene)
     assert load_scene(path) == scene
+
+
+def test_hit_points_survive_and_old_files_stay_unchanged(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    assert all("hp" not in token and "hp_max" not in token for token in data["tokens"])
+    data["tokens"][0].update(hp=4, hp_max=15)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+
+    assert [(t.hp, t.hp_max) for t in scene.tokens] == [(4, 15), (0, 0)]
+    save_scene(path, scene)
+    assert load_scene(path) == scene
+    data["tokens"][0].update(hp=20, hp_max=15)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SceneFileError):
+        load_scene(path)

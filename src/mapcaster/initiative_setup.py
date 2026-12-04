@@ -77,14 +77,7 @@ class InitiativeController(QObject):
     def _show(self, state: Initiative) -> None:
         tokens = {t.token_id: t for t in self._tokens.tokens}
         entries = [e for e in state.entries if e.token_id in tokens]
-        rows = tuple(
-            (
-                e.token_id,
-                f"{e.score:>3}  {tokens[e.token_id].name}"
-                + ("  (versteckt)" if tokens[e.token_id].hidden else ""),
-            )
-            for e in entries
-        )
+        rows = tuple((e.token_id, _row(e.score, tokens[e.token_id])) for e in entries)
         current = state.turn if entries else None
         self._dm.initiative_panel.show_order(rows, current, state.round)
         self._dm.map_view.set_turn(state.current)
@@ -99,6 +92,16 @@ class InitiativeController(QObject):
         # Ist ein verstecktes Monster dran, wird niemand hervorgehoben: nichts verraten.
         self._beamer.map_view.set_initiative(names, state.round, highlight=current_visible)
         self._beamer.map_view.set_turn(state.current if current_visible else None)
+
+
+def _row(score: int, token: Token) -> str:
+    """Zeile am Laptop: Wurf, Name, versteckt, Trefferpunkte."""
+    text = f"{score:>3}  {token.name}"
+    if token.hidden:
+        text += "  (versteckt)"
+    if token.hp_max:
+        text += f"  {token.hp}/{token.hp_max} TP"
+    return text
 
 
 def connect_initiative(

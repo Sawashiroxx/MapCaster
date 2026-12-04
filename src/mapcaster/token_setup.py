@@ -42,6 +42,7 @@ class TokenController:
         panel.conditions_requested.connect(self.edit_conditions)
         panel.hide_toggled.connect(self.hide_selected)
         panel.remove_requested.connect(self.remove_selected)
+        panel.damage_requested.connect(self.damage_selected)
         view = dm_window.map_view
         view.token_pressed.connect(
             lambda token_id: self._board.select(token_id if token_id >= 0 else None)
@@ -146,6 +147,8 @@ class TokenController:
                 sight=values.sight,
                 light=values.light,
                 icon=values.icon,
+                hp=values.hp,
+                hp_max=values.hp_max,
             )
         except TokenError as error:
             self._dm.show_error(str(error))
@@ -162,6 +165,15 @@ class TokenController:
         conditions = self._dm.ask_conditions(selected)
         if conditions is not None:
             self._board.set_conditions(selected.token_id, conditions)
+
+    def damage_selected(self) -> None:
+        """Schaden oder Heilung für das ausgewählte Objekt (nur mit TP)."""
+        selected = self._board.selected
+        if selected is None or selected.hp_max == 0:
+            return
+        amount = self._dm.ask_damage(selected)
+        if amount:
+            self._board.damage(selected.token_id, amount)
 
     def hide_selected(self, hidden: bool) -> None:
         """Ausgewähltes vor den Spielern verstecken oder zeigen."""

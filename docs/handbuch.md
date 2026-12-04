@@ -28,6 +28,7 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `F9` | Fenster auf dem Tisch (wieder) zeigen |
 | `G` `M` | Raster, echter Maßstab |
 | `H` `C` `F2` `Entf` | Ausgewählte Figur: verstecken, Zustände, ändern, entfernen |
+| `P` | Ausgewählte Figur: Schaden abziehen oder heilen (Trefferpunkte) |
 | `W` `D` `E` | Wand ziehen, Tür ziehen, Wand löschen |
 | `T` `L` `S` | Tür auf/zu, Schloss, Geheimtür |
 | `A` `K` | Kampf: Messen, Kreis (blendet die Kampf-Werkzeuge ein) |
@@ -234,6 +235,16 @@ Gut zu wissen:
 - **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`). **Alle weg** lässt sich nicht zurücknehmen.
 
 Flächen liegen auf dem Tisch unter dem Nebel und verraten nichts. Sie werden nicht mit der Szene gesichert. Blendest du die Werkzeuge aus, sind auch die Flächen weg.
+
+## Trefferpunkte
+
+Monster aus den Vorlagen bringen ihre Trefferpunkte mit (Durchschnitt aus dem D&D-5e-Grundregelwerk, z. B. Goblin 7, Ork 15, Troll 84). Eigene Werte trägst du beim Setzen unter **TP** ein oder später unter **Ändern** (`F2`). Ohne Eintrag (–) hat ein Objekt keine TP.
+
+- **Schaden** (`P`): Objekt anklicken, `P`, Schaden eintragen, z. B. `7`. **Heilen** mit Minus, z. B. `-5`.
+- Bei **0 TP** ist ein Monster **tot**, eine Figur **bewusstlos** (der Zustand kommt von selbst). Heilung darüber nimmt ihn wieder weg.
+- Am Laptop zeigt ein Balken unter dem Objekt den Stand: grün, ab der Hälfte gelb, ab einem Viertel rot. Den Stand siehst du auch in der Auswahl und in der Initiative-Liste.
+- **Am Tisch** ist davon nichts zu sehen, nur der Zustand (z. B. tot), wenn er eintritt.
+- `Strg+Z` nimmt Schaden zurück.
 
 ## Initiative
 

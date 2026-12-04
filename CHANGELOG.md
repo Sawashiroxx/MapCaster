@@ -9,6 +9,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - Fallen und Rätsel zeigen ein Bild statt nur "!" und "?": Grube, Pfeile, Netz, Feuer, Steine, Hebel, Gesicht, Schloss, Zahnrad. Die eingebauten Vorlagen bringen es mit, ändern lässt es sich unter *Ändern* (`F2`). Versteckt bleiben sie für die Spieler unsichtbar.
 - Fallen zeigen ihre Felder als schraffierte Fläche (Größe 1 × 1 bis 4 × 4), das Warnzeichen steht in der Mitte. Nach dem Aufdecken sehen die Spieler genau, wo es gefährlich ist. Gegriffen wird die Falle am Warnzeichen; auf der Fläche malt der Pinsel weiter, und Figuren darin bleiben greifbar.
+- Trefferpunkte: Monster-Vorlagen bringen TP mit (D&D-5e-Werte), `P` zieht Schaden ab oder heilt (mit Minus). Bei 0 TP ist ein Monster tot, eine Figur bewusstlos. Am Laptop zeigt ein Balken den Stand; am Tisch ist nichts davon zu sehen.
 - Initiative: Fläche *Initiative* bei den Kampf-Werkzeugen, `N` für den Nächsten. Am Tisch eine Leiste mit Runde und Reihenfolge und ein Ring um den, der dran ist. Versteckte Monster erscheinen am Tisch nicht.
 
 ### Behoben

@@ -38,6 +38,7 @@ class TokenTemplate:
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
         icon: Bild im Objekt.
+        hp_max: Trefferpunkte; 0 = ohne TP.
     """
 
     name: str
@@ -50,6 +51,7 @@ class TokenTemplate:
     sight: int = 0
     light: int = 0
     icon: TokenIcon = TokenIcon.NONE
+    hp_max: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte mit denselben Regeln wie ein Token.
@@ -74,11 +76,13 @@ class TokenTemplate:
             self.sight,
             light=self.light,
             icon=self.icon,
+            hp=self.hp_max,
+            hp_max=self.hp_max,
         )
 
 
-def _monster(name: str, size: float = 1.0, notes: str = "") -> TokenTemplate:
-    return TokenTemplate(name, TokenKind.MONSTER, size, RED, notes, builtin=True)
+def _monster(name: str, hp: int, size: float = 1.0, notes: str = "") -> TokenTemplate:
+    return TokenTemplate(name, TokenKind.MONSTER, size, RED, notes, builtin=True, hp_max=hp)
 
 
 def _lamp(name: str, light: int) -> TokenTemplate:
@@ -110,18 +114,19 @@ BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
     _lamp("Laterne", 12),
     _lamp("Kerze", 2),
     TokenTemplate("NSC 1", TokenKind.FIGURE, 1.0, GREEN, builtin=True),
-    _monster("Ratte 1", 0.5),
-    _monster("Goblin 1"),
-    _monster("Kobold 1"),
-    _monster("Ork 1"),
-    _monster("Skelett 1", notes="Verwundbar gegen Wuchtschaden"),
-    _monster("Zombie 1"),
-    _monster("Wolf 1"),
-    _monster("Riesenspinne 1", 2.0),
-    _monster("Oger 1", 2.0),
-    _monster("Troll 1", 2.0, "Regeneriert, außer nach Feuer- oder Säureschaden"),
-    _monster("Junger Drache 1", 2.0),
-    _monster("Riese 1", 3.0),
+    # Trefferpunkte nach dem D&D-5e-Grundregelwerk (Durchschnittswerte).
+    _monster("Ratte 1", 1, 0.5),
+    _monster("Goblin 1", 7),
+    _monster("Kobold 1", 5),
+    _monster("Ork 1", 15),
+    _monster("Skelett 1", 13, notes="Verwundbar gegen Wuchtschaden"),
+    _monster("Zombie 1", 22),
+    _monster("Wolf 1", 11),
+    _monster("Riesenspinne 1", 26, 2.0),
+    _monster("Oger 1", 59, 2.0),
+    _monster("Troll 1", 84, 2.0, "Regeneriert, außer nach Feuer- oder Säureschaden"),
+    _monster("Junger Drache 1", 178, 2.0),
+    _monster("Riese 1", 105, 3.0),
     _trap(
         "Fallgrube",
         TokenIcon.PIT,
