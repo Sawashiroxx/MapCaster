@@ -123,7 +123,7 @@ QSlider::handle:horizontal {{
     background: {theme.accent};
     border-radius: 7px;
 }}
-QAbstractSpinBox, QLineEdit, QComboBox, QPlainTextEdit {{
+QAbstractSpinBox, QLineEdit, QComboBox, QPlainTextEdit, QListWidget {{
     color: {theme.text};
     background-color: {theme.background};
     selection-color: {theme.selection_text};
@@ -138,10 +138,12 @@ QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
     subcontrol-origin: border;
     width: 0px;
 }}
-QAbstractSpinBox:focus, QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{
+QAbstractSpinBox:focus, QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus,
+QListWidget:focus {{
     border-color: {theme.accent};
 }}
-QAbstractSpinBox:disabled, QLineEdit:disabled, QComboBox:disabled, QPlainTextEdit:disabled {{
+QAbstractSpinBox:disabled, QLineEdit:disabled, QComboBox:disabled, QPlainTextEdit:disabled,
+QListWidget:disabled {{
     color: {theme.muted_text};
 }}
 QComboBox QAbstractItemView {{

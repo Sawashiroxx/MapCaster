@@ -169,3 +169,12 @@ def test_inputs_and_scrollbars_are_themed() -> None:
         "QScrollBar:vertical",
     ):
         assert selector in css
+
+
+@pytest.mark.parametrize("theme", THEMES, ids=lambda theme: theme.theme_id)
+def test_lists_follow_the_theme(theme: Theme) -> None:
+    # Die Initiative-Liste war im dunklen Theme hellgrau auf Weiß.
+    sheet = build_stylesheet(theme)
+    block = sheet[: sheet.index("}", sheet.index("QListWidget {"))]
+    assert f"background-color: {theme.background}" in block
+    assert f"color: {theme.text}" in block
