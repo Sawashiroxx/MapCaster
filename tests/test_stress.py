@@ -39,7 +39,7 @@ KEYS = (
     Qt.Key.Key_U, Qt.Key.Key_B, Qt.Key.Key_G, Qt.Key.Key_M, Qt.Key.Key_H, Qt.Key.Key_W,
     Qt.Key.Key_D, Qt.Key.Key_E, Qt.Key.Key_T, Qt.Key.Key_L, Qt.Key.Key_S, Qt.Key.Key_A,
     Qt.Key.Key_K, Qt.Key.Key_N, Qt.Key.Key_BracketLeft, Qt.Key.Key_BracketRight,
-    Qt.Key.Key_Delete,
+    Qt.Key.Key_Delete, Qt.Key.Key_P,
 )  # fmt: skip
 
 
@@ -108,6 +108,7 @@ class Chaos:
             "ask_calibration_cm": lambda: rng.choice([None, 10.0, 25.4, 0.001, 5000.0]),
             "ask_keystone": keystone,
             "ask_token_values": values,
+            "ask_damage": lambda _token: rng.choice([None, 0, 3, 50, -10]),
         }
         # Dialoge beantwortet der Zufall; ein echter Dialog würde den Test anhalten.
         for name, fake in fakes.items():
