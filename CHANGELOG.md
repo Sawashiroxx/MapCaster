@@ -5,6 +5,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-04
+
 ### Hinzugefügt
 
 - Fallen und Rätsel zeigen ein Bild statt nur "!" und "?": Grube, Pfeile, Netz, Feuer, Steine, Hebel, Gesicht, Schloss, Zahnrad. Die eingebauten Vorlagen bringen es mit, ändern lässt es sich unter *Ändern* (`F2`). Versteckt bleiben sie für die Spieler unsichtbar.
@@ -18,6 +20,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Fläche *Tisch* sagt, dass Überblick (`U`) und Verschieben mit der rechten Maustaste erst im echten Maßstab wirken.
 - `A` (Messen) und `K` (Kreis) blenden die Kampf-Werkzeuge selbst ein, statt bei ausgeblendeter Fläche nichts zu tun.
 - Die Rätsel-Vorlage *Geheimtür* heißt jetzt *Geheimer Mechanismus*: Sie wurde mit dem Wand-Werkzeug *Geheimtür* (`S`) verwechselt.
+- Listen (z. B. die Initiative) waren im dunklen Aussehen hellgrau auf Weiß.
 
 ## [0.19.4] - 2026-12-01
 
@@ -370,7 +373,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.19.4...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.20.0
 [0.19.4]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.4
 [0.19.3]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.3
 [0.19.2]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.2

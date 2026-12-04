@@ -4,7 +4,7 @@
 # Die Version muss zu pyproject.toml passen (wird getestet).
 # shellcheck shell=bash disable=SC2034,SC2154
 pkgname=mapcaster
-pkgver=0.19.4
+pkgver=0.20.0
 pkgrel=1
 pkgdesc="Battlemap auf dem Spieltisch zeigen, per Beamer oder Fernseher im Tisch"
 arch=('x86_64')
