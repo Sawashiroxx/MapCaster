@@ -14,6 +14,10 @@ from mapcaster.ui.card import Card
 
 OVERVIEW_SHORTCUT = "U"
 BLACKOUT_SHORTCUT = "B"
+SCALE_HINT_TEXT = (
+    "Überblick (U) und Verschieben mit der rechten Maustaste wirken erst im "
+    "echten Maßstab (M). Jetzt passt die ganze Karte auf den Tisch."
+)
 LIGHT_HINT_TEXT = "Licht siehst du erst bei Dunkelheit: Regler nach rechts."
 
 
@@ -91,12 +95,20 @@ class TablePanel(Card):
         )
         self.darkness_slider.valueChanged.connect(self.darkness_changed.emit)
         self.body.addWidget(self.darkness_slider)
+        self.scale_hint = QLabel(SCALE_HINT_TEXT)
+        self.scale_hint.setObjectName("cardHint")
+        self.scale_hint.setWordWrap(True)
+        self.body.addWidget(self.scale_hint)
         self.light_hint = QLabel(LIGHT_HINT_TEXT)
         self.light_hint.setObjectName("cardHint")
         self.light_hint.setWordWrap(True)
         self.light_hint.setVisible(False)
         self.body.addWidget(self.light_hint)
         self.show_darkness(0)
+
+    def show_scale_hint(self, visible: bool) -> None:
+        """Hinweis, solange der Tisch die ganze Karte einpasst."""
+        self.scale_hint.setVisible(visible)
 
     def show_light_hint(self, visible: bool) -> None:
         """Hinweis, wenn Figuren Licht tragen, es aber taghell ist."""

@@ -24,7 +24,7 @@ from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.calibration_pattern import LINE_FRACTION
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
-from mapcaster.ui.grid_panel import GridPanel
+from mapcaster.ui.grid_panel import NEED_CALIBRATION_TEXT, GridPanel
 from mapcaster.ui.map_view import GRID_COLOR, VIEWPORT_COLOR, MapView
 
 LEFT_COLOR = QColor("#c0392b")
@@ -562,3 +562,48 @@ def test_beamer_resize_updates_outline(
 def test_grid_color_is_opaque_for_speed() -> None:
     # Halbdurchsichtige Linien machen das Zeichnen großer Karten ~7-mal langsamer.
     assert GRID_COLOR.alpha() == 255
+
+
+def test_true_scale_key_without_calibration_offers_to_calibrate(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dm, beamer, _service, _messages = _start(
+        qtbot, qapp, tmp_path, monkeypatch, AppSettings(check_for_updates=False)
+    )
+    panel = dm.grid_panel
+    locked = panel.locked_scale_action
+    assert locked in panel.actions()
+    assert locked.shortcut() == panel.true_scale_action.shortcut()
+    assert locked.isEnabled()
+    assert not panel.true_scale_action.isEnabled()
+    assert not dm.table_panel.scale_hint.isHidden()
+    questions: list[str] = []
+    answer = [False]
+
+    def ask(_title: str, text: str, _details: str = "") -> bool:
+        questions.append(text)
+        return answer[0]
+
+    monkeypatch.setattr(dm, "ask_yes_no", ask)
+    asked_cm: list[bool] = []
+
+    def measured() -> float:
+        asked_cm.append(beamer.is_calibrating)
+        return 10.0
+
+    monkeypatch.setattr(dm, "ask_calibration_cm", measured)
+
+    locked.trigger()  # "Nein": nichts passiert
+    assert questions == [NEED_CALIBRATION_TEXT]
+    assert asked_cm == []
+
+    answer[0] = True
+    locked.trigger()
+    assert asked_cm == [True]
+    assert panel.true_scale_action.isEnabled()
+    assert not locked.isEnabled()  # jetzt schaltet M wieder den Maßstab
+
+    panel.true_scale_action.trigger()
+    assert dm.table_panel.scale_hint.isHidden()
+    panel.true_scale_action.trigger()
+    assert not dm.table_panel.scale_hint.isHidden()

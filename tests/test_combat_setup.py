@@ -193,3 +193,20 @@ def test_remove_last_button_keeps_the_undo_order(table: Table) -> None:
     assert len(table.tools.areas.placed) == 1
     assert table.tools.fog.fog is not None
     assert table.tools.fog.fog.revealed_fraction() == 0.0
+
+
+def test_shortcut_brings_hidden_combat_tools_up(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    table = Table(qtbot, qapp, tmp_path, show=False)
+    measure = table.panel.tool_actions[AreaShape.MEASURE]
+    assert not table.panel.isVisibleTo(table.dm)
+    # Am Fenster selbst, sonst wirkt "A" bei ausgeblendeter Fläche nicht.
+    assert measure in table.dm.actions()
+    assert table.panel.tool_actions[AreaShape.CIRCLE] in table.dm.actions()
+
+    measure.trigger()
+
+    assert table.panel.isVisibleTo(table.dm)
+    assert table.service.current.show_combat
+    assert table.panel.current_tool == AreaShape.MEASURE.value
