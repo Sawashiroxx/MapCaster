@@ -9,6 +9,7 @@ Rasterfeldern angegeben, wie in D&D: mittelgroß = 1 Feld, groß = 2 x 2,
 riesig = 3 x 3. Auf dem Tisch ist ein Feld 1 Zoll, passend zu Miniaturen.
 """
 
+import dataclasses
 import math
 import re
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ TOKEN_SIZES: tuple[float, ...] = (0.5, 1.0, 2.0, 3.0, 4.0)
 MAX_NOTES_LENGTH = 500
 # Sicht- und Leuchtweite in Feldern: 24 Felder sind 120 Fuß, mehr kommt kaum vor.
 MAX_SIGHT = 24
+# Trefferpunkte: ein alter Drache hat gut 500, mehr kommt kaum vor.
+MAX_HP = 9999
 _COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
 
 
@@ -131,6 +134,20 @@ _CONDITION_LABELS = {
 }
 
 
+_DOWN = (Condition.DEAD, Condition.UNCONSCIOUS)
+
+
+def _check_hp(hp: object, hp_max: object) -> None:
+    for value in (hp, hp_max):
+        valid = isinstance(value, int) and not isinstance(value, bool)
+        if not valid or not 0 <= value <= MAX_HP:  # type: ignore[operator]
+            msg = f"Trefferpunkte müssen zwischen 0 und {MAX_HP} liegen."
+            raise ValueError(msg)
+    if hp > hp_max:  # type: ignore[operator]
+        msg = "Aktuelle Trefferpunkte dürfen nicht über dem Höchstwert liegen."
+        raise ValueError(msg)
+
+
 @dataclass(frozen=True, slots=True)
 class Token:
     """Eine Figur auf der Karte.
@@ -149,6 +166,8 @@ class Token:
         conditions: Zustände; Spieler sehen sie als Abzeichen.
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
         icon: Bild im Objekt, vor allem für Fallen und Rätsel.
+        hp: Aktuelle Trefferpunkte (nur für den DM).
+        hp_max: Höchste Trefferpunkte; 0 = ohne TP.
     """
 
     token_id: int
@@ -164,6 +183,8 @@ class Token:
     conditions: tuple[Condition, ...] = ()
     light: int = 0
     icon: TokenIcon = TokenIcon.NONE
+    hp: int = 0
+    hp_max: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -180,6 +201,7 @@ class Token:
         if not isinstance(self.icon, TokenIcon):
             msg = f"Unbekanntes Bild {self.icon!r}."
             raise ValueError(msg)
+        _check_hp(self.hp, self.hp_max)
         if len(self.notes) > MAX_NOTES_LENGTH:
             msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
             raise ValueError(msg)
@@ -203,6 +225,24 @@ class Token:
         if not (math.isfinite(self.x) and math.isfinite(self.y)):
             msg = "Position muss aus endlichen Zahlen bestehen."
             raise ValueError(msg)
+
+    def damaged(self, amount: int) -> Token:
+        """Nach Schaden (positiv) oder Heilung (negativ).
+
+        Bei 0 TP ist ein Monster tot, alle anderen sind bewusstlos (D&D 5e).
+        Heilung über 0 nimmt beides wieder weg. Ohne TP ändert sich nichts.
+        """
+        if self.hp_max == 0 or amount == 0:
+            return self
+        hp = min(max(self.hp - amount, 0), self.hp_max)
+        down = Condition.DEAD if self.kind is TokenKind.MONSTER else Condition.UNCONSCIOUS
+        conditions = tuple(c for c in self.conditions if c not in _DOWN)
+        if hp == 0:
+            conditions = (*conditions, down)
+        elif self.hp > 0:
+            # Noch auf den Beinen: Zustände bleiben, wie der DM sie gesetzt hat.
+            conditions = self.conditions
+        return dataclasses.replace(self, hp=hp, conditions=conditions)
 
     def radius(self, grid: GridSpec) -> float:
         """Radius in Kartenpixeln bei diesem Raster."""

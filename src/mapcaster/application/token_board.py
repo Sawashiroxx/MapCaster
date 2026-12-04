@@ -228,6 +228,8 @@ class TokenBoard:
         sight: int | None = None,
         light: int | None = None,
         icon: TokenIcon | None = None,
+        hp: int | None = None,
+        hp_max: int | None = None,
     ) -> None:
         """Ändert Name, Größe, Farbe und (wenn angegeben) Sicht, Licht und Bild.
 
@@ -246,6 +248,8 @@ class TokenBoard:
                 sight=token.sight if sight is None else sight,
                 light=token.light if light is None else light,
                 icon=token.icon if icon is None else icon,
+                hp=token.hp if hp is None else hp,
+                hp_max=token.hp_max if hp_max is None else hp_max,
             )
         except ValueError as error:
             raise TokenError(str(error)) from error
@@ -263,6 +267,23 @@ class TokenBoard:
             self._push()
             self._tokens[token_id] = dataclasses.replace(token, conditions=wanted)
             self._notify()
+
+    def damage(self, token_id: int, amount: int) -> Token | None:
+        """Schaden (positiv) oder Heilung (negativ); bei 0 TP tot bzw. bewusstlos.
+
+        Returns:
+            Das Token danach oder ``None``, wenn es das Token nicht gibt.
+        """
+        token = self._tokens.get(token_id)
+        if token is None:
+            return None
+        changed = token.damaged(amount)
+        if changed != token:
+            self._push()
+            self._tokens[token_id] = changed
+            logger.info("Token %d: %d TP Schaden, jetzt %d.", token_id, amount, changed.hp)
+            self._notify()
+        return changed
 
     def set_notes(self, token_id: int, notes: str) -> None:
         """Ändert die Notizen eines Tokens.

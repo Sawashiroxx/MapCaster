@@ -20,6 +20,7 @@ from mapcaster.ui.token_panel import (
     TOKEN_SIZE_CHOICES,
     ReachBox,
     color_icon,
+    hp_box,
 )
 
 
@@ -34,6 +35,8 @@ class TokenValues:
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
         icon: Bild im Objekt.
+        hp: Aktuelle Trefferpunkte.
+        hp_max: Höchste Trefferpunkte; 0 = ohne TP.
     """
 
     name: str
@@ -42,6 +45,8 @@ class TokenValues:
     sight: int = 0
     light: int = 0
     icon: TokenIcon = TokenIcon.NONE
+    hp: int = 0
+    hp_max: int = 0
 
 
 class TokenDialog(QDialog):
@@ -70,6 +75,8 @@ class TokenDialog(QDialog):
 
         self.sight_box = ReachBox(token.sight, units, SIGHT_TOOLTIP)
         self.light_box = ReachBox(token.light, units, LIGHT_TOOLTIP)
+        self.hp_max_box = hp_box(token.hp_max)
+        self.hp_box = hp_box(token.hp)
         self.icon_box = QComboBox()
         for icon in TokenIcon:
             self.icon_box.addItem(icon.label, icon.value)
@@ -88,6 +95,8 @@ class TokenDialog(QDialog):
         form.addRow("Farbe", self.color_box)
         form.addRow("Sicht", self.sight_box)
         form.addRow("Licht", self.light_box)
+        form.addRow("TP höchstens", self.hp_max_box)
+        form.addRow("TP jetzt", self.hp_box)
         # Bilder gibt es für Merkzeichen; Figuren und Monster tragen ihr Kürzel.
         if token.kind in {TokenKind.TRAP, TokenKind.PUZZLE}:
             form.addRow("Bild", self.icon_box)
@@ -102,6 +111,9 @@ class TokenDialog(QDialog):
             self.sight_box.value(),
             self.light_box.value(),
             TokenIcon(str(self.icon_box.currentData())),
+            # Jetzt nie über dem Höchstwert; neuer Höchstwert ohne Angabe: voll.
+            min(self.hp_box.value() or self.hp_max_box.value(), self.hp_max_box.value()),
+            self.hp_max_box.value(),
         )
 
     def _check_name(self, text: str) -> None:

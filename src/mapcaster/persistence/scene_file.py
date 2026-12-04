@@ -138,6 +138,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 "conditions": [condition.value for condition in token.conditions],
                 # Nur wenn gesetzt: So bleibt die Datei für ältere Versionen gleich.
                 **({"icon": token.icon.value} if token.icon else {}),
+                **({"hp": token.hp, "hp_max": token.hp_max} if token.hp_max else {}),
             }
             for token in scene.tokens
         ],
@@ -221,6 +222,8 @@ def _tokens(data: object) -> tuple[Token, ...]:
             conditions=tuple(Condition(_text(c)) for c in item.get("conditions", [])),
             # Seit 0.19.5; ein unbekanntes Bild aus einer neueren Version fällt weg.
             icon=_icon(item.get("icon", "")),
+            hp=_integer(item.get("hp", 0)),
+            hp_max=_integer(item.get("hp_max", 0)),
         )
         for item in data
     )

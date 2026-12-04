@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from mapcaster.domain.token import (
+    MAX_HP,
     MAX_NAME_LENGTH,
     MAX_NOTES_LENGTH,
     MAX_SIGHT,
@@ -59,6 +60,9 @@ REMOVE_SHORTCUT = "Del"
 HIDE_SHORTCUT = "H"
 EDIT_SHORTCUT = "F2"
 CONDITIONS_SHORTCUT = "C"
+DAMAGE_SHORTCUT = "P"
+NO_HP_TEXT = chr(0x2013)  # Gedankenstrich: ohne TP
+HP_TOOLTIP = "Trefferpunkte; siehst nur du. 0 = ohne TP"
 NO_SELECTION_TEXT = "Nichts ausgewählt. Klicke ein Objekt auf der Karte an."
 NOTES_HEIGHT = 54
 
@@ -124,6 +128,7 @@ class TokenPanel(Card):
     edit_requested = Signal()
     conditions_requested = Signal()
     remove_requested = Signal()
+    damage_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; Vorlagen kommen über :meth:`set_template_source`."""
@@ -182,6 +187,9 @@ class TokenPanel(Card):
         self.light_box.setObjectName("token_light")
         self.light_box.editingFinished.connect(self.light_box.clearFocus)
         form.addRow("Licht", self.light_box)
+        self.hp_box = hp_box(0)
+        self.hp_box.setObjectName("token_hp")
+        form.addRow("TP", self.hp_box)
 
         self.notes_edit = QPlainTextEdit()
         self.notes_edit.setObjectName("token_notes")
@@ -240,6 +248,12 @@ class TokenPanel(Card):
             f"Vergiftet, liegend, tot … (Taste {CONDITIONS_SHORTCUT})"
         )
         self.conditions_action.triggered.connect(self.conditions_requested.emit)
+        self.damage_action = QAction("Schaden …", self)
+        self.damage_action.setShortcut(QKeySequence(DAMAGE_SHORTCUT))
+        self.damage_action.setToolTip(
+            f"Schaden abziehen oder heilen; bei 0 TP tot bzw. bewusstlos (Taste {DAMAGE_SHORTCUT})"
+        )
+        self.damage_action.triggered.connect(self.damage_requested.emit)
         self.remove_action = QAction("Entfernen", self)
         self.remove_action.setShortcut(QKeySequence(REMOVE_SHORTCUT))
         self.remove_action.setToolTip("Von der Karte nehmen (Entf)")
@@ -251,6 +265,7 @@ class TokenPanel(Card):
         grid.addWidget(self.button_for(self.notes_action), 1, 1)
         grid.addWidget(self.button_for(self.conditions_action), 2, 0)
         grid.addWidget(self.button_for(self.remove_action), 2, 1)
+        grid.addWidget(self.button_for(self.damage_action), 3, 0, 1, 2)
         self.body.addLayout(grid)
 
     # --- Vorlagen ----------------------------------------------------------------
@@ -314,6 +329,7 @@ class TokenPanel(Card):
         self.hidden_check.setChecked(template.hidden)
         self.sight_box.setValue(template.sight)
         self.light_box.setValue(template.light)
+        self.hp_box.setValue(template.hp_max)
 
     def current_template(self) -> TokenTemplate | None:
         """Die eingestellten Werte als Vorlage, oder ``None`` bei ungültigen Werten."""
@@ -330,6 +346,7 @@ class TokenPanel(Card):
                 sight=self.sight_box.value(),
                 light=self.light_box.value(),
                 icon=self._template_icon(),
+                hp_max=self.hp_box.value(),
             )
         except ValueError:
             return None
@@ -371,13 +388,27 @@ class TokenPanel(Card):
             self.remove_action,
         ):
             action.setEnabled(token is not None)
+        self.damage_action.setEnabled(token is not None and token.hp_max > 0)
         if token is None:
             self.selection_label.setText(NO_SELECTION_TEXT)
             return
         state = "versteckt" if token.hidden else "für Spieler sichtbar"
         text = f"Ausgewählt: {token.name} ({token.kind.label}, {state})"
+        if token.hp_max:
+            text += f"\nTP {token.hp} / {token.hp_max}"
         if token.conditions:
             text += "\n" + ", ".join(condition.label for condition in token.conditions)
         if token.notes:
             text += f"\n{token.notes}"
         self.selection_label.setText(text)
+
+
+def hp_box(value: int) -> QSpinBox:
+    """Eingabe für Trefferpunkte; 0 zeigt einen Strich (ohne TP)."""
+    box = QSpinBox()
+    box.setRange(0, MAX_HP)
+    box.setSpecialValueText(NO_HP_TEXT)
+    box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+    box.setToolTip(HP_TOOLTIP)
+    box.setValue(value)
+    return box

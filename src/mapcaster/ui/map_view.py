@@ -68,6 +68,15 @@ TOKEN_TEXT = QColor("white")
 HIDDEN_TOKEN_OPACITY = 0.45
 # Falle als Fläche: durchscheinende Füllung, Schraffur alle Viertelfelder, Rand.
 TRAP_FILL_ALPHA = 90
+# TP-Balken unter dem Token (nur DM): Breite und Höhe relativ zum Radius.
+HP_BAR_WIDTH = 1.6
+HP_BAR_HEIGHT = 0.2
+# Ab hier gelb bzw. rot (Anteil der höchsten TP).
+HP_HEALTHY = 0.5
+HP_WOUNDED = 0.25
+HP_GOOD = QColor("#3fa34d")
+HP_HURT = QColor("#e0a526")
+HP_LOW = QColor("#d64541")
 # Initiative: Ring um den, der dran ist, und Leiste am Tischrand.
 TURN_COLOR = QColor("#e0a526")
 TURN_RING = 1.2
@@ -1102,6 +1111,9 @@ class MapView(QWidget):
                 painter.setPen(ring)
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawEllipse(QPointF(token.x, token.y), area * TURN_RING, area * TURN_RING)
+            if self._interactive and token.hp_max:
+                # Nur am Laptop: Spieler sehen nie, wie es um ein Monster steht.
+                _paint_hp_bar(painter, token, area)
             _paint_conditions(painter, token, area)
         painter.setOpacity(1.0)
 
@@ -1199,3 +1211,19 @@ def _paint_trap_area(
 def _traps_first(tokens: tuple[Token, ...]) -> list[Token]:
     """Zeichenreihenfolge: Fallen ganz unten, sonst wie gesetzt."""
     return sorted(tokens, key=lambda token: token.kind is not TokenKind.TRAP)
+
+
+def _paint_hp_bar(painter: QPainter, token: Token, radius: float) -> None:
+    """Balken unter dem Token: grün, ab der Hälfte gelb, ab einem Viertel rot."""
+    share = token.hp / token.hp_max
+    color = HP_GOOD if share > HP_HEALTHY else HP_HURT if share > HP_WOUNDED else HP_LOW
+    width, height = radius * HP_BAR_WIDTH, max(2.0, radius * HP_BAR_HEIGHT)
+    rect = QRectF(token.x - width / 2, token.y + radius * 1.05, width, height)
+    painter.save()
+    painter.setPen(QPen(QColor(15, 15, 15), max(1.0, height * 0.15)))
+    painter.setBrush(QColor(15, 15, 15, 200))
+    painter.drawRect(rect)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(color)
+    painter.drawRect(QRectF(rect.left(), rect.top(), width * share, height))
+    painter.restore()
