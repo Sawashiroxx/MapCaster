@@ -145,6 +145,7 @@ class TokenController:
                 color=values.color,
                 sight=values.sight,
                 light=values.light,
+                icon=values.icon,
             )
         except TokenError as error:
             self._dm.show_error(str(error))

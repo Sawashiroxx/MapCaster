@@ -15,7 +15,7 @@ from mapcaster.application.token_board import (
 )
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Condition, Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
 from mapcaster.domain.token_template import TokenTemplate
 
 MAP = BattleMap(Path("gruft.png"), 1000, 800)
@@ -343,3 +343,15 @@ def test_ids_are_not_reused_after_undo() -> None:
     board.undo()
 
     assert _add(board).token_id > first.token_id
+
+
+def test_edit_changes_icon_only_when_given() -> None:
+    board, _states = _board()
+    token = _add(board, "Fallgrube")
+
+    board.edit(token.token_id, name="Fallgrube", size=1.0, color=token.color, icon=TokenIcon.PIT)
+    assert board.tokens[0].icon is TokenIcon.PIT
+    board.edit(token.token_id, name="Grube", size=1.0, color=token.color)
+    assert board.tokens[0].icon is TokenIcon.PIT
+    board.edit(token.token_id, name="Grube", size=1.0, color=token.color, icon=TokenIcon.NONE)
+    assert [t.icon for t in board.tokens] == [TokenIcon.NONE]

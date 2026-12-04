@@ -5,6 +5,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Fallen und Rätsel zeigen ein Bild statt nur "!" und "?": Grube, Pfeile, Netz, Feuer, Steine, Hebel, Gesicht, Schloss, Zahnrad. Die eingebauten Vorlagen bringen es mit, ändern lässt es sich unter *Ändern* (`F2`). Versteckt bleiben sie für die Spieler unsichtbar.
+
 ### Behoben
 
 - `M` ohne Kalibrierung tat einfach nichts. Jetzt fragt MapCaster, ob du gleich kalibrieren willst.

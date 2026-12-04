@@ -2,7 +2,7 @@
 
 import pytest
 
-from mapcaster.domain.token import MAX_NOTES_LENGTH, Token, TokenKind
+from mapcaster.domain.token import MAX_NOTES_LENGTH, Token, TokenIcon, TokenKind
 from mapcaster.domain.token_template import BUILTIN_TEMPLATES, TokenTemplate
 
 
@@ -48,3 +48,18 @@ def test_puzzle_names_do_not_clash_with_the_wall_tool() -> None:
     names = {t.name for t in BUILTIN_TEMPLATES}
     assert "Geheimtür" not in names
     assert "Geheimer Mechanismus" in names
+
+
+def test_every_trap_and_puzzle_brings_its_own_icon() -> None:
+    marks = [t for t in BUILTIN_TEMPLATES if t.kind in {TokenKind.TRAP, TokenKind.PUZZLE}]
+    icons = [t.icon for t in marks]
+    assert TokenIcon.NONE not in icons
+    assert len(set(icons)) == len(icons)
+    assert all(t.to_token(1, 0, 0).icon is t.icon for t in marks)
+    assert all(t.icon is TokenIcon.NONE for t in BUILTIN_TEMPLATES if t not in marks)
+
+
+def test_token_rejects_unknown_icon() -> None:
+    with pytest.raises(ValueError, match="Bild"):
+        Token(1, "Falle", 0, 0, icon="grube")  # type: ignore[arg-type]
+    assert TokenIcon.PIT.label == "Grube"

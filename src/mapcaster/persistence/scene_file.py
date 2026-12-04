@@ -19,7 +19,7 @@ from typing import Any
 from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
-from mapcaster.domain.token import Condition, Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.atomic_file import write_text_atomic
 
@@ -136,6 +136,8 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 "sight": token.sight,
                 "light": token.light,
                 "conditions": [condition.value for condition in token.conditions],
+                # Nur wenn gesetzt: So bleibt die Datei für ältere Versionen gleich.
+                **({"icon": token.icon.value} if token.icon else {}),
             }
             for token in scene.tokens
         ],
@@ -217,6 +219,8 @@ def _tokens(data: object) -> tuple[Token, ...]:
             light=_integer(item.get("light", 0)),
             # Seit 0.14.0.
             conditions=tuple(Condition(_text(c)) for c in item.get("conditions", [])),
+            # Seit 0.19.5; ein unbekanntes Bild aus einer neueren Version fällt weg.
+            icon=_icon(item.get("icon", "")),
         )
         for item in data
     )
@@ -299,3 +303,10 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         tokens=_tokens(data.get("tokens", [])),
         walls=_walls(data.get("walls", [])),
     )
+
+
+def _icon(value: object) -> TokenIcon:
+    try:
+        return TokenIcon(_text(value))
+    except ValueError:
+        return TokenIcon.NONE

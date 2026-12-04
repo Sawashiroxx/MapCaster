@@ -8,7 +8,7 @@ Werte in den Notizen folgen den üblichen D&D-5e-Größenordnungen (SG 10 leicht
 
 from dataclasses import dataclass
 
-from mapcaster.domain.token import Token, TokenKind
+from mapcaster.domain.token import Token, TokenIcon, TokenKind
 
 RED, GREEN, GREY, PURPLE, YELLOW, BLUE = (
     "#c0392b",
@@ -37,6 +37,7 @@ class TokenTemplate:
         builtin: Eingebaut (nicht löschbar) oder vom DM angelegt.
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
+        icon: Bild im Objekt.
     """
 
     name: str
@@ -48,6 +49,7 @@ class TokenTemplate:
     builtin: bool = False
     sight: int = 0
     light: int = 0
+    icon: TokenIcon = TokenIcon.NONE
 
     def __post_init__(self) -> None:
         """Prüft die Werte mit denselben Regeln wie ein Token.
@@ -71,6 +73,7 @@ class TokenTemplate:
             self.notes,
             self.sight,
             light=self.light,
+            icon=self.icon,
         )
 
 
@@ -84,12 +87,16 @@ def _lamp(name: str, light: int) -> TokenTemplate:
     )
 
 
-def _trap(name: str, notes: str) -> TokenTemplate:
-    return TokenTemplate(name, TokenKind.TRAP, 1.0, YELLOW, notes, hidden=True, builtin=True)
+def _trap(name: str, icon: TokenIcon, notes: str) -> TokenTemplate:
+    return TokenTemplate(
+        name, TokenKind.TRAP, 1.0, YELLOW, notes, hidden=True, builtin=True, icon=icon
+    )
 
 
-def _puzzle(name: str, notes: str) -> TokenTemplate:
-    return TokenTemplate(name, TokenKind.PUZZLE, 1.0, PURPLE, notes, hidden=True, builtin=True)
+def _puzzle(name: str, icon: TokenIcon, notes: str) -> TokenTemplate:
+    return TokenTemplate(
+        name, TokenKind.PUZZLE, 1.0, PURPLE, notes, hidden=True, builtin=True, icon=icon
+    )
 
 
 BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
@@ -115,25 +122,37 @@ BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
     _monster("Troll 1", 2.0, "Regeneriert, außer nach Feuer- oder Säureschaden"),
     _monster("Junger Drache 1", 2.0),
     _monster("Riese 1", 3.0),
-    _trap("Fallgrube", "Wahrnehmung SG 15 zum Entdecken. Geschicklichkeit SG 15, sonst Sturz."),
+    _trap(
+        "Fallgrube",
+        TokenIcon.PIT,
+        "Wahrnehmung SG 15 zum Entdecken. Geschicklichkeit SG 15, sonst Sturz.",
+    ),
     _trap(
         "Giftpfeile",
+        TokenIcon.ARROWS,
         "Druckplatte. Wahrnehmung SG 15. Treffer: Giftschaden, Konstitution SG 13.",
     ),
-    _trap("Fallendes Netz", "Stolperdraht. Wahrnehmung SG 10. Gefangen bis Stärke SG 10."),
+    _trap(
+        "Fallendes Netz",
+        TokenIcon.NET,
+        "Stolperdraht. Wahrnehmung SG 10. Gefangen bis Stärke SG 10.",
+    ),
     _trap(
         "Feuerrune",
+        TokenIcon.FIRE,
         "Arkane Kunde SG 15 zum Erkennen. Geschicklichkeit SG 13 halbiert Feuerschaden.",
     ),
     _trap(
         "Einstürzende Decke",
+        TokenIcon.ROCKS,
         "Wahrnehmung SG 10 (Risse). Geschicklichkeit SG 15 halbiert Wuchtschaden.",
     ),
-    _puzzle("Hebelrätsel", "Lösung:"),
-    _puzzle("Sprechende Statue", "Rätselfrage:\nAntwort:"),
-    _puzzle("Verschlossene Tür", "Schloss knacken SG 15 oder Lösung:"),
+    _puzzle("Hebelrätsel", TokenIcon.LEVER, "Lösung:"),
+    _puzzle("Sprechende Statue", TokenIcon.FACE, "Rätselfrage:\nAntwort:"),
+    _puzzle("Verschlossene Tür", TokenIcon.LOCK, "Schloss knacken SG 15 oder Lösung:"),
     _puzzle(
         "Geheimer Mechanismus",
+        TokenIcon.GEAR,
         "Wahrnehmung SG 15 zum Finden. Öffnet durch:\n(Die Tür selbst: Fläche Wände, Geheimtür S)",
     ),
 )
