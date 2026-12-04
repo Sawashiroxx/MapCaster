@@ -1,0 +1,104 @@
+"""Fläche "Initiative" in der Seitenleiste: wer im Kampf dran ist.
+
+Erscheint mit den Kampf-Werkzeugen. Die Fläche entscheidet nichts selbst,
+sie meldet per Signal.
+"""
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import QGridLayout, QLabel, QListWidget, QListWidgetItem, QWidget
+
+from mapcaster.ui.card import Card
+
+NEXT_SHORTCUT = "N"
+PREVIOUS_SHORTCUT = "Shift+N"
+EMPTY_TEXT = "Kein Kampf. Figur auf der Karte anklicken, dann „Dazu …“."
+LIST_ROWS = 8
+ROW_HEIGHT = 22
+
+
+class InitiativePanel(Card):
+    """Reihenfolge, Runde und Knöpfe für den Kampf.
+
+    Signals:
+        add_requested: Das ausgewählte Token aufnehmen (fragt nach dem Wurf).
+        remove_requested: Dieses Token (Nummer) aus der Reihenfolge nehmen.
+        next_requested: Der Nächste ist dran.
+        previous_requested: Der Vorige ist noch einmal dran.
+        clear_requested: Kampf vorbei.
+    """
+
+    add_requested = Signal()
+    remove_requested = Signal(int)
+    next_requested = Signal()
+    previous_requested = Signal()
+    clear_requested = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Baut die Fläche auf; anfangs läuft kein Kampf."""
+        super().__init__("Initiative", parent)
+        self.round_label = QLabel()
+        self.round_label.setObjectName("cardHint")
+        self.body.addWidget(self.round_label)
+        self.order_list = QListWidget()
+        self.order_list.setMaximumHeight(LIST_ROWS * ROW_HEIGHT)
+        self.body.addWidget(self.order_list)
+
+        self.add_action = QAction("Dazu …", self)
+        self.add_action.setToolTip("Ausgewählte Figur mit ihrem Initiative-Wurf aufnehmen")
+        self.add_action.triggered.connect(self.add_requested.emit)
+        self.remove_action = QAction("Raus", self)
+        self.remove_action.setToolTip("Markierten Eintrag aus der Reihenfolge nehmen")
+        self.remove_action.triggered.connect(self._remove_marked)
+        self.next_action = QAction("Weiter", self)
+        self.next_action.setShortcut(QKeySequence(NEXT_SHORTCUT))
+        self.next_action.setToolTip(f"Der Nächste ist dran (Taste {NEXT_SHORTCUT})")
+        self.next_action.triggered.connect(self.next_requested.emit)
+        self.previous_action = QAction("Zurück", self)
+        self.previous_action.setShortcut(QKeySequence(PREVIOUS_SHORTCUT))
+        self.previous_action.setToolTip(f"Doch noch der Vorige (Umschalt+{NEXT_SHORTCUT})")
+        self.previous_action.triggered.connect(self.previous_requested.emit)
+        self.clear_action = QAction("Kampf vorbei", self)
+        self.clear_action.setToolTip("Reihenfolge leeren; auf dem Tisch verschwindet die Leiste")
+        self.clear_action.triggered.connect(self.clear_requested.emit)
+
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        grid.addWidget(self.button_for(self.add_action), 0, 0)
+        grid.addWidget(self.button_for(self.remove_action), 0, 1)
+        grid.addWidget(self.button_for(self.previous_action), 1, 0)
+        grid.addWidget(self.button_for(self.next_action), 1, 1)
+        grid.addWidget(self.button_for(self.clear_action), 2, 0, 1, 2)
+        self.body.addLayout(grid)
+        self.show_order((), None, 1)
+
+    def show_order(
+        self, rows: tuple[tuple[int, str], ...], current: int | None, round_number: int
+    ) -> None:
+        """Zeigt die Reihenfolge.
+
+        Args:
+            rows: (Token-Nummer, Text) je Teilnehmer, der höchste Wurf zuerst.
+            current: Stelle dessen, der dran ist, oder ``None`` ohne Kampf.
+            round_number: Kampfrunde.
+        """
+        self.order_list.clear()
+        for index, (token_id, text) in enumerate(rows):
+            marker = "▶ " if index == current else "    "
+            item = QListWidgetItem(marker + text)
+            item.setData(Qt.ItemDataRole.UserRole, token_id)
+            if index == current:
+                font = item.font()
+                font.setBold(True)
+                item.setFont(font)
+            self.order_list.addItem(item)
+        fighting = bool(rows)
+        self.round_label.setText(f"Runde {round_number}" if fighting else EMPTY_TEXT)
+        for action in (self.remove_action, self.next_action, self.previous_action):
+            action.setEnabled(fighting)
+        self.clear_action.setEnabled(fighting)
+
+    def _remove_marked(self) -> None:
+        item = self.order_list.currentItem()
+        if item is not None:
+            self.remove_requested.emit(int(item.data(Qt.ItemDataRole.UserRole)))
