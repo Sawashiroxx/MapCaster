@@ -8,6 +8,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Hinzugefügt
 
 - Fallen und Rätsel zeigen ein Bild statt nur "!" und "?": Grube, Pfeile, Netz, Feuer, Steine, Hebel, Gesicht, Schloss, Zahnrad. Die eingebauten Vorlagen bringen es mit, ändern lässt es sich unter *Ändern* (`F2`). Versteckt bleiben sie für die Spieler unsichtbar.
+- Fallen zeigen ihre Felder als schraffierte Fläche (Größe 1 × 1 bis 4 × 4), das Warnzeichen steht in der Mitte. Nach dem Aufdecken sehen die Spieler genau, wo es gefährlich ist.
 
 ### Behoben
 
