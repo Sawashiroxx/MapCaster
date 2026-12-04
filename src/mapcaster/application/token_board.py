@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Condition, Token, TokenKind, snap_to_grid
+from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind, snap_to_grid
 from mapcaster.domain.token_template import TokenTemplate
 
 logger = logging.getLogger(__name__)
@@ -227,8 +227,9 @@ class TokenBoard:
         color: str,
         sight: int | None = None,
         light: int | None = None,
+        icon: TokenIcon | None = None,
     ) -> None:
-        """Ändert Name, Größe, Farbe und (wenn angegeben) Sicht- und Leuchtweite.
+        """Ändert Name, Größe, Farbe und (wenn angegeben) Sicht, Licht und Bild.
 
         Raises:
             TokenError: Ungültige Werte. Dann bleibt alles, wie es war.
@@ -244,6 +245,7 @@ class TokenBoard:
                 color=color,
                 sight=token.sight if sight is None else sight,
                 light=token.light if light is None else light,
+                icon=token.icon if icon is None else icon,
             )
         except ValueError as error:
             raise TokenError(str(error)) from error

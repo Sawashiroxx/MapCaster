@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from mapcaster.domain.token import MAX_NAME_LENGTH, Token
+from mapcaster.domain.token import MAX_NAME_LENGTH, Token, TokenIcon, TokenKind
 from mapcaster.domain.units import Units
 from mapcaster.ui.token_panel import (
     LIGHT_TOOLTIP,
@@ -33,6 +33,7 @@ class TokenValues:
         color: Farbe ``#rrggbb``.
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
+        icon: Bild im Objekt.
     """
 
     name: str
@@ -40,6 +41,7 @@ class TokenValues:
     color: str
     sight: int = 0
     light: int = 0
+    icon: TokenIcon = TokenIcon.NONE
 
 
 class TokenDialog(QDialog):
@@ -68,6 +70,11 @@ class TokenDialog(QDialog):
 
         self.sight_box = ReachBox(token.sight, units, SIGHT_TOOLTIP)
         self.light_box = ReachBox(token.light, units, LIGHT_TOOLTIP)
+        self.icon_box = QComboBox()
+        for icon in TokenIcon:
+            self.icon_box.addItem(icon.label, icon.value)
+        self.icon_box.setCurrentIndex(self.icon_box.findData(token.icon.value))
+        self.icon_box.setToolTip("Bild im Zeichen, damit du am Tisch siehst, was es ist")
 
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -81,6 +88,9 @@ class TokenDialog(QDialog):
         form.addRow("Farbe", self.color_box)
         form.addRow("Sicht", self.sight_box)
         form.addRow("Licht", self.light_box)
+        # Bilder gibt es für Merkzeichen; Figuren und Monster tragen ihr Kürzel.
+        if token.kind in {TokenKind.TRAP, TokenKind.PUZZLE}:
+            form.addRow("Bild", self.icon_box)
         form.addRow(self.buttons)
 
     def values(self) -> TokenValues:
@@ -91,6 +101,7 @@ class TokenDialog(QDialog):
             str(self.color_box.currentData()),
             self.sight_box.value(),
             self.light_box.value(),
+            TokenIcon(str(self.icon_box.currentData())),
         )
 
     def _check_name(self, text: str) -> None:

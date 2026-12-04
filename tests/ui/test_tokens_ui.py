@@ -21,7 +21,7 @@ from mapcaster.application.token_board import TokenBoard
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
-from mapcaster.domain.token import Condition, Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
 from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
@@ -577,3 +577,40 @@ def test_conditions_are_painted(qtbot: QtBot) -> None:
     for condition in Condition:
         view.set_tokens((replace(plain, conditions=(condition,)),), GRID)
         assert view.grab().toImage() != before
+
+
+def test_token_dialog_offers_icons_only_for_traps_and_puzzles(qtbot: QtBot) -> None:
+    figure = TokenDialog(Token(1, "Ork 1", 0, 0))
+    qtbot.addWidget(figure)
+    assert figure.icon_box.parentWidget() is None  # nicht im Dialog
+
+    trap = TokenDialog(Token(2, "Grube", 0, 0, kind=TokenKind.TRAP, icon=TokenIcon.PIT))
+    qtbot.addWidget(trap)
+    assert trap.icon_box.parentWidget() is trap
+    assert trap.values().icon is TokenIcon.PIT
+    trap.icon_box.setCurrentIndex(trap.icon_box.findData(TokenIcon.NET.value))
+    assert trap.values().icon is TokenIcon.NET
+    assert [trap.icon_box.itemText(i) for i in range(2)] == ["Kein Bild", "Grube"]
+
+
+def test_icons_are_painted_and_differ(qtbot: QtBot) -> None:
+    view = _view(qtbot, interactive=False)
+    trap = Token(1, "Falle", 500, 500, size=4.0, color=RED, kind=TokenKind.TRAP)
+    view.set_tokens((trap,), GRID)
+    images = [view.grab().toImage()]  # "!" ohne Bild
+
+    for icon in list(TokenIcon)[1:]:
+        view.set_tokens((replace(trap, icon=icon),), GRID)
+        images.append(view.grab().toImage())
+
+    assert len({image.cacheKey() for image in images}) == len(images)
+    assert all(a != b for i, a in enumerate(images) for b in images[i + 1 :])
+
+
+def test_hidden_trap_with_icon_stays_invisible_on_the_table(qtbot: QtBot) -> None:
+    view = _view(qtbot, interactive=False)
+    empty = view.grab().toImage()
+    for icon in TokenIcon:
+        hidden = Token(1, "Falle", 500, 500, 4.0, RED, hidden=True, kind=TokenKind.TRAP, icon=icon)
+        view.set_tokens((hidden,), GRID)
+        assert view.grab().toImage() == empty, icon

@@ -45,6 +45,7 @@ from mapcaster.domain.token import Condition, Token, TokenKind
 from mapcaster.domain.units import Units
 from mapcaster.domain.view_transform import ViewTransform
 from mapcaster.domain.wall import Wall
+from mapcaster.ui.token_icons import icon_center, paint_icon
 from mapcaster.ui.warp import paint_warped
 
 BEAMER_FOG_OPACITY = 1.0
@@ -996,7 +997,10 @@ class MapView(QWidget):
             painter.setFont(font)
             painter.setPen(TOKEN_TEXT)
             box = QRectF(token.x - radius, token.y - radius, 2 * radius, 2 * radius)
-            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token_label(token))
+            if token.icon:
+                paint_icon(painter, token.icon, icon_center(token, radius), radius, TOKEN_TEXT)
+            else:
+                painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token_label(token))
             _paint_conditions(painter, token, radius)
         painter.setOpacity(1.0)
 

@@ -196,8 +196,10 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 |---|---|---|
 | Figur | rund | Helden, NSCs, die Gruppe |
 | Monster | achteckig | Gegner |
-| Falle | Dreieck mit "!" | Fallgruben, Druckplatten, Runen |
-| Rätsel | Raute mit "?" | Hebel, sprechende Statuen, verschlossene Türen |
+| Falle | Dreieck mit Bild (Grube, Pfeile, Netz, Feuer, Steine) oder "!" | Fallgruben, Druckplatten, Runen |
+| Rätsel | Raute mit Bild (Hebel, Gesicht, Schloss, Zahnrad) oder "?" | Hebel, sprechende Statuen, verschlossene Türen |
+
+Die eingebauten Vorlagen bringen ihr Bild mit. Ändern kannst du es über **Ändern** (`F2`) → **Bild**; "Kein Bild" zeigt wieder "!" bzw. "?".
 
 1. **Art** wählen. MapCaster übernimmt gleich die erste passende **Vorlage**.
 2. **Vorlage** wählen, z. B. "Oger 1" oder "Fallgrube". Alle Werte werden ausgefüllt. Mit **(frei)** füllst du alles selbst aus.

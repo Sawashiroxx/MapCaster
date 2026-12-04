@@ -13,7 +13,7 @@ import pytest
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
-from mapcaster.domain.token import Condition, Token, TokenKind
+from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.scene_file import SceneFileError, load_scene, save_scene
 
@@ -326,3 +326,18 @@ def test_light_and_darkness_survive_and_are_optional(tmp_path: Path, map_file: P
         path.write_text(json.dumps(data), encoding="utf-8")
         with pytest.raises(SceneFileError):
             load_scene(path)
+
+
+def test_icon_survives_and_old_files_stay_unchanged(tmp_path: Path, map_file: Path) -> None:
+    path, data = _saved(tmp_path, map_file)
+    # Ohne Bild kein Eintrag: So bleibt die Datei wie bei älteren Versionen.
+    assert all("icon" not in token for token in data["tokens"])
+    data["tokens"][0]["icon"] = TokenIcon.LOCK.value
+    data["tokens"][1]["icon"] = "drache-aus-einer-neuen-version"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+
+    assert [t.icon for t in scene.tokens] == [TokenIcon.LOCK, TokenIcon.NONE]
+    save_scene(path, scene)
+    assert load_scene(path) == scene

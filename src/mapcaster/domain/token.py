@@ -59,6 +59,43 @@ def _check_reach(name: str, value: object) -> None:
         raise ValueError(msg)
 
 
+class TokenIcon(StrEnum):
+    """Bild im Objekt. Leer: "!" bei Fallen, "?" bei Rätseln, sonst das Kürzel.
+
+    Der Wert ist der Name in der Datei.
+    """
+
+    NONE = ""
+    PIT = "grube"
+    ARROWS = "pfeile"
+    NET = "netz"
+    FIRE = "feuer"
+    ROCKS = "steine"
+    LEVER = "hebel"
+    FACE = "gesicht"
+    LOCK = "schloss"
+    GEAR = "zahnrad"
+
+    @property
+    def label(self) -> str:
+        """Anzeigename."""
+        return _ICON_LABELS[self]
+
+
+_ICON_LABELS = {
+    TokenIcon.NONE: "Kein Bild",
+    TokenIcon.PIT: "Grube",
+    TokenIcon.ARROWS: "Pfeile",
+    TokenIcon.NET: "Netz",
+    TokenIcon.FIRE: "Feuer",
+    TokenIcon.ROCKS: "Steine",
+    TokenIcon.LEVER: "Hebel",
+    TokenIcon.FACE: "Gesicht",
+    TokenIcon.LOCK: "Schloss",
+    TokenIcon.GEAR: "Zahnrad",
+}
+
+
 class Condition(StrEnum):
     """Zustand einer Figur. Der Wert ist der Name in der Datei."""
 
@@ -111,6 +148,7 @@ class Token:
         sight: Sichtweite in Feldern; 0 = lichtet keinen Nebel.
         conditions: Zustände; Spieler sehen sie als Abzeichen.
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
+        icon: Bild im Objekt, vor allem für Fallen und Rätsel.
     """
 
     token_id: int
@@ -125,6 +163,7 @@ class Token:
     sight: int = 0
     conditions: tuple[Condition, ...] = ()
     light: int = 0
+    icon: TokenIcon = TokenIcon.NONE
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -137,6 +176,9 @@ class Token:
         """
         if not isinstance(self.kind, TokenKind):
             msg = f"Unbekannte Art {self.kind!r}."
+            raise ValueError(msg)
+        if not isinstance(self.icon, TokenIcon):
+            msg = f"Unbekanntes Bild {self.icon!r}."
             raise ValueError(msg)
         if len(self.notes) > MAX_NOTES_LENGTH:
             msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
