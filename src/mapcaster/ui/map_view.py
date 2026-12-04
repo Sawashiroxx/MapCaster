@@ -441,8 +441,11 @@ class MapView(QWidget):
             self.area_cancelled.emit()
 
     def token_at(self, x: float, y: float) -> int | None:
-        """Nummer des obersten Tokens am Kartenpunkt oder ``None``."""
-        for token in reversed(self._tokens):
+        """Nummer des obersten Tokens am Kartenpunkt oder ``None``.
+
+        Fallen liegen unten: Eine Figur in einer Falle bleibt greifbar.
+        """
+        for token in reversed(_traps_first(self._tokens)):
             if token.contains(x, y, self._token_grid):
                 return token.token_id
         return None
@@ -1064,7 +1067,7 @@ class MapView(QWidget):
 
     def _paint_tokens(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
-        for token in self._tokens:
+        for token in _traps_first(self._tokens):
             if token.hidden and not self._interactive:
                 continue
             radius = token.radius(self._token_grid)
@@ -1191,3 +1194,8 @@ def _paint_trap_area(
     painter.setPen(border)
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawRect(rect)
+
+
+def _traps_first(tokens: tuple[Token, ...]) -> list[Token]:
+    """Zeichenreihenfolge: Fallen ganz unten, sonst wie gesetzt."""
+    return sorted(tokens, key=lambda token: token.kind is not TokenKind.TRAP)

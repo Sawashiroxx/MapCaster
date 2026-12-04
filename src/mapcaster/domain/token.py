@@ -211,11 +211,14 @@ class Token:
     def contains(self, x: float, y: float, grid: GridSpec) -> bool:
         """Ob der Kartenpunkt auf dem Token liegt (zum Anklicken).
 
-        Fallen belegen ihre Felder als Quadrat, alles andere ist rund.
+        Bei Fallen nur das Warnzeichen in der Mitte (ein Feld): Sonst schluckte
+        eine große Falle alle Klicks auf ihrer Fläche, und dort ließe sich weder
+        Nebel malen noch eine Figur greifen. Alles andere ist rund.
         """
         half = self.radius(grid)
         if self.kind is TokenKind.TRAP:
-            return max(abs(x - self.x), abs(y - self.y)) <= half
+            marker = min(half, grid.cell_px / 2)
+            return max(abs(x - self.x), abs(y - self.y)) <= marker
         return math.hypot(x - self.x, y - self.y) <= half
 
     @property

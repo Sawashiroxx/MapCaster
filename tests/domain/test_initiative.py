@@ -55,3 +55,8 @@ def test_score_must_be_in_range() -> None:
         InitiativeEntry(1, MAX_SCORE + 1)
     with pytest.raises(ValueError, match="Initiative"):
         InitiativeEntry(1, True)
+
+
+def test_before_the_first_turn_the_highest_stays_on_turn() -> None:
+    state = Initiative().with_score(1, 5).with_score(2, 20).without({2})
+    assert (state.current, state.turn, state.started) == (1, 0, False)

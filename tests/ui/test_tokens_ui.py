@@ -627,3 +627,15 @@ def test_found_trap_shows_its_fields_on_the_table(qtbot: QtBot) -> None:
 
     view.set_tokens((replace(trap, hidden=True),), GRID)
     assert _pixel(view, 164, 164) == MAP_COLOR  # versteckt: nichts
+
+
+def test_figure_in_a_trap_stays_on_top_and_grabbable(qtbot: QtBot) -> None:
+    view = _view(qtbot, interactive=False)
+    hero = Token(1, "Held", 500, 500, size=1.0, color="#2e6fd8")
+    trap = Token(2, "Grube", 500, 500, size=4.0, color=RED, kind=TokenKind.TRAP)
+    view.set_tokens((hero, trap), GRID)  # Falle später gesetzt
+
+    assert view.token_at(500, 530) == hero.token_id
+    assert view.token_at(650, 650) is None  # Fläche schluckt keine Klicks
+    # Figur liegt über der Schraffur (Fenster 200/212 = Karte 500/530).
+    assert _pixel(view, 200, 212) == QColor("#2e6fd8")

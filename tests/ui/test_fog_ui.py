@@ -18,6 +18,8 @@ from mapcaster.application.themes import DEFAULT_THEME_ID, THEMES
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.application.wall_board import WallBoard
 from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.beamer_window import BeamerWindow
@@ -407,3 +409,49 @@ def test_fog_tool_off_leaves_the_fog_alone(
     dm_window.fog_panel.tool_actions[0].trigger()
     drag(200, 250, 250, 250)
     assert fog.revealed_fraction() > 0.0
+
+
+def test_fog_can_be_painted_over_a_hidden_big_trap(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    map_file = tmp_path / "gruft.png"
+    image = QImage(300, 300, QImage.Format.Format_RGB32)
+    image.fill(MAP_COLOR)
+    assert image.save(str(map_file))
+    tools = Workspace()
+    service = SettingsService(
+        AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+    )
+    dm_window, beamer_window = start_ui(
+        qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), tools
+    )
+    qtbot.addWidget(dm_window)
+    qtbot.addWidget(beamer_window)
+    dm_window.map_file_chosen.emit(str(map_file))
+    dm_window.grab()
+    pit = TokenTemplate("Grube", TokenKind.TRAP, 4.0, "#d4a017", hidden=True)
+    tools.tokens.place(pit, 150, 150)
+    tools.tokens.select(None)
+    trap_x = tools.tokens.tokens[0].x
+    view = dm_window.map_view
+    fog = tools.fog.fog
+    assert fog is not None
+    dm_window.fog_panel.tool_actions[0].trigger()  # Pinsel auf
+
+    transform = view.view_transform()
+    assert transform is not None
+    left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+    for kind, spot, button, held in (
+        (QEvent.Type.MouseButtonPress, (60, 60), left, left),
+        (QEvent.Type.MouseMove, (80, 60), none, left),
+        (QEvent.Type.MouseButtonRelease, (80, 60), left, none),
+    ):
+        point = QPointF(*transform.to_view(*spot))
+        event = QMouseEvent(
+            kind, point, view.mapToGlobal(point), button, held, Qt.KeyboardModifier.NoModifier
+        )
+        QApplication.sendEvent(view, event)
+
+    # Auf der Fläche der Falle (nicht am Zeichen) malt der Pinsel, statt die Falle zu greifen.
+    assert fog.revealed_fraction() > 0.0
+    assert tools.tokens.tokens[0].x == trap_x

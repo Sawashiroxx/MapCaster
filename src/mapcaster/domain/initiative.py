@@ -85,7 +85,7 @@ class Initiative:
         if not kept:
             return Initiative()
         current = self.current
-        if current in token_ids:
+        if current in token_ids and self.started:
             # Wer nach dem Entfernten kam, ist jetzt dran.
             later = [e for e in self.entries[self.turn :] if e.token_id not in token_ids]
             turn = kept.index(later[0]) if later else 0
