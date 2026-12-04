@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from mapcaster import __version__
 from mapcaster.application.area_board import AreaBoard
 from mapcaster.application.fog_tools import FogEditor, FogTool
+from mapcaster.application.initiative_board import InitiativeBoard
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
@@ -36,6 +37,7 @@ from mapcaster.domain.wall import Wall
 from mapcaster.infrastructure import windows_installer
 from mapcaster.infrastructure.github_releases import GitHubReleaseFeed
 from mapcaster.infrastructure.keep_awake import keep_awake
+from mapcaster.initiative_setup import connect_initiative
 from mapcaster.lighting_setup import connect_lighting
 from mapcaster.logging_setup import configure_logging, log_unhandled_exceptions
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
@@ -116,6 +118,7 @@ class Workspace:
         templates: Vorlagen dafür (eingebaut und eigene).
         walls: Wände der Karte.
         areas: Flächen für Zauber und das Maßband.
+        initiative: Wer im Kampf dran ist.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
@@ -125,6 +128,7 @@ class Workspace:
     templates: TemplateLibrary = field(default_factory=TemplateLibrary)
     walls: WallBoard = field(default_factory=WallBoard)
     areas: AreaBoard = field(default_factory=AreaBoard)
+    initiative: InitiativeBoard = field(default_factory=InitiativeBoard)
     autosave_file: Path | None = None
 
 
@@ -194,6 +198,7 @@ def start_ui(
     _connect_walls(dm_window, beamer_window, tools.walls, table)
     connect_sight(dm_window, tools, service)
     connect_combat(dm_window, beamer_window, session, tools, service)
+    connect_initiative(dm_window, beamer_window, session, tools)
     connect_units(dm_window, beamer_window, service)
     connect_lighting(dm_window, beamer_window, session, tools)
     _connect_undo(dm_window, tools)

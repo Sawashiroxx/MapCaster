@@ -23,6 +23,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontMetricsF,
     QImage,
     QMouseEvent,
     QPainter,
@@ -67,6 +68,15 @@ TOKEN_TEXT = QColor("white")
 HIDDEN_TOKEN_OPACITY = 0.45
 # Falle als Fläche: durchscheinende Füllung, Schraffur alle Viertelfelder, Rand.
 TRAP_FILL_ALPHA = 90
+# Initiative: Ring um den, der dran ist, und Leiste am Tischrand.
+TURN_COLOR = QColor("#e0a526")
+TURN_RING = 1.2
+TURN_RING_WIDTH = 0.12
+INITIATIVE_BACKGROUND = QColor(10, 10, 10, 200)
+INITIATIVE_TEXT = QColor("white")
+INITIATIVE_CURRENT_TEXT = QColor(20, 20, 20)
+INITIATIVE_FONT_SHARE = 0.035
+INITIATIVE_MIN_FONT = 14.0
 TRAP_HATCH_STEP = 0.25
 TRAP_BORDER = 0.06
 # Größe des Warnzeichens in der Mitte, in Feldern.
@@ -282,6 +292,11 @@ class MapView(QWidget):
         self._token_grid = GridSpec(100.0)
         self._area_grid = GridSpec(100.0)
         self._selected_token: int | None = None
+        # Initiative: wer dran ist (Ring) und die Leiste am Tischrand (nur Beamer).
+        self._turn_token: int | None = None
+        self._initiative_names: tuple[str, ...] = ()
+        self._initiative_round = 1
+        self._initiative_highlight = True
         self._dragged_token: int | None = None
         # Abstand vom Mauszeiger zur Token-Mitte: Das Token springt beim Anfassen nicht.
         self._drag_offset = (0.0, 0.0)
@@ -362,6 +377,36 @@ class MapView(QWidget):
         self._selected_token = selected
         self.update()
 
+    @property
+    def turn_token(self) -> int | None:
+        """Token mit Ring (dran in der Initiative) oder ``None``."""
+        return self._turn_token
+
+    @property
+    def initiative_bar(self) -> tuple[tuple[str, ...], int, bool]:
+        """Was die Leiste zeigt: Namen, Runde, ob der erste hervorgehoben ist."""
+        return self._initiative_names, self._initiative_round, self._initiative_highlight
+
+    def set_turn(self, token_id: int | None) -> None:
+        """Hebt das Token hervor, das in der Initiative dran ist (``None`` = keins)."""
+        self._turn_token = token_id
+        self.update()
+
+    def set_initiative(
+        self, names: tuple[str, ...], round_number: int, *, highlight: bool = True
+    ) -> None:
+        """Leiste am Tischrand: Namen ab dem, der dran ist; leer = keine Leiste.
+
+        Args:
+            names: Namen in Zugreihenfolge, wer dran ist zuerst.
+            round_number: Kampfrunde.
+            highlight: Den ersten Namen als "dran" hervorheben.
+        """
+        self._initiative_names = names
+        self._initiative_round = round_number
+        self._initiative_highlight = highlight
+        self.update()
+
     def set_walls(self, walls: tuple[Wall, ...]) -> None:
         """Wände anzeigen (nur im DM-Fenster sinnvoll; leer = ausgeblendet)."""
         self._walls = walls
@@ -396,8 +441,11 @@ class MapView(QWidget):
             self.area_cancelled.emit()
 
     def token_at(self, x: float, y: float) -> int | None:
-        """Nummer des obersten Tokens am Kartenpunkt oder ``None``."""
-        for token in reversed(self._tokens):
+        """Nummer des obersten Tokens am Kartenpunkt oder ``None``.
+
+        Fallen liegen unten: Eine Figur in einer Falle bleibt greifbar.
+        """
+        for token in reversed(_traps_first(self._tokens)):
             if token.contains(x, y, self._token_grid):
                 return token.token_id
         return None
@@ -888,6 +936,8 @@ class MapView(QWidget):
             self._paint_viewport(painter, transform)
         if self._interactive:
             self._paint_preview(painter, transform)
+        else:
+            self._paint_initiative(painter)
         painter.resetTransform()
         self._paint_dimming(painter)
 
@@ -896,6 +946,39 @@ class MapView(QWidget):
             painter.setOpacity(opacity)
             painter.drawImage(QRectF(0, 0, *self._map_size), self._darkness)
             painter.setOpacity(1.0)
+
+    def _paint_initiative(self, painter: QPainter) -> None:
+        """Leiste oben am Tisch: Runde, dann wer dran ist (hervorgehoben), dann die Übrigen."""
+        if not self._initiative_names:
+            return
+        area = self._area()
+        size = max(INITIATIVE_MIN_FONT, area.height * INITIATIVE_FONT_SHARE)
+        pad = size * 0.4
+        painter.save()
+        painter.setClipping(False)
+        painter.setOpacity(1.0)
+        font = QFont()
+        font.setPixelSize(round(size))
+        font.setBold(True)
+        painter.setFont(font)
+        metrics = QFontMetricsF(font)
+        height = size + 2 * pad
+        painter.fillRect(QRectF(0, 0, area.width, height), INITIATIVE_BACKGROUND)
+        x = pad
+        labels = (f"Runde {self._initiative_round}", *self._initiative_names)
+        for index, text in enumerate(labels):
+            width = metrics.horizontalAdvance(text) + 2 * pad
+            if x + width > area.width:
+                break
+            box = QRectF(x, pad / 2, width, height - pad)
+            if index == 1 and self._initiative_highlight:
+                painter.fillRect(box, TURN_COLOR)
+                painter.setPen(INITIATIVE_CURRENT_TEXT)
+            else:
+                painter.setPen(INITIATIVE_TEXT)
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+            x += width + pad
+        painter.restore()
 
     def _paint_dimming(self, painter: QPainter) -> None:
         if self._brightness < FULL_BRIGHTNESS:
@@ -984,7 +1067,7 @@ class MapView(QWidget):
 
     def _paint_tokens(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, on=True)
-        for token in self._tokens:
+        for token in _traps_first(self._tokens):
             if token.hidden and not self._interactive:
                 continue
             radius = token.radius(self._token_grid)
@@ -1014,6 +1097,11 @@ class MapView(QWidget):
                 paint_icon(painter, token.icon, icon_center(token, radius), radius, TOKEN_TEXT)
             else:
                 painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token_label(token))
+            if token.token_id == self._turn_token:
+                ring = QPen(TURN_COLOR, max(1.0, area * TURN_RING_WIDTH))
+                painter.setPen(ring)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawEllipse(QPointF(token.x, token.y), area * TURN_RING, area * TURN_RING)
             _paint_conditions(painter, token, area)
         painter.setOpacity(1.0)
 
@@ -1106,3 +1194,8 @@ def _paint_trap_area(
     painter.setPen(border)
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawRect(rect)
+
+
+def _traps_first(tokens: tuple[Token, ...]) -> list[Token]:
+    """Zeichenreihenfolge: Fallen ganz unten, sonst wie gesetzt."""
+    return sorted(tokens, key=lambda token: token.kind is not TokenKind.TRAP)

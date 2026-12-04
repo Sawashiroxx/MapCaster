@@ -30,7 +30,8 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `H` `C` `F2` `Entf` | Ausgewählte Figur: verstecken, Zustände, ändern, entfernen |
 | `W` `D` `E` | Wand ziehen, Tür ziehen, Wand löschen |
 | `T` `L` `S` | Tür auf/zu, Schloss, Geheimtür |
-| `A` `K` | Kampf (wenn eingeblendet): Messen, Kreis |
+| `A` `K` | Kampf: Messen, Kreis (blendet die Kampf-Werkzeuge ein) |
+| `N` / `Umschalt`+`N` | Initiative: der Nächste / der Vorige ist dran |
 | Mausrad, `Strg` `+` / `-` / `0` | Ansicht am Laptop: größer, kleiner, ganze Karte |
 | `Strg+Z` | Die letzte Aktion zurücknehmen |
 | `Strg+O` | Karte öffnen |
@@ -199,7 +200,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 | Falle | Dreieck mit Bild (Grube, Pfeile, Netz, Feuer, Steine) oder "!" | Fallgruben, Druckplatten, Runen |
 | Rätsel | Raute mit Bild (Hebel, Gesicht, Schloss, Zahnrad) oder "?" | Hebel, sprechende Statuen, verschlossene Türen |
 
-**Fallen belegen ihre Felder:** Eine Falle der Größe "groß" ist eine schraffierte Fläche über 2 × 2 Felder, mit dem Warnzeichen in der Mitte. Sobald du sie aufdeckst (`H`), sehen die Spieler genau, welche Felder gefährlich sind. Die Größe stellst du beim Setzen oder unter **Ändern** (`F2`) ein: winzig = halbes Feld bis gigantisch = 4 × 4. Anklicken geht auf der ganzen Fläche.
+**Fallen belegen ihre Felder:** Eine Falle der Größe "groß" ist eine schraffierte Fläche über 2 × 2 Felder, mit dem Warnzeichen in der Mitte. Sobald du sie aufdeckst (`H`), sehen die Spieler genau, welche Felder gefährlich sind. Die Größe stellst du beim Setzen oder unter **Ändern** (`F2`) ein: winzig = halbes Feld bis gigantisch = 4 × 4. Greifen und anklicken geht am Warnzeichen in der Mitte; auf der übrigen Fläche malt der Pinsel weiter, und Figuren in der Falle bleiben greifbar (Fallen liegen immer unten).
 
 Die eingebauten Vorlagen bringen ihr Bild mit. Ändern kannst du es über **Ändern** (`F2`) → **Bild**; "Kein Bild" zeigt wieder "!" bzw. "?".
 
@@ -233,6 +234,22 @@ Gut zu wissen:
 - **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`). **Alle weg** lässt sich nicht zurücknehmen.
 
 Flächen liegen auf dem Tisch unter dem Nebel und verraten nichts. Sie werden nicht mit der Szene gesichert. Blendest du die Werkzeuge aus, sind auch die Flächen weg.
+
+## Initiative
+
+Erscheint mit den Kampf-Werkzeugen (**Ansicht → Kampf-Werkzeuge**) als Fläche **Initiative**.
+
+1. Figur oder Monster auf der Karte anklicken, dann **Dazu …** und den Wurf eintragen. So für alle Beteiligten.
+2. Der höchste Wurf ist zuerst dran. Bei Gleichstand bleibt vorne, wer zuerst eingetragen wurde.
+3. **Weiter** (`N`): Der Nächste ist dran. Nach dem Letzten beginnt die nächste Runde. **Zurück** (`Umschalt`+`N`) bei einem Versehen.
+4. **Raus** nimmt den markierten Eintrag heraus. Wer von der Karte genommen wird, fliegt auch aus der Reihenfolge.
+5. **Kampf vorbei** leert alles. Eine andere Karte beendet den Kampf ebenso.
+
+**Am Tisch** steht oben eine Leiste: Runde, dann wer dran ist (gold), dann die Übrigen. Um die Figur, die dran ist, liegt ein goldener Ring.
+
+**Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz, ebenso alle, die noch im Nebel stehen. Blendest du die Kampf-Werkzeuge aus, verschwindet auch die Leiste am Tisch. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
+
+Die Reihenfolge wird nicht in der Szene gespeichert. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
 
 ## Wände und Türen
 

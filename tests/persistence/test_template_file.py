@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from mapcaster.application.template_library import TemplateError
-from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token import TokenIcon, TokenKind
 from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.persistence.template_file import JsonTemplateRepository
 
@@ -116,3 +116,17 @@ def test_light_is_saved(tmp_path: Path) -> None:
     repository.save((lamp,))
 
     assert repository.load() == (lamp,)
+
+
+def test_icon_is_kept_and_unknown_icons_drop_out(tmp_path: Path) -> None:
+    repository = JsonTemplateRepository(tmp_path / "vorlagen.json")
+    net = TokenTemplate("Netz", TokenKind.TRAP, 1.0, "#d4a017", icon=TokenIcon.NET)
+    plain = TokenTemplate("Ork", TokenKind.MONSTER)
+    repository.save((net, plain))
+    data = json.loads((tmp_path / "vorlagen.json").read_text(encoding="utf-8"))
+    assert "icon" not in data["templates"][1]  # ohne Bild wie bisher
+
+    assert repository.load() == (net, plain)
+    data["templates"][0]["icon"] = "neu-in-spaeterer-version"
+    (tmp_path / "vorlagen.json").write_text(json.dumps(data), encoding="utf-8")
+    assert repository.load()[0].icon is TokenIcon.NONE

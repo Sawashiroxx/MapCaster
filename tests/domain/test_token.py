@@ -111,12 +111,14 @@ def test_invalid_light_is_rejected(light: Any) -> None:
         Token(1, "Fackel", 0, 0, light=light)
 
 
-def test_trap_covers_its_whole_square_of_fields() -> None:
+def test_big_trap_is_grabbed_only_at_its_marker() -> None:
     grid = GridSpec(100)
-    trap = Token(1, "Grube", 500, 500, size=2.0, kind=TokenKind.TRAP)
-    figure = Token(2, "Ork", 500, 500, size=2.0)
-    corner = (595, 595)  # Ecke des 2x2-Quadrats, außerhalb des Kreises
+    trap = Token(1, "Grube", 500, 500, size=4.0, kind=TokenKind.TRAP)
 
-    assert trap.contains(*corner, grid)
-    assert not figure.contains(*corner, grid)
-    assert not trap.contains(601, 500, grid)
+    # Nur das Warnzeichen (ein Feld, auch als Quadrat) greift die Falle.
+    assert trap.contains(548, 548, grid)
+    assert not trap.contains(560, 500, grid)
+    assert not trap.contains(650, 650, grid)  # auf der Fläche: frei für Pinsel und Figuren
+    small = Token(2, "Splitter", 500, 500, size=0.5, kind=TokenKind.TRAP)
+    assert small.contains(524, 524, grid)
+    assert not small.contains(530, 500, grid)

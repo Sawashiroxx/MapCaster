@@ -308,5 +308,5 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
 def _icon(value: object) -> TokenIcon:
     try:
         return TokenIcon(_text(value))
-    except ValueError:
+    except TypeError, ValueError:
         return TokenIcon.NONE

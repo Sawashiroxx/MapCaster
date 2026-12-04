@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from mapcaster.application.template_library import MAX_CUSTOM_TEMPLATES, TemplateError
-from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token import TokenIcon, TokenKind
 from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.persistence.atomic_file import write_text_atomic
 
@@ -62,6 +62,7 @@ class JsonTemplateRepository:
                     "hidden": t.hidden,
                     "sight": t.sight,
                     "light": t.light,
+                    **({"icon": t.icon.value} if t.icon else {}),
                 }
                 for t in templates
             ],
@@ -132,6 +133,15 @@ def _from_dict(data: Any) -> tuple[TokenTemplate, ...]:
             sight=_typed(item.get("sight", 0), int, "Sichtweite"),
             # Seit 0.16.0.
             light=_typed(item.get("light", 0), int, "Leuchtweite"),
+            # Seit 0.19.5; Unbekanntes fällt weg.
+            icon=_icon(item.get("icon", "")),
         )
         for item in items
     )
+
+
+def _icon(value: object) -> TokenIcon:
+    try:
+        return TokenIcon(value)  # type: ignore[arg-type]
+    except ValueError:
+        return TokenIcon.NONE

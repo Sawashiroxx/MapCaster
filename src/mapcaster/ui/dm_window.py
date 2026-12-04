@@ -33,6 +33,7 @@ from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
 from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
 from mapcaster.domain.display import Display
+from mapcaster.domain.initiative import MAX_SCORE, MIN_SCORE
 from mapcaster.domain.keystone import Keystone
 from mapcaster.domain.token import Condition, Token
 from mapcaster.domain.units import Units
@@ -40,6 +41,7 @@ from mapcaster.ui.combat_panel import CombatPanel
 from mapcaster.ui.condition_dialog import ConditionDialog
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
+from mapcaster.ui.initiative_panel import InitiativePanel
 from mapcaster.ui.keystone_dialog import KeystoneDialog
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
@@ -171,6 +173,8 @@ class DmWindow(QMainWindow):
         self.table_panel = TablePanel()
         self.combat_panel = CombatPanel()
         self.combat_panel.setVisible(False)
+        self.initiative_panel = InitiativePanel()
+        self.initiative_panel.setVisible(False)
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -204,6 +208,7 @@ class DmWindow(QMainWindow):
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
         side_layout.addWidget(self.combat_panel)
+        side_layout.addWidget(self.initiative_panel)
         side_layout.addWidget(self.wall_panel)
         side_layout.addWidget(self.grid_panel)
         side_layout.addStretch()
@@ -230,7 +235,13 @@ class DmWindow(QMainWindow):
 
     @property
     def _map_panels(self) -> tuple[QWidget, ...]:
-        return (self.fog_panel, self.token_panel, self.wall_panel, self.combat_panel)
+        return (
+            self.fog_panel,
+            self.token_panel,
+            self.wall_panel,
+            self.combat_panel,
+            self.initiative_panel,
+        )
 
     def _connect_wall_panel(self) -> None:
         """Wand-Werkzeug an die Karte; ein Nebel-Werkzeug schaltet es wieder ab."""
@@ -298,6 +309,14 @@ class DmWindow(QMainWindow):
         """Blendet die Kampf-Werkzeuge ein oder aus und hakt das Menü passend ab."""
         self.combat_action.setChecked(visible)
         self.combat_panel.setVisible(visible)
+        self.initiative_panel.setVisible(visible)
+
+    def ask_initiative(self, name: str, suggestion: int) -> int | None:
+        """Fragt den Initiative-Wurf ab. ``None``, wenn abgebrochen wurde."""
+        value, accepted = QInputDialog.getInt(
+            self, "Initiative", f"Initiative von {name}:", suggestion, MIN_SCORE, MAX_SCORE
+        )
+        return value if accepted else None
 
     def ask_calibration_cm(self) -> float | None:
         """Fragt die gemessene Länge der Kalibrierlinie ab.
@@ -496,8 +515,9 @@ class DmWindow(QMainWindow):
         view_menu.addSeparator()
         self.combat_action = QAction("&Kampf-Werkzeuge", self)
         self.combat_action.setCheckable(True)
-        self.combat_action.setToolTip("Messen und Flächen für Zauber")
+        self.combat_action.setToolTip("Messen, Flächen für Zauber und Initiative")
         self.combat_action.toggled.connect(self.combat_panel.setVisible)
+        self.combat_action.toggled.connect(self.initiative_panel.setVisible)
         self.combat_action.toggled.connect(self.combat_toggled.emit)
         view_menu.addAction(self.combat_action)
         # Kürzel wirken auch bei ausgeblendeter Fläche und blenden sie dann ein.
