@@ -614,3 +614,16 @@ def test_hidden_trap_with_icon_stays_invisible_on_the_table(qtbot: QtBot) -> Non
         hidden = Token(1, "Falle", 500, 500, 4.0, RED, hidden=True, kind=TokenKind.TRAP, icon=icon)
         view.set_tokens((hidden,), GRID)
         assert view.grab().toImage() == empty, icon
+
+
+def test_found_trap_shows_its_fields_on_the_table(qtbot: QtBot) -> None:
+    view = _view(qtbot, interactive=False)
+    trap = Token(1, "Grube", 500, 500, size=2.0, color=RED, kind=TokenKind.TRAP)
+    view.set_tokens((trap,), GRID)
+
+    # Ecke des 2x2-Quadrats (Karte 410/410 -> Fenster 164/164): weit weg vom Warnzeichen.
+    assert _pixel(view, 164, 164) != MAP_COLOR
+    assert _pixel(view, 132, 164) == MAP_COLOR  # links daneben: frei
+
+    view.set_tokens((replace(trap, hidden=True),), GRID)
+    assert _pixel(view, 164, 164) == MAP_COLOR  # versteckt: nichts

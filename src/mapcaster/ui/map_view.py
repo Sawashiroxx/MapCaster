@@ -65,6 +65,12 @@ TOKEN_OUTLINE = QColor(20, 20, 20)
 TOKEN_SELECTED = QColor("#f5d76e")
 TOKEN_TEXT = QColor("white")
 HIDDEN_TOKEN_OPACITY = 0.45
+# Falle als Fläche: durchscheinende Füllung, Schraffur alle Viertelfelder, Rand.
+TRAP_FILL_ALPHA = 90
+TRAP_HATCH_STEP = 0.25
+TRAP_BORDER = 0.06
+# Größe des Warnzeichens in der Mitte, in Feldern.
+TRAP_MARKER_FIELDS = 0.9
 CIRCLE_CORNERS = 48
 WALL_COLOR = QColor("#ff4fd8")
 DOOR_COLOR = QColor("#ff8c1a")
@@ -984,6 +990,13 @@ class MapView(QWidget):
             radius = token.radius(self._token_grid)
             selected = self._interactive and token.token_id == self._selected_token
             painter.setOpacity(HIDDEN_TOKEN_OPACITY if token.hidden else 1.0)
+            # Fallen belegen ihre Felder ganz; das Zeichen in der Mitte bleibt ein Feld groß.
+            area = radius
+            if token.kind is TokenKind.TRAP:
+                _paint_trap_area(
+                    painter, token, radius, self._token_grid.cell_px, selected=selected
+                )
+                radius = min(radius, self._token_grid.cell_px * TRAP_MARKER_FIELDS / 2)
             outline = QPen(TOKEN_SELECTED if selected else TOKEN_OUTLINE)
             outline.setWidthF(max(1.0, radius * (0.16 if selected else 0.08)))
             if token.hidden:
@@ -1001,7 +1014,7 @@ class MapView(QWidget):
                 paint_icon(painter, token.icon, icon_center(token, radius), radius, TOKEN_TEXT)
             else:
                 painter.drawText(box, Qt.AlignmentFlag.AlignCenter, token_label(token))
-            _paint_conditions(painter, token, radius)
+            _paint_conditions(painter, token, area)
         painter.setOpacity(1.0)
 
     def _paint_areas(self, painter: QPainter) -> None:
@@ -1058,3 +1071,38 @@ class MapView(QWidget):
         elif self._brush_mode and self._mouse is not None:
             radius = self._brush_radius * transform.scale
             painter.drawEllipse(self._mouse, radius, radius)
+
+
+def _paint_trap_area(
+    painter: QPainter, token: Token, half: float, cell: float, *, selected: bool
+) -> None:
+    """Die Felder einer Falle: durchscheinend gefüllt, schraffiert, mit Rand.
+
+    So sehen die Spieler nach dem Entdecken, welche Felder gefährlich sind,
+    nicht nur, dass dort irgendwo etwas ist.
+    """
+    rect = QRectF(token.x - half, token.y - half, 2 * half, 2 * half)
+    color = QColor(token.color)
+    fill = QColor(color)
+    fill.setAlpha(TRAP_FILL_ALPHA)
+    painter.save()
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(fill)
+    painter.drawRect(rect)
+    painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
+    painter.setPen(QPen(color.darker(150), max(1.0, cell * TRAP_HATCH_STEP * 0.2)))
+    step = max(1.0, cell * TRAP_HATCH_STEP)
+    offset = -2 * half
+    while offset < 2 * half:
+        painter.drawLine(
+            QPointF(rect.left() + offset, rect.bottom()),
+            QPointF(rect.left() + offset + 2 * half, rect.top()),
+        )
+        offset += step
+    painter.restore()
+    border = QPen(TOKEN_SELECTED if selected else color, max(1.0, cell * TRAP_BORDER))
+    if token.hidden:
+        border.setStyle(Qt.PenStyle.DashLine)
+    painter.setPen(border)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRect(rect)

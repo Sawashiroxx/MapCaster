@@ -199,6 +199,8 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 | Falle | Dreieck mit Bild (Grube, Pfeile, Netz, Feuer, Steine) oder "!" | Fallgruben, Druckplatten, Runen |
 | Rätsel | Raute mit Bild (Hebel, Gesicht, Schloss, Zahnrad) oder "?" | Hebel, sprechende Statuen, verschlossene Türen |
 
+**Fallen belegen ihre Felder:** Eine Falle der Größe "groß" ist eine schraffierte Fläche über 2 × 2 Felder, mit dem Warnzeichen in der Mitte. Sobald du sie aufdeckst (`H`), sehen die Spieler genau, welche Felder gefährlich sind. Die Größe stellst du beim Setzen oder unter **Ändern** (`F2`) ein: winzig = halbes Feld bis gigantisch = 4 × 4. Anklicken geht auf der ganzen Fläche.
+
 Die eingebauten Vorlagen bringen ihr Bild mit. Ändern kannst du es über **Ändern** (`F2`) → **Bild**; "Kein Bild" zeigt wieder "!" bzw. "?".
 
 1. **Art** wählen. MapCaster übernimmt gleich die erste passende **Vorlage**.
