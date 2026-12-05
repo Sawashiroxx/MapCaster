@@ -367,6 +367,7 @@ def connect_scenes(
         tools.walls,
         initiative=tools.initiative,
         notices=tools.notices,
+        travel=tools.travel,
     )
     controller = SceneController(dm_window, keeper, service, tools.autosave_file)
     if tools.autosave_file is None:
@@ -382,5 +383,6 @@ def connect_scenes(
     tools.walls.add_listener(controller.schedule_autosave)
     tools.initiative.add_listener(controller.schedule_autosave)
     tools.notices.add_listener(controller.schedule_autosave)
+    tools.travel.add_listener(controller.schedule_autosave)
     QTimer.singleShot(RESTORE_QUESTION_DELAY_MS, controller.offer_restore)
     return controller

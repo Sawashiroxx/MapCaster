@@ -113,3 +113,20 @@ def test_combat_keys_wait_for_a_map(qtbot: QtBot) -> None:
     assert not any(action.isEnabled() for action in actions)
     window.show_map(QPixmap(10, 10))
     assert all(action.isEnabled() for action in actions)
+
+
+def test_every_panel_fits_into_the_sidebar(qtbot: QtBot) -> None:
+    """Ist eine Fläche breiter als die Leiste, wird die ganze Leiste rechts abgeschnitten."""
+    window = DmWindow(THEMES, THEMES[0].theme_id)
+    qtbot.addWidget(window)
+    window.resize(1400, 900)
+    window.show()
+    window.set_combat_visible(True)
+    window.travel_panel.setVisible(True)
+    window.show_notice("Passive Wahrnehmung: bemerkt vielleicht Fallgrube (Falle, SG 15).")
+    sidebar = window._sidebar
+    room = sidebar.width() - sidebar.verticalScrollBar().sizeHint().width()
+    content = sidebar.widget()
+    assert content is not None
+    widest = content.minimumSizeHint().width()
+    assert widest <= room, f"Inhalt {widest} px, Platz {room} px"

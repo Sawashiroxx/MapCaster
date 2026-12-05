@@ -7,12 +7,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Reiseweg auf der Weltkarte (Fläche *Reise*): Waben anklicken, durch die die Gruppe zieht; MapCaster zeigt Waben und Reisetage („10 Waben, 2,5 Tage“), Tempo einstellbar. Am Tisch liegt der Weg unter dem Nebel. Wird mit der Szene gespeichert.
 - Welt-Baukasten: Straßen und Flüsse über die Waben ziehen. Flüsse schlängeln sich, Straßen sind gestrichelt; beide laufen als weiche Kurven.
-
 - Welt-Baukasten (*Datei → Welt-Baukasten …*, `Strg+Umschalt+B`): Weltkarten aus Waben malen, mit Gelände (Meer, Ebene, Wald, Hügel, Berge, Sumpf, Wüste, Schnee), Orten (Stadt, Dorf, Burg, Turm, Tempel, Ruine, Höhle, Hafen) und Namen. Küsten zeichnen sich selbst. Speichern als `.mcworld`, als Bild oder *Auf den Tisch*: im Nebel und ohne Raster, aufgedeckt wird von dir.
-
 - Die Initiative wird mit der Szene gespeichert, auch automatisch: Nach einem Absturz oder Neustart geht der Kampf mit Runde und dem, der dran ist, weiter.
 - Die passive Wahrnehmung merkt sich mit der Szene, welche Fallen sie schon gemeldet hat. Ignorierte Fallen melden sich nach dem Neustart nicht wieder.
+
+### Behoben
+
+- Mit eingeblendeten Kampf-Werkzeugen war die linke Leiste zu schmal: Alle Flächen wurden rechts abgeschnitten. Die Leiste passt sich jetzt der breitesten Fläche an.
 
 ## [0.21.0] - 2026-12-05
 

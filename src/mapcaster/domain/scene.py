@@ -11,6 +11,7 @@ from mapcaster.domain.fog import FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.initiative import Initiative
 from mapcaster.domain.token import Token
+from mapcaster.domain.travel import Route, WorldGrid
 from mapcaster.domain.wall import Wall
 
 MAX_DARKNESS = 100
@@ -44,6 +45,8 @@ class Scene:
         darkness: Dunkelheit in Prozent; 0 = taghell.
         initiative: Laufender Kampf (leer = keiner).
         noticed: Objekte, die die passive Wahrnehmung schon gemeldet hat.
+        world: Wabenraster, wenn die Karte eine Weltkarte ist.
+        route: Reiseweg auf der Weltkarte.
     """
 
     map_path: Path
@@ -58,6 +61,8 @@ class Scene:
     darkness: int = 0
     initiative: Initiative = field(default_factory=Initiative)
     noticed: tuple[int, ...] = ()
+    world: WorldGrid | None = None
+    route: Route = field(default_factory=Route)
 
     def __post_init__(self) -> None:
         """Prüft die Kartengröße.

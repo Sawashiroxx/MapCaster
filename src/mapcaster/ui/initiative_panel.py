@@ -39,6 +39,8 @@ class InitiativePanel(Card):
         super().__init__("Initiative", parent)
         self.round_label = QLabel()
         self.round_label.setObjectName("cardHint")
+        # Umbrechen: Sonst wäre die Fläche breiter als die Seitenleiste.
+        self.round_label.setWordWrap(True)
         self.body.addWidget(self.round_label)
         self.order_list = QListWidget()
         self.order_list.setMaximumHeight(LIST_ROWS * ROW_HEIGHT)

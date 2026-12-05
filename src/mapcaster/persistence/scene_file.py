@@ -21,6 +21,7 @@ from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.initiative import Initiative, InitiativeEntry
 from mapcaster.domain.scene import Scene
 from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
+from mapcaster.domain.travel import MAX_ROUTE_CELLS, Route, WorldGrid
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.atomic_file import write_text_atomic
 
@@ -151,6 +152,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
         # Seit 0.22.0, nur wenn gesetzt: So lesen ältere Versionen die Datei weiter.
         **({"initiative": _initiative_dict(scene.initiative)} if scene.initiative.entries else {}),
         **({"noticed": list(scene.noticed)} if scene.noticed else {}),
+        **({"world": _world_dict(scene.world, scene.route)} if scene.world else {}),
     }
 
 
@@ -316,6 +318,7 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         walls=_walls(data.get("walls", [])),
         initiative=_initiative(data.get("initiative")),
         noticed=tuple(_integer(i) for i in _list(data.get("noticed", []), "noticed")),
+        **_world(data.get("world")),
     )
 
 
@@ -326,12 +329,12 @@ def _icon(value: object) -> TokenIcon:
         return TokenIcon.NONE
 
 
-def _list(value: object, what: str) -> list[object]:
+def _list(value: object, what: str, limit: int = MAX_TOKENS_IN_FILE) -> list[object]:
     if not isinstance(value, list):
         msg = f"{what} muss eine Liste sein."
         raise TypeError(msg)
-    if len(value) > MAX_TOKENS_IN_FILE:
-        msg = f"{what}: mehr als {MAX_TOKENS_IN_FILE} Einträge."
+    if len(value) > limit:
+        msg = f"{what}: mehr als {limit} Einträge."
         raise ValueError(msg)
     return value
 
@@ -364,3 +367,32 @@ def _initiative(data: object) -> Initiative:
         msg = "Initiative: Zug oder Runde ungültig."
         raise ValueError(msg)
     return Initiative(tuple(entries), turn, round_number, _flag(data["started"]))
+
+
+def _world_dict(world: WorldGrid, route: Route) -> dict[str, Any]:
+    return {
+        "hex_size": world.hex_size,
+        "columns": world.columns,
+        "rows": world.rows,
+        "hexes_per_day": route.hexes_per_day,
+        "route": [list(cell) for cell in route.cells],
+    }
+
+
+def _world(data: object) -> dict[str, Any]:
+    """Wabenraster und Reiseweg; ohne Eintrag (andere Karten, ältere Szenen) nichts."""
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        msg = "Weltkarte muss ein Objekt sein."
+        raise TypeError(msg)
+    world = WorldGrid(_number(data["hex_size"]), _integer(data["columns"]), _integer(data["rows"]))
+    cells = []
+    for item in _list(data.get("route", []), "Reiseweg", MAX_ROUTE_CELLS):
+        column, row = _list(item, "Wabe")
+        cells.append((_integer(column), _integer(row)))
+    if not all(world.contains(cell) for cell in cells):
+        msg = "Der Reiseweg liegt außerhalb der Weltkarte."
+        raise ValueError(msg)
+    route = Route(tuple(cells), _integer(data.get("hexes_per_day", Route().hexes_per_day)))
+    return {"world": world, "route": route}
