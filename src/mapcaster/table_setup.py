@@ -14,10 +14,16 @@ from mapcaster.application.display_profile import DisplayProfile
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableView
 from mapcaster.domain.display import BeamerPlacement
+from mapcaster.domain.units import CM_PER_INCH
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 
 logger = logging.getLogger(__name__)
+
+NEED_CALIBRATION_TEXT = (
+    "Den Rand stellst du in Zentimetern ein. Dafür muss der Tisch erst kalibriert sein "
+    "(Fläche Raster, „Tisch kalibrieren …“)."
+)
 
 
 class TableController(QObject):
@@ -44,6 +50,7 @@ class TableController(QObject):
         panel.brightness_chosen.connect(lambda value: self._save(brightness=value))
         dm_window.rotation_chosen.connect(self.set_rotation)
         dm_window.keystone_requested.connect(self.adjust_corners)
+        dm_window.margins_requested.connect(self.adjust_margins)
         beamer_window.map_view.resized.connect(self.refresh_outline)
 
     def use_display(self, placement: BeamerPlacement) -> None:
@@ -66,6 +73,46 @@ class TableController(QObject):
     def save_calibration(self, pixels_per_inch: float) -> None:
         """Merkt sich die neue Kalibrierung für das aktuelle Gerät."""
         self._save(pixels_per_inch=pixels_per_inch)
+        if self._key is not None:
+            # Erst mit Kalibrierung lassen sich Zentimeter in Pixel umrechnen.
+            self._apply_margins(self._service.profile(self._key))
+
+    def adjust_margins(self) -> None:
+        """Lässt den DM den schwarzen Rand einstellen; auf dem Tisch ist ein Rahmen zu sehen."""
+        if self._key is None:
+            return
+        profile = self._service.profile(self._key)
+        if profile.pixels_per_inch is None:
+            self._dm.show_info(NEED_CALIBRATION_TEXT)
+            return
+        view = self._beamer.map_view
+        view.show_margin_frame(True)
+        try:
+            chosen = self._dm.ask_margins(
+                profile.margins_cm,
+                lambda margins: self._apply_margins(
+                    dataclasses.replace(profile, margins_cm=margins)
+                ),
+            )
+        finally:
+            view.show_margin_frame(False)
+            self._apply_margins(profile)
+        if chosen is None or chosen == profile.margins_cm:
+            return
+        changed = dataclasses.replace(profile, margins_cm=chosen)
+        self._service.set_profile(self._key, changed)
+        self._apply_margins(changed)
+
+    def _apply_margins(self, profile: DisplayProfile) -> None:
+        """Rechnet den Rand des Profils in Fensterpixel um und zeigt ihn."""
+        ppi = profile.pixels_per_inch
+        if ppi is None:
+            # Ohne Kalibrierung keine Umrechnung: lieber kein Rand als ein falscher.
+            self._beamer.map_view.set_margins(0, 0, 0, 0)
+            return
+        top, right, bottom, left = (round(cm / CM_PER_INCH * ppi) for cm in profile.margins_cm)
+        self._beamer.map_view.set_margins(top, right, bottom, left)
+        self.refresh_outline()
 
     def set_rotation(self, degrees: int) -> None:
         """Dreht das Bild auf dem Tisch."""
@@ -97,6 +144,7 @@ class TableController(QObject):
         )
         self._table.set_pixels_per_inch(None)
         self._dm.grid_panel.set_calibration(None)
+        self._apply_margins(self._service.profile(self._key))
         self._dm.show_info("Ecken gespeichert. Bitte den Tisch jetzt neu kalibrieren.")
 
     def set_overview(self, enabled: bool) -> None:
@@ -120,6 +168,7 @@ class TableController(QObject):
         view.set_rotation(profile.rotation)
         view.set_brightness(profile.brightness)
         self._beamer.set_keystone(profile.keystone)
+        self._apply_margins(profile)
         self._dm.table_panel.show_brightness(profile.brightness)
         self._dm.show_rotation(profile.rotation)
         self.refresh_outline()

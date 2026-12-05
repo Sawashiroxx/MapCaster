@@ -180,7 +180,17 @@ Wände und geschlossene Türen werfen Schatten. Licht deckt keinen Nebel auf: Wa
 
 Beim Fernseher brauchst du das nicht.
 
-**Jedes Gerät für sich:** MapCaster merkt sich Kalibrierung, Drehung, Helligkeit und Ecken für Beamer und Fernseher getrennt. Jedes Gerät kalibrierst du einmal. Änderst du Auflösung oder Windows-Skalierung, zählt es als neues Gerät.
+### Rand am Tisch
+
+Liegt ein Rahmen über dem Fernseher oder strahlt der Beamer über die Tischkante, stellst du einen schwarzen **Rand** ein:
+
+1. Erst den Tisch [kalibrieren](#1-tisch-kalibrieren-einmal-je-gerät): Der Rand wird in cm (bzw. Zoll) eingegeben.
+2. **Beamer → Rand …** Auf dem Tisch zeigt ein weißer Rahmen, wo das Bild endet.
+3. Je Seite den Rand eintragen, bis der Rahmen genau an der sichtbaren Kante liegt. **Kein Rand** setzt alles auf 0.
+
+Das Bild wird nur beschnitten, nicht gestaucht: Die Kalibrierung bleibt gültig, eine Miniatur passt weiter auf ein Feld. Was im Rand läge, siehst du mit Überblick (`U`) oder durch Verschieben. Änderst du die Ecken, gilt der Rand erst nach dem neuen Kalibrieren wieder.
+
+**Jedes Gerät für sich:** MapCaster merkt sich Kalibrierung, Drehung, Helligkeit, Ecken und Rand für Beamer und Fernseher getrennt. Jedes Gerät kalibrierst du einmal. Änderst du Auflösung oder Windows-Skalierung, zählt es als neues Gerät.
 
 ## Fog of War (Nebel)
 

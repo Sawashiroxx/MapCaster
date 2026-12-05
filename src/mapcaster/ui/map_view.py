@@ -78,6 +78,8 @@ HP_GOOD = QColor("#3fa34d")
 HP_HURT = QColor("#e0a526")
 HP_LOW = QColor("#d64541")
 # Initiative: Ring um den, der dran ist, und Leiste am Tischrand.
+# Strichbreite des Rahmens beim Einstellen des Rands (Fensterpixel).
+MARGIN_FRAME_WIDTH = 3.0
 TURN_COLOR = QColor("#e0a526")
 TURN_RING = 1.2
 TURN_RING_WIDTH = 0.12
@@ -295,6 +297,9 @@ class MapView(QWidget):
         # Nur Tisch: ganze Karte trotz Maßstab, Drehung (Grad), Helligkeit (Prozent).
         self._overview = False
         self._rotation = 0
+        # Rand je Seite (oben, rechts, unten, links) in Fensterpixeln: bleibt schwarz.
+        self._margins: tuple[int, int, int, int] = (0, 0, 0, 0)
+        self._margin_frame = False
         self._brightness = 100
         self._keystone = Keystone()
         self._tokens: tuple[Token, ...] = ()
@@ -480,6 +485,44 @@ class MapView(QWidget):
         self._rotation = degrees
         self.update()
 
+    def set_margins(self, top: int, right: int, bottom: int, left: int) -> None:
+        """Rand je Seite in Fensterpixeln; dort bleibt der Tisch schwarz. Nur für den Tisch.
+
+        Das Bild wird nicht gestaucht, nur beschnitten: Die Kalibrierung bleibt gültig.
+        """
+        self._margins = (max(0, top), max(0, right), max(0, bottom), max(0, left))
+        self.update()
+        self.resized.emit()
+
+    def show_margin_frame(self, visible: bool) -> None:
+        """Weißer Rahmen an der Innenkante des Rands (nur beim Einstellen)."""
+        self._margin_frame = visible
+        self.update()
+
+    def _paint_margin_frame(self, painter: QPainter) -> None:
+        if not self._margin_frame:
+            return
+        left, top, width, height = self._inner()
+        painter.resetTransform()
+        painter.setOpacity(1.0)
+        painter.setClipping(False)
+        painter.setPen(QPen(QColor("white"), MARGIN_FRAME_WIDTH))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        half = MARGIN_FRAME_WIDTH / 2
+        painter.drawRect(QRectF(left + half, top + half, width - 2 * half, height - 2 * half))
+
+    @property
+    def margins(self) -> tuple[int, int, int, int]:
+        """Rand oben, rechts, unten, links in Fensterpixeln."""
+        return self._margins
+
+    def _inner(self) -> tuple[int, int, int, int]:
+        """Fläche innerhalb des Rands: links, oben, Breite, Höhe (mindestens 1 Pixel)."""
+        top, right, bottom, left = self._margins
+        width = max(1, self.width() - left - right)
+        height = max(1, self.height() - top - bottom)
+        return min(left, self.width() - 1), min(top, self.height() - 1), width, height
+
     def set_brightness(self, percent: int) -> None:
         """Dunkelt das Bild ab (100 = volle Helligkeit)."""
         self._brightness = percent
@@ -502,19 +545,21 @@ class MapView(QWidget):
 
     def _area(self) -> Rect:
         """Zeichenfläche aus Sicht der Karte; bei 90 und 270 Grad sind die Seiten getauscht."""
+        _left, _top, width, height = self._inner()
         if self._rotation in (90, 270):
-            return Rect(0, 0, self.height(), self.width())
-        return Rect(0, 0, self.width(), self.height())
+            return Rect(0, 0, height, width)
+        return Rect(0, 0, width, height)
 
     def _rotation_transform(self) -> QTransform:
         """Von der (ungedrehten) Zeichenfläche auf das Widget."""
-        shift = {
+        left, top, width, height = self._inner()
+        shift_x, shift_y = {
             0: (0, 0),
-            90: (self.width(), 0),
-            180: (self.width(), self.height()),
-            270: (0, self.height()),
+            90: (width, 0),
+            180: (width, height),
+            270: (0, height),
         }[self._rotation]
-        return QTransform().translate(*shift).rotate(self._rotation)
+        return QTransform().translate(left + shift_x, top + shift_y).rotate(self._rotation)
 
     def set_viewport_outline(self, area: Rect | None) -> None:
         """Rahmen für den Beamer-Ausschnitt (in Kartenpixeln) oder ``None`` für keinen."""
@@ -899,6 +944,9 @@ class MapView(QWidget):
             paint_warped(
                 self, self._keystone, lambda painter: self._paint(painter, transform, pixmap)
             )
+        elif self._margin_frame:
+            # Noch keine Karte: den Rahmen trotzdem zeigen, sonst ließe sich nichts einstellen.
+            paint_warped(self, self._keystone, self._paint_margin_frame)
 
     def _paint(self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap) -> None:
         if self._interactive or self._rotation in (0, 180):
@@ -907,6 +955,7 @@ class MapView(QWidget):
             self._paint_turned(painter, transform, pixmap)
         painter.resetTransform()
         self._paint_dimming(painter)
+        self._paint_margin_frame(painter)
 
     def _paint_turned(self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap) -> None:
         """Tisch bei 90 und 270 Grad: erst ungedreht in ein Bild, dann pixelgenau drehen.
@@ -931,7 +980,8 @@ class MapView(QWidget):
         turned = image.transformed(QTransform().rotate(self._rotation))
         turned.setDevicePixelRatio(ratio)
         painter.resetTransform()
-        painter.drawImage(QPointF(0, 0), turned)
+        left, top, _width, _height = self._inner()
+        painter.drawImage(QPointF(left, top), turned)
 
     def _paint_surface(
         self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap, rotation: QTransform

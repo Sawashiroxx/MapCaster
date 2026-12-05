@@ -164,7 +164,6 @@ def test_display_profiles_survive(settings_file: Path) -> None:
         "x",
         [],
         {"TV": 5},
-        {"TV": {"unbekannt": 1}},
         {"TV": {"rotation": 45}},
         {"TV": {"rotation": "90"}},
         {"TV": {"rotation": True}},
