@@ -62,8 +62,7 @@ def search(  # noqa: PLR0913 - ein Argument je Größe
             continue
         if token.kind not in FINDABLE_KINDS:
             continue
-        distance = math.dist(start, (token.x, token.y))
-        if distance > reach + token.radius(grid):
+        if math.dist(start, _nearest_point(start, token, grid)) > reach:
             continue
         if any(crosses(wall, start, _near_side(start, token, grid)) for wall in blocking):
             continue
@@ -73,23 +72,41 @@ def search(  # noqa: PLR0913 - ein Argument je Größe
             found.append(token)
 
     def nearest(token: Token) -> float:
-        return math.dist(start, (token.x, token.y))
+        return math.dist(start, _nearest_point(start, token, grid))
 
     return SearchResult(tuple(sorted(found, key=nearest)), tuple(sorted(unknown, key=nearest)))
 
 
-# So weit vor der Mitte endet die Sichtlinie (Anteil des Radius).
+# So weit vor der Mitte endet die Sichtlinie (Anteil des Wegs vom Rand zur Mitte).
 NEAR_SIDE_SHARE = 0.9
 
 
+def _nearest_point(start: tuple[float, float], token: Token, grid: GridSpec) -> tuple[float, float]:
+    """Punkt des Objekts, der der Figur am nächsten ist (sie selbst, wenn sie darauf steht).
+
+    Fallen sind Rechtecke (Breite ``size``, Länge ``area_length``), alles andere rund.
+    """
+    if token.kind is TokenKind.TRAP:
+        half_x = token.radius(grid)
+        half_y = token.area_length * grid.cell_px / 2
+        return (
+            min(max(start[0], token.x - half_x), token.x + half_x),
+            min(max(start[1], token.y - half_y), token.y + half_y),
+        )
+    distance = math.dist(start, (token.x, token.y))
+    radius = token.radius(grid)
+    if distance <= radius:
+        return start
+    share = radius / distance
+    return token.x + (start[0] - token.x) * share, token.y + (start[1] - token.y) * share
+
+
 def _near_side(start: tuple[float, float], token: Token, grid: GridSpec) -> tuple[float, float]:
-    """Punkt kurz vor dem Objekt, auf der Seite der Figur.
+    """Punkt kurz hinter dem nächsten Rand des Objekts, auf der Seite der Figur.
 
     Ein Mechanismus sitzt oft genau auf einer Wand. Die Linie bis zur Mitte
     würde die Wand berühren, obwohl die Figur direkt davor steht.
     """
-    distance = math.dist(start, (token.x, token.y))
-    if distance == 0:
-        return start
-    back = min(token.radius(grid) * NEAR_SIDE_SHARE, distance) / distance
-    return token.x + (start[0] - token.x) * back, token.y + (start[1] - token.y) * back
+    edge_x, edge_y = _nearest_point(start, token, grid)
+    keep = NEAR_SIDE_SHARE
+    return token.x + (edge_x - token.x) * keep, token.y + (edge_y - token.y) * keep

@@ -52,6 +52,10 @@ class BeamerWindow(QWidget):
         # Handout: ein Bild für die Spieler (Brief, Porträt, gefundene Karte).
         self.handout_view = MapView()
         self._pages.addWidget(self.handout_view)
+        # Drehen, Rand, Helligkeit ... gelten auch, während ein Handout zu sehen ist.
+        self.map_view.display_changed.connect(
+            lambda: self.handout_view.copy_display_from(self.map_view)
+        )
         self._handout = False
         self._blackout = False
         self._calibrating = False

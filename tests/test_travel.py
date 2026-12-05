@@ -1,5 +1,6 @@
 """Reiseweg auf der Weltkarte: Waben, Tage, Tisch, Nebel und Szene."""
 
+import dataclasses
 import itertools
 from pathlib import Path
 
@@ -184,7 +185,9 @@ def test_routes_along_the_edge_stay_on_the_map_and_bad_routes_cost_only_the_rout
 
     from mapcaster.persistence.scene_file import _world  # noqa: PLC0415 - nur hier
 
-    loaded = _world({"hex_size": 20.0, "columns": 6, "rows": 6, "route": [[5, 5], [6, 4], [5, 3]]})
+    loaded = _world(
+        {"hex_size": 20.0, "columns": 6, "rows": 6, "route": [[5, 5], [6, 4], [5, 3]]}, Path()
+    )
     assert loaded["world"] == world
     assert loaded["route"] == Route()
 
@@ -258,3 +261,111 @@ def test_places_open_their_scene_and_the_world_comes_back(
     assert tools.fog.fog.revealed_fraction() == 1.0  # Nebel wie vorher
     assert not dm.world_return_panel.isVisibleTo(dm)
     del beamer
+
+
+def _fresh_start(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> DmWindow:
+    """Startet MapCaster ein zweites Mal (wie nach einem Absturz)."""
+    service = SettingsService(
+        AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "t.json")
+    )
+    dm, beamer = start_ui(qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), Workspace())
+    qtbot.addWidget(dm)
+    qtbot.addWidget(beamer)
+    dm.show()
+    return dm
+
+
+def test_dungeon_progress_is_saved_on_return_and_the_world_copy_is_kept_safe(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mapcaster import travel_setup  # noqa: PLC0415
+    from mapcaster.domain.hex_map import HexMap, HexTerrain  # noqa: PLC0415
+    from mapcaster.persistence.world_file import save_world  # noqa: PLC0415
+    from mapcaster.scene_setup import keep_map_with_scene  # noqa: PLC0415
+
+    return_file = tmp_path / "rueckweg" / "weltkarte-rueckweg.mcscene"
+    monkeypatch.setattr(travel_setup, "world_return_file", lambda _tools: return_file)
+    dm, beamer, tools = _world_on_table(qtbot, qapp, tmp_path, monkeypatch)
+    gruft_png = tmp_path / "gruft.png"
+    image = QImage(400, 300, QImage.Format.Format_RGB32)
+    image.fill(QColor("gray"))
+    assert image.save(str(gruft_png))
+    dm.map_file_chosen.emit(str(gruft_png))
+    gruft = tmp_path / "gruft.mcscene"
+    dm.scene_save_chosen.emit(str(gruft))
+    world = HexMap(8, 6)
+    world.set_terrain(3, 3, HexTerrain.PLAINS)
+    world.set_link(3, 3, str(gruft))
+    save_world(tmp_path / "welt.mcworld", world)
+    window = next(
+        w for w in QApplication.topLevelWidgets() if isinstance(w, WorldWindow) and w.isVisible()
+    )
+    window.open_file_chosen.emit(str(tmp_path / "welt.mcworld"))
+    window.show_on_table_requested.emit()
+    assert tools.travel.world is not None
+    size = tools.travel.world.hex_size
+    dm.travel_panel.open_action.trigger()
+    dm.map_view.route_clicked.emit(*hex_center(3, 3, size))
+    assert tools.travel.world is None  # in der Gruft
+    assert return_file.is_file()
+
+    # Absturz mitten im Ort: Beim nächsten Start ist der Rückweg wieder da.
+    assert _fresh_start(qtbot, qapp, tmp_path).world_return_panel.isVisible()
+
+    # Die gesicherte Weltkarte ist eine Kopie, die MapCaster überschreibt:
+    # Wer sie speichert, bekommt eine eigene Kopie neben die Szene.
+    saved = load_scene(return_file)
+    copy = return_file.with_name("weltkarte-rueckweg-karte.png")
+    copy.write_bytes(saved.map_path.read_bytes())
+    saved = dataclasses.replace(saved, map_path=copy)
+    kept = keep_map_with_scene(
+        saved, tmp_path / "welt.mcscene", tmp_path / "rueckweg" / "a.mcscene"
+    )
+    assert kept.map_path == tmp_path / "welt-karte.png"
+    assert kept.map_path.is_file()
+
+    # Fortschritt in der Gruft: Beim Zurückgehen speichern.
+    before = load_scene(gruft)
+    tools.fog.reveal_all()
+    questions: list[str] = []
+    monkeypatch.setattr(dm, "ask_yes_no", lambda title, _text: questions.append(title) or True)
+    dm.world_return_panel.return_action.trigger()
+    assert questions == ["Ort speichern"]
+    assert tools.travel.world is not None  # zurück auf der Weltkarte
+    after = load_scene(gruft)
+    assert after != before
+    assert not return_file.exists()  # erledigt: kein Rückweg mehr beim nächsten Start
+
+    # Nichts geändert: keine Frage.
+    dm.travel_panel.open_action.trigger()
+    dm.map_view.route_clicked.emit(*hex_center(3, 3, size))
+    dm.world_return_panel.return_action.trigger()
+    assert questions == ["Ort speichern"]
+    del beamer
+
+
+def test_links_survive_moving_the_campaign_folder(tmp_path: Path) -> None:
+    import json  # noqa: PLC0415
+    import shutil  # noqa: PLC0415
+
+    from mapcaster.domain.hex_map import HexMap  # noqa: PLC0415
+    from mapcaster.persistence.world_file import load_world, save_world  # noqa: PLC0415
+
+    old = tmp_path / "alt"
+    (old / "orte").mkdir(parents=True)
+    (old / "orte" / "gruft.mcscene").write_text("{}", encoding="utf-8")
+    world = HexMap(4, 4)
+    world.set_link(1, 1, str(old / "orte" / "gruft.mcscene"))
+    save_world(old / "welt.mcworld", world)
+    stored = json.loads((old / "welt.mcworld").read_text(encoding="utf-8"))
+    assert str(old) not in json.dumps(stored)  # relativ gespeichert
+
+    new = tmp_path / "neu"
+    shutil.move(old, new)
+    assert load_world(new / "welt.mcworld").links() == {(1, 1): str(new / "orte" / "gruft.mcscene")}
+
+    # Ältere Datei mit absolutem Pfad eines anderen Rechners: Name daneben finden.
+    stored["szenen"][0]["datei"] = r"C:\Kampagne\gruft.mcscene"
+    (new / "orte" / "welt.mcworld").write_text(json.dumps(stored), encoding="utf-8")
+    loaded = load_world(new / "orte" / "welt.mcworld")
+    assert loaded.links() == {(1, 1): str(new / "orte" / "gruft.mcscene")}

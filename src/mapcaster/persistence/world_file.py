@@ -6,6 +6,7 @@ from pathlib import Path
 
 from mapcaster.domain.hex_map import HexMap, HexMapError
 from mapcaster.persistence.atomic_file import write_text_atomic
+from mapcaster.persistence.link_paths import loaded_link, stored_link
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,10 @@ def save_world(path: Path, hex_map: HexMap) -> None:
     Raises:
         WorldFileError: Wenn nicht geschrieben werden kann.
     """
-    text = json.dumps(hex_map.to_dict(), indent=1, ensure_ascii=False) + "\n"
+    stored = hex_map.copy()
+    for (column, row), link in stored.links().items():
+        stored.set_link(column, row, stored_link(link, path.parent))
+    text = json.dumps(stored.to_dict(), indent=1, ensure_ascii=False) + "\n"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         write_text_atomic(path, text)
@@ -41,6 +45,8 @@ def load_world(path: Path) -> HexMap:
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
         hex_map = HexMap.from_dict(data)
+        for (column, row), link in hex_map.links().items():
+            hex_map.set_link(column, row, loaded_link(link, path.parent))
     except (
         OSError,
         UnicodeDecodeError,

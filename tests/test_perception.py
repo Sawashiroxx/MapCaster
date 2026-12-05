@@ -296,3 +296,16 @@ def test_a_new_trap_with_a_reused_number_still_speaks(
     assert new.token_id == old.token_id  # die Nummer wird wieder vergeben
     assert dm.notice_panel.shown  # trotzdem gemeldet
     assert hero.token_id in {t.token_id for t in tools.tokens.tokens}
+
+
+def test_long_traps_are_found_from_their_far_end() -> None:
+    # Falle 1 x 8 Felder, senkrecht: Die Mitte ist 4 Felder entfernt, das Ende nur 1.
+    trap = Token(2, "Gang", 150, 650, kind=TokenKind.TRAP, hidden=True, dc=10, length=8)
+    result = search(HERO, [HERO, trap], (), GRID, roll=20, radius_fields=1)
+    assert [t.name for t in result.found] == ["Gang"]
+    # Gegenprobe: dieselbe Falle, nur ein Feld lang, liegt außer Reichweite.
+    short = replace(trap, length=1)
+    assert not search(HERO, [HERO, short], (), GRID, roll=20, radius_fields=1).found
+    # Eine Wand vor dem nahen Ende hält die Suche auf.
+    wall = Wall(0, 280, 400, 280)
+    assert not search(HERO, [HERO, trap], (wall,), GRID, roll=20, radius_fields=1).found

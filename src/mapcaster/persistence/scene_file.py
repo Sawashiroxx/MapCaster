@@ -26,6 +26,7 @@ from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
 from mapcaster.domain.travel import MAX_ROUTE_CELLS, Route, WorldGrid
 from mapcaster.domain.wall import Wall
 from mapcaster.persistence.atomic_file import write_text_atomic
+from mapcaster.persistence.link_paths import loaded_link, stored_link
 
 logger = logging.getLogger(__name__)
 
@@ -155,7 +156,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
         # Seit 0.22.0, nur wenn gesetzt: So lesen ältere Versionen die Datei weiter.
         **({"initiative": _initiative_dict(scene.initiative)} if scene.initiative.entries else {}),
         **({"noticed": list(scene.noticed)} if scene.noticed else {}),
-        **({"world": _world_dict(scene.world, scene.route)} if scene.world else {}),
+        **({"world": _world_dict(scene.world, scene.route, base_dir)} if scene.world else {}),
         **(
             {"effects": [[e.token_id, e.name, e.until_round] for e in scene.effects]}
             if scene.effects
@@ -330,7 +331,9 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         # Nebel, Figuren und Wände bleiben.
         initiative=_optional(_initiative, data.get("initiative"), Initiative(), "Initiative"),
         noticed=_optional(_noticed, data.get("noticed"), (), "Gemeldete Fallen"),
-        **_optional(_world, data.get("world"), _NO_WORLD, "Weltkarte"),
+        **_optional(
+            lambda value: _world(value, base_dir), data.get("world"), _NO_WORLD, "Weltkarte"
+        ),
         effects=_optional(_effects, data.get("effects"), (), "Rundenzähler"),
     )
 
@@ -382,18 +385,19 @@ def _initiative(data: object) -> Initiative:
     return Initiative(tuple(entries), turn, round_number, _flag(data["started"]))
 
 
-def _world_dict(world: WorldGrid, route: Route) -> dict[str, Any]:
+def _world_dict(world: WorldGrid, route: Route, base_dir: Path) -> dict[str, Any]:
+    links = [[*cell, stored_link(path, base_dir)] for cell, path in world.links]
     return {
         "hex_size": world.hex_size,
         "columns": world.columns,
         "rows": world.rows,
         "hexes_per_day": route.hexes_per_day,
         "route": [list(cell) for cell in route.cells],
-        **({"links": [[*cell, path] for cell, path in world.links]} if world.links else {}),
+        **({"links": links} if links else {}),
     }
 
 
-def _world(data: object) -> dict[str, Any]:
+def _world(data: object, base_dir: Path) -> dict[str, Any]:
     """Wabenraster und Reiseweg; ohne Eintrag (andere Karten, ältere Szenen) nichts."""
     if data is None:
         return {}
@@ -403,7 +407,7 @@ def _world(data: object) -> dict[str, Any]:
     links = []
     for item in _list(data.get("links", []), "Szenen der Weltkarte", MAX_ROUTE_CELLS):
         column, row, link = _list(item, "Szene")
-        links.append(((_integer(column), _integer(row)), _text(link)))
+        links.append(((_integer(column), _integer(row)), loaded_link(_text(link), base_dir)))
     world = WorldGrid(
         _number(data["hex_size"]), _integer(data["columns"]), _integer(data["rows"]), tuple(links)
     )

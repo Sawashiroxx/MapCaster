@@ -21,6 +21,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Nach dem Neuladen meldete die passive Wahrnehmung eine neue Falle manchmal nicht (geerbte Nummer).
 - Flüsse kippten beim Verlängern ihre Bögen; lange Namen wurden in der Vorschau angeschnitten.
 - Nach der Weltkarte blieb das Raster auch bei der nächsten Karte aus. Große Weltkarten zeigen beim Vorbereiten die Sanduhr.
+- Ein Handout am Tisch folgte nicht, wenn danach Drehung, Rand, Helligkeit oder Entzerrung geändert wurden.
+- Lange Fallen wurden beim Suchen vom fernen Ende aus nicht gefunden (gemessen wurde nur zur Mitte).
+- „Zurück“ in der Initiative brachte abgelaufene Effekte nicht wieder; eine Figur, die kurz aus der Initiative war, verlor ihre Effekte.
+- Ort verlassen: MapCaster fragt jetzt, ob Nebel und Figuren in die Szene des Ortes sollen; vorher war der Fortschritt beim nächsten Besuch weg. Nach einem Absturz mitten im Ort gibt es den Weg zurück zur Weltkarte weiter.
+- Eine gespeicherte Weltkarte konnte nach dem nächsten Ortsbesuch auf ein anderes Kartenbild zeigen.
+- Verknüpfte Orte werden relativ gespeichert: Der Kampagnenordner darf umziehen (auch auf einen anderen Rechner).
 
 ## [0.22.0] - 2026-12-05
 
