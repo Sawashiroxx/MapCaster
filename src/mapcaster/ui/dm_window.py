@@ -9,8 +9,8 @@ das Menü "Datei" zum Öffnen einer Karte und zum Beenden sowie das Menü
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QKeySequence, QPixmap, QShowEvent
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -51,6 +51,7 @@ from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
 from mapcaster.ui.table_panel import TablePanel
 from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
+from mapcaster.ui.travel_panel import TravelPanel
 from mapcaster.ui.wall_panel import WallPanel
 
 PLACEHOLDER_TEXT = (
@@ -59,6 +60,8 @@ PLACEHOLDER_TEXT = (
 QUIT_SHORTCUT = "Ctrl+Q"
 
 # Breite der Seitenleiste mit den Flächen "Nebel" und "Raster".
+# Luft zwischen Inhalt und Bildlaufleiste (Pixel).
+SIDEBAR_SLACK = 6
 SIDEBAR_WIDTH = 270
 OPEN_MAP_SHORTCUT = "Ctrl+O"
 SAVE_SCENE_SHORTCUT = "Ctrl+S"
@@ -185,6 +188,8 @@ class DmWindow(QMainWindow):
         self.initiative_panel = InitiativePanel()
         self.initiative_panel.setVisible(False)
         self.notice_panel = NoticePanel()
+        self.travel_panel = TravelPanel()
+        self.travel_panel.setVisible(False)
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -221,6 +226,7 @@ class DmWindow(QMainWindow):
         side_layout.addWidget(self.token_panel)
         side_layout.addWidget(self.combat_panel)
         side_layout.addWidget(self.initiative_panel)
+        side_layout.addWidget(self.travel_panel)
         side_layout.addWidget(self.wall_panel)
         side_layout.addWidget(self.grid_panel)
         side_layout.addStretch()
@@ -231,9 +237,21 @@ class DmWindow(QMainWindow):
         sidebar.setWidgetResizable(True)
         sidebar.setFrameShape(QFrame.Shape.NoFrame)
         sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        sidebar.setFixedWidth(SIDEBAR_WIDTH)
         self._sidebar = sidebar
+        self._fit_sidebar()
         return sidebar
+
+    def _fit_sidebar(self) -> None:
+        """Leiste so breit wie die breiteste Fläche, auch die gerade ausgeblendeten.
+
+        Ist eine Fläche breiter als die Leiste, schneidet die Leiste alle Flächen
+        rechts ab (je nach Schrift und Windows-Skalierung verschieden).
+        """
+        panels = (self.notice_panel, self.table_panel, *self._map_panels, self.grid_panel)
+        panels += (self.travel_panel,)
+        widest = max(panel.minimumSizeHint().width() for panel in panels)
+        scrollbar = self._sidebar.verticalScrollBar().sizeHint().width()
+        self._sidebar.setFixedWidth(max(SIDEBAR_WIDTH, widest + scrollbar + SIDEBAR_SLACK))
 
     def show_notice(self, text: str | None) -> None:
         """Zeigt oben in der Seitenleiste einen Hinweis (``None`` blendet ihn aus)."""
@@ -408,6 +426,17 @@ class DmWindow(QMainWindow):
             message: Verständlicher Text, was schiefging.
         """
         QMessageBox.warning(self, "MapCaster", message)
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Name von Qt
+        """Neues Aussehen (Theme): Schriften und Ränder ändern die nötige Leistenbreite."""
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            self._fit_sidebar()
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Name von Qt
+        """Beim Zeigen sind die Schriften bekannt: Leistenbreite anpassen."""
+        super().showEvent(event)
+        self._fit_sidebar()
 
     def set_current_theme(self, theme_id: str) -> None:
         """Hakt das Theme im Menü ab, ohne ``theme_selected`` auszulösen.

@@ -26,6 +26,7 @@ from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.template_library import TemplateLibrary
 from mapcaster.application.themes import THEMES
 from mapcaster.application.token_board import TokenBoard, TokenError
+from mapcaster.application.travel_board import TravelBoard
 from mapcaster.application.undo_log import UndoLog
 from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.application.wall_board import WallBoard, WallError
@@ -51,6 +52,7 @@ from mapcaster.screen_setup import connect_screens
 from mapcaster.sight_setup import connect_sight
 from mapcaster.table_setup import TableController, connect_table_display
 from mapcaster.token_setup import connect_tokens
+from mapcaster.travel_setup import connect_travel
 from mapcaster.ui.app_icon import load_app_icon
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
@@ -125,6 +127,7 @@ class Workspace:
         areas: Flächen für Zauber und das Maßband.
         initiative: Wer im Kampf dran ist.
         notices: Welche Fallen die passive Wahrnehmung schon gemeldet hat.
+        travel: Wabenraster und Reiseweg, wenn eine Weltkarte auf dem Tisch liegt.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
@@ -136,6 +139,7 @@ class Workspace:
     areas: AreaBoard = field(default_factory=AreaBoard)
     initiative: InitiativeBoard = field(default_factory=InitiativeBoard)
     notices: NoticeMemory = field(default_factory=NoticeMemory)
+    travel: TravelBoard = field(default_factory=TravelBoard)
     autosave_file: Path | None = None
 
 
@@ -197,7 +201,7 @@ def start_ui(
     connect_builder(
         dm_window, session, tools.walls, table, None if autosave is None else autosave.parent
     )
-    connect_world_builder(dm_window, session, table)
+    connect_world_builder(dm_window, session, table, tools.travel)
     _connect_fog(dm_window, beamer_window, fog)
     tabletop = connect_table_display(dm_window, beamer_window, table, service)
     _connect_table(dm_window, beamer_window, table, tabletop)
@@ -208,6 +212,7 @@ def start_ui(
     connect_combat(dm_window, beamer_window, session, tools, service)
     connect_initiative(dm_window, beamer_window, session, tools)
     connect_perception(dm_window, session, tools, service)
+    connect_travel(dm_window, beamer_window, session, tools)
     connect_units(dm_window, beamer_window, service)
     connect_lighting(dm_window, beamer_window, session, tools)
     _connect_undo(dm_window, tools)

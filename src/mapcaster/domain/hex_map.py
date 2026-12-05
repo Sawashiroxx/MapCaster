@@ -179,9 +179,7 @@ class HexMap:
 
     def neighbors(self, column: int, row: int) -> list[Cell]:
         """Die sechs Nachbarwaben, soweit sie auf der Karte liegen."""
-        steps = _ODD_ROW_STEPS if row % 2 else _EVEN_ROW_STEPS
-        cells = [(column + dx, row + dy) for dx, dy in steps]
-        return [cell for cell in cells if self.contains(*cell)]
+        return [cell for cell in hex_neighbors(column, row) if self.contains(*cell)]
 
     def same_area(self, column: int, row: int) -> list[Cell]:
         """Zusammenhängende Waben mit demselben Gelände (zum Füllen)."""
@@ -450,6 +448,36 @@ def hex_at(x: float, y: float, size: float) -> Cell:
     row = rz
     column = rx + (rz - (rz & 1)) // 2
     return column, row
+
+
+def hex_neighbors(column: int, row: int) -> list[Cell]:
+    """Die sechs Nachbarwaben, ohne Rücksicht auf eine Kartengrenze."""
+    steps = _ODD_ROW_STEPS if row % 2 else _EVEN_ROW_STEPS
+    return [(column + dx, row + dy) for dx, dy in steps]
+
+
+def hex_line(first: Cell, second: Cell) -> list[Cell]:
+    """Waben auf dem kürzesten Weg von ``first`` nach ``second`` (beide eingeschlossen)."""
+    cells = [first]
+    while cells[-1] != second:
+        here = cells[-1]
+        # Unter gleich nahen Nachbarn den nehmen, der am geradesten weiterführt.
+        cells.append(
+            min(
+                hex_neighbors(*here),
+                key=lambda cell: (hex_distance(cell, second), _straightness(cell, first, second)),
+            )
+        )
+    return cells
+
+
+def _straightness(cell: Cell, first: Cell, second: Cell) -> float:
+    """Abstand der Wabe von der geraden Linie (kleiner = gerader)."""
+    x0, y0 = hex_center(*first, 1.0)
+    x1, y1 = hex_center(*second, 1.0)
+    x, y = hex_center(*cell, 1.0)
+    length = math.hypot(x1 - x0, y1 - y0) or 1.0
+    return abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / length
 
 
 def hex_distance(first: Cell, second: Cell) -> int:
