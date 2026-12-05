@@ -23,11 +23,13 @@ class WorldGrid:
         hex_size: Abstand Mitte bis Spitze einer Wabe in Kartenpixeln.
         columns: Spalten der Weltkarte.
         rows: Zeilen der Weltkarte.
+        links: Verknüpfte Szenen: (Wabe, Pfad der .mcscene).
     """
 
     hex_size: float
     columns: int
     rows: int
+    links: tuple[tuple[Cell, str], ...] = ()
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -46,6 +48,10 @@ class WorldGrid:
     def contains(self, cell: Cell) -> bool:
         """Ob die Wabe auf der Karte liegt."""
         return 0 <= cell[0] < self.columns and 0 <= cell[1] < self.rows
+
+    def link(self, cell: Cell) -> str:
+        """Pfad der Szene, die mit der Wabe verknüpft ist ("" = keine)."""
+        return dict(self.links).get(cell, "")
 
 
 @dataclass(frozen=True, slots=True)

@@ -123,7 +123,8 @@ def _put_on_table(  # noqa: PLR0913 - alles, was "Auf den Tisch" berührt
     grid_memory[:] = [grid_before]
     # MapCaster weiß jetzt, wo die Waben liegen: Reiseweg in Tagen möglich.
     hex_map = builder.hex_map
-    travel.set_world(WorldGrid(TABLE_HEX_SIZE, hex_map.columns, hex_map.rows))
+    links = tuple(sorted(hex_map.links().items()))
+    travel.set_world(WorldGrid(TABLE_HEX_SIZE, hex_map.columns, hex_map.rows, links))
     session.announce_ready()
     logger.info("Weltkarte auf dem Tisch (%dx%d).", builder.hex_map.columns, builder.hex_map.rows)
 

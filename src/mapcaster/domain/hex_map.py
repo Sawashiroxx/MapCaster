@@ -16,6 +16,8 @@ from typing import Any
 MIN_SIZE = 4
 MAX_SIZE = 120
 MAX_LABEL_LENGTH = 30
+# Längere Pfade gibt es unter Windows kaum; schützt vor manipulierten Dateien.
+MAX_LINK_LENGTH = 1000
 FILE_FORMAT = "mapcaster-welt"
 FILE_VERSION = 1
 SQRT3 = math.sqrt(3)
@@ -128,6 +130,8 @@ class HexMap:
     _terrain: list[HexTerrain] = field(init=False, repr=False)
     _sites: dict[Cell, Site] = field(init=False, repr=False, default_factory=dict)
     _labels: dict[Cell, str] = field(init=False, repr=False, default_factory=dict)
+    # Verknüpfte Szenen: Wabe -> Pfad der .mcscene-Datei.
+    _links: dict[Cell, str] = field(init=False, repr=False, default_factory=dict)
     _ways: dict[Way, set[Edge]] = field(init=False, repr=False, default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -173,6 +177,27 @@ class HexMap:
     def labels(self) -> dict[Cell, str]:
         """Alle Namen als Kopie."""
         return dict(self._labels)
+
+    def links(self) -> dict[Cell, str]:
+        """Alle verknüpften Szenen als Kopie: Wabe -> Pfad."""
+        return dict(self._links)
+
+    def set_link(self, column: int, row: int, path: str) -> bool:
+        """Verknüpft eine Wabe mit einer Szene ("" entfernt die Verknüpfung).
+
+        Returns:
+            ``True``, wenn sich etwas geändert hat.
+        """
+        if not self.contains(column, row):
+            return False
+        if not path:
+            return self._links.pop((column, row), None) is not None
+        if len(path) > MAX_LINK_LENGTH:
+            msg = "Der Pfad der Szene ist zu lang."
+            raise HexMapError(msg)
+        changed = self._links.get((column, row)) != path
+        self._links[(column, row)] = path
+        return changed
 
     def ways(self, way: Way) -> frozenset[Edge]:
         """Alle Verbindungen einer Art (Straßen oder Flüsse)."""
@@ -282,6 +307,7 @@ class HexMap:
         clone._terrain = list(self._terrain)
         clone._sites = dict(self._sites)
         clone._labels = dict(self._labels)
+        clone._links = dict(self._links)
         clone._ways = {way: set(edges) for way, edges in self._ways.items()}
         return clone
 
@@ -307,7 +333,17 @@ class HexMap:
                 {"spalte": c, "zeile": r, "text": text}
                 for (c, r), text in sorted(self._labels.items(), key=lambda item: item[0][::-1])
             ],
-            # Nur wenn vorhanden: Weltkarten ohne Wege bleiben wie bisher.
+            # Nur wenn vorhanden: Weltkarten ohne Wege und Szenen bleiben wie bisher.
+            **(
+                {
+                    "szenen": [
+                        {"spalte": c, "zeile": r, "datei": path}
+                        for (c, r), path in sorted(self._links.items(), key=lambda i: i[0][::-1])
+                    ]
+                }
+                if self._links
+                else {}
+            ),
             **(
                 {
                     "wege": {
@@ -364,7 +400,17 @@ class HexMap:
                 raise HexMapError(msg)
             hex_map.set_label(column, row, text)
         hex_map._read_ways(data.get("wege", {}))
+        hex_map._read_links(_entries(data, "szenen"))
         return hex_map
+
+    def _read_links(self, entries: list[dict[str, Any]]) -> None:
+        for entry in entries:
+            column, row = _position(entry, self)
+            path = entry.get("datei")
+            if not isinstance(path, str) or not path:
+                msg = f"Ungültige Szene in der Datei: {entry!r}"
+                raise HexMapError(msg)
+            self.set_link(column, row, path)
 
     def _read_ways(self, data: object) -> None:
         if not isinstance(data, dict):

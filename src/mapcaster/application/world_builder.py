@@ -125,6 +125,10 @@ class WorldBuilder:
         """
         self._apply(lambda target: target.set_label(column, row, text))
 
+    def link(self, column: int, row: int, path: str) -> None:
+        """Verknüpft eine Wabe mit einer Szene ("" entfernt); ein eigener Schritt."""
+        self._apply(lambda target: target.set_link(column, row, path))
+
     def undo(self) -> bool:
         """Nimmt den letzten Strich zurück.
 

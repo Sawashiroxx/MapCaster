@@ -5,12 +5,15 @@ auf dem Tisch liegt. Der Weg ist am Laptop und am Tisch zu sehen; am Tisch
 liegt er unter dem Nebel.
 """
 
+import tempfile
+from collections.abc import Callable
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
 
 from mapcaster.application.map_session import MapSession
-from mapcaster.domain.hex_map import hex_center
+from mapcaster.domain.hex_map import hex_at, hex_center
 from mapcaster.domain.travel import Route, WorldGrid, days_text
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
@@ -30,7 +33,13 @@ def route_text(route: Route) -> str:
 class TravelController(QObject):
     """Fläche *Reise*, Klicks auf die Karte und die Anzeige in beiden Ansichten."""
 
-    def __init__(self, dm_window: DmWindow, beamer_window: BeamerWindow, tools: Workspace) -> None:
+    def __init__(
+        self,
+        dm_window: DmWindow,
+        beamer_window: BeamerWindow,
+        tools: Workspace,
+        return_file: Path,
+    ) -> None:
         """Verbindet Fläche, Karte und Reise."""
         super().__init__(dm_window)
         self._dm = dm_window
@@ -40,10 +49,15 @@ class TravelController(QObject):
         self._board = board
         panel = dm_window.travel_panel
         panel.tool_toggled.connect(self._toggle_tool)
+        panel.open_toggled.connect(self._toggle_tool)
+        self._visit: Callable[[Path, Path], bool] | None = None
+        self._come_back: Callable[[Path], bool] | None = None
+        self._return_file = return_file
+        dm_window.world_return_panel.return_requested.connect(self.return_to_world)
         panel.speed_changed.connect(board.set_speed)
         panel.step_back_requested.connect(board.step_back)
         panel.clear_requested.connect(self._confirm_clear)
-        dm_window.map_view.route_clicked.connect(board.click)
+        dm_window.map_view.route_clicked.connect(self._on_click)
         # Immer nur ein Werkzeug für die linke Maustaste.
         dm_window.wall_panel.tool_changed.connect(self._other_tool)
         dm_window.combat_panel.tool_changed.connect(self._other_tool)
@@ -59,6 +73,36 @@ class TravelController(QObject):
         ):
             self._board.clear()
 
+    def set_scene_access(
+        self, visit: Callable[[Path, Path], bool], come_back: Callable[[Path], bool]
+    ) -> None:
+        """Wie Szenen geöffnet werden (kommt von den Szenen, die später verbunden werden)."""
+        self._visit = visit
+        self._come_back = come_back
+
+    def _on_click(self, x: float, y: float) -> None:
+        if not self._dm.travel_panel.open_action.isChecked():
+            self._board.click(x, y)
+            return
+        world = self._board.world
+        if world is None or self._visit is None:
+            return
+        target = world.link(hex_at(x, y, world.hex_size))
+        if not target:
+            self._dm.show_info("Mit dieser Wabe ist keine Szene verknüpft (Welt-Baukasten, Szene).")
+            return
+        self._dm.travel_panel.release_tool()
+        if self._visit(Path(target), self._return_file):
+            self._dm.world_return_panel.setVisible(True)
+
+    def return_to_world(self) -> None:
+        """Öffnet die gesicherte Weltkarte wieder."""
+        if self._come_back is None or not self._return_file.is_file():
+            self._dm.world_return_panel.setVisible(False)
+            return
+        if self._come_back(self._return_file):
+            self._dm.world_return_panel.setVisible(False)
+
     def _other_tool(self, tool: str) -> None:
         """Ein Wand- oder Kampf-Werkzeug wurde gewählt: Einzeichnen aus."""
         if tool:
@@ -68,7 +112,11 @@ class TravelController(QObject):
         if enabled:
             self._dm.wall_panel.release_tool()
             self._dm.combat_panel.release_tool()
-        self._dm.map_view.set_route_tool(enabled)
+        # Beim Wechsel zwischen Einzeichnen und Öffnen kommt "aus" nach "an":
+        # deshalb nach dem Stand beider Knöpfe gehen, nicht nach dem Signal.
+        panel = self._dm.travel_panel
+        active = panel.tool_action.isChecked() or panel.open_action.isChecked()
+        self._dm.map_view.set_route_tool(active)
 
     def _show(self, world: WorldGrid | None, route: Route) -> None:
         panel = self._dm.travel_panel
@@ -97,4 +145,14 @@ def connect_travel(
         Der Controller. Er hängt am DM-Fenster und lebt so lange wie dieses.
     """
     session.add_listener(tools.travel.start_new_map)
-    return TravelController(dm_window, beamer_window, tools)
+    return TravelController(dm_window, beamer_window, tools, world_return_file(tools))
+
+
+RETURN_FILE_NAME = "weltkarte-rueckweg.mcscene"
+
+
+def world_return_file(tools: Workspace) -> Path:
+    """Wohin die Weltkarte gesichert wird, bevor ein Ort geöffnet wird."""
+    if tools.autosave_file is not None:
+        return tools.autosave_file.with_name(RETURN_FILE_NAME)
+    return Path(tempfile.gettempdir()) / "MapCaster" / RETURN_FILE_NAME

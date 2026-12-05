@@ -379,6 +379,7 @@ def _world_dict(world: WorldGrid, route: Route) -> dict[str, Any]:
         "rows": world.rows,
         "hexes_per_day": route.hexes_per_day,
         "route": [list(cell) for cell in route.cells],
+        **({"links": [[*cell, path] for cell, path in world.links]} if world.links else {}),
     }
 
 
@@ -389,7 +390,13 @@ def _world(data: object) -> dict[str, Any]:
     if not isinstance(data, dict):
         msg = "Weltkarte muss ein Objekt sein."
         raise TypeError(msg)
-    world = WorldGrid(_number(data["hex_size"]), _integer(data["columns"]), _integer(data["rows"]))
+    links = []
+    for item in _list(data.get("links", []), "Szenen der Weltkarte", MAX_ROUTE_CELLS):
+        column, row, link = _list(item, "Szene")
+        links.append(((_integer(column), _integer(row)), _text(link)))
+    world = WorldGrid(
+        _number(data["hex_size"]), _integer(data["columns"]), _integer(data["rows"]), tuple(links)
+    )
     cells = []
     for item in _list(data.get("route", []), "Reiseweg", MAX_ROUTE_CELLS):
         column, row = _list(item, "Wabe")

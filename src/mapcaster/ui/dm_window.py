@@ -51,7 +51,7 @@ from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
 from mapcaster.ui.table_panel import TablePanel
 from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
-from mapcaster.ui.travel_panel import TravelPanel
+from mapcaster.ui.travel_panel import TravelPanel, WorldReturnPanel
 from mapcaster.ui.wall_panel import WallPanel
 
 PLACEHOLDER_TEXT = (
@@ -190,6 +190,7 @@ class DmWindow(QMainWindow):
         self.notice_panel = NoticePanel()
         self.travel_panel = TravelPanel()
         self.travel_panel.setVisible(False)
+        self.world_return_panel = WorldReturnPanel()
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -221,6 +222,7 @@ class DmWindow(QMainWindow):
         side_layout.setSpacing(12)
         # Ganz oben: Ein Hinweis soll nicht unten in der Leiste untergehen.
         side_layout.addWidget(self.notice_panel)
+        side_layout.addWidget(self.world_return_panel)
         side_layout.addWidget(self.table_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
@@ -248,7 +250,7 @@ class DmWindow(QMainWindow):
         rechts ab (je nach Schrift und Windows-Skalierung verschieden).
         """
         panels = (self.notice_panel, self.table_panel, *self._map_panels, self.grid_panel)
-        panels += (self.travel_panel,)
+        panels += (self.travel_panel, self.world_return_panel)
         widest = max(panel.minimumSizeHint().width() for panel in panels)
         scrollbar = self._sidebar.verticalScrollBar().sizeHint().width()
         self._sidebar.setFixedWidth(max(SIDEBAR_WIDTH, widest + scrollbar + SIDEBAR_SLACK))

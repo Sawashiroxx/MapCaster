@@ -200,3 +200,61 @@ def test_the_square_grid_comes_back_after_the_world_map(
     assert image.save(str(other))
     dm.map_file_chosen.emit(str(other))
     assert tools.table.state.show_grid  # wie vor der Weltkarte: an
+
+
+def test_places_open_their_scene_and_the_world_comes_back(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mapcaster.domain.hex_map import HexMap, HexTerrain  # noqa: PLC0415
+    from mapcaster.persistence.world_file import load_world, save_world  # noqa: PLC0415
+
+    # Dungeon-Szene vorbereiten: eigene Karte mit gespeicherter Szene.
+    dm, beamer, tools = _world_on_table(qtbot, qapp, tmp_path, monkeypatch)
+    dungeon_png = tmp_path / "gruft.png"
+    image = QImage(400, 300, QImage.Format.Format_RGB32)
+    image.fill(QColor("gray"))
+    assert image.save(str(dungeon_png))
+    dm.map_file_chosen.emit(str(dungeon_png))
+    dm.scene_save_chosen.emit(str(tmp_path / "gruft.mcscene"))
+
+    # Weltkarte mit Ort (3, 3) -> Gruft.
+    world = HexMap(8, 6)
+    world.set_terrain(3, 3, HexTerrain.PLAINS)
+    world.set_link(3, 3, str(tmp_path / "gruft.mcscene"))
+    save_world(tmp_path / "welt.mcworld", world)
+    assert load_world(tmp_path / "welt.mcworld").links() == world.links()
+    window = next(
+        w for w in QApplication.topLevelWidgets() if isinstance(w, WorldWindow) and w.isVisible()
+    )
+    window.open_file_chosen.emit(str(tmp_path / "welt.mcworld"))
+    window.show_on_table_requested.emit()
+    assert tools.travel.world is not None
+    size = tools.travel.world.hex_size
+    tools.fog.reveal_all()
+    panel = dm.travel_panel
+    panel.tool_action.trigger()
+    dm.map_view.route_clicked.emit(*hex_center(2, 2, size))
+    dm.map_view.route_clicked.emit(*hex_center(4, 2, size))
+    route = tools.travel.route
+    assert route.steps == 2
+
+    panel.open_action.trigger()
+    assert not panel.tool_action.isChecked()
+    assert dm.map_view._route_tool  # Klicks gehen weiter an die Reise
+    infos: list[str] = []
+    monkeypatch.setattr(dm, "show_info", infos.append)
+    dm.map_view.route_clicked.emit(*hex_center(1, 1, size))  # ohne Szene
+    assert "keine Szene" in infos[-1]
+    dm.map_view.route_clicked.emit(*hex_center(3, 3, size))
+    current = tools.travel.world
+    assert current is None  # jetzt die Gruft
+    assert dm.world_return_panel.isVisibleTo(dm)
+
+    dm.world_return_panel.return_action.trigger()
+    assert tools.travel.world is not None
+    assert tools.travel.route == route  # Weg wie vorher
+    assert tools.travel.world.link((3, 3)) == str(tmp_path / "gruft.mcscene")
+    assert tools.fog.fog is not None
+    assert tools.fog.fog.revealed_fraction() == 1.0  # Nebel wie vorher
+    assert not dm.world_return_panel.isVisibleTo(dm)
+    del beamer
