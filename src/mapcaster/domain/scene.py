@@ -9,6 +9,7 @@ from pathlib import Path
 
 from mapcaster.domain.fog import FogSnapshot
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.initiative import Initiative
 from mapcaster.domain.token import Token
 from mapcaster.domain.wall import Wall
 
@@ -41,6 +42,8 @@ class Scene:
         tokens: Figuren auf der Karte.
         walls: Wände und Türen.
         darkness: Dunkelheit in Prozent; 0 = taghell.
+        initiative: Laufender Kampf (leer = keiner).
+        noticed: Objekte, die die passive Wahrnehmung schon gemeldet hat.
     """
 
     map_path: Path
@@ -53,6 +56,8 @@ class Scene:
     tokens: tuple[Token, ...] = ()
     walls: tuple[Wall, ...] = ()
     darkness: int = 0
+    initiative: Initiative = Initiative()
+    noticed: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         """Prüft die Kartengröße.

@@ -8,7 +8,9 @@ laufenden Werkzeugen zu holen und wieder hineinzuspielen.
 import logging
 
 from mapcaster.application.fog_tools import FogEditor
+from mapcaster.application.initiative_board import InitiativeBoard
 from mapcaster.application.map_session import MapLoadError, MapSession
+from mapcaster.application.notice_memory import NoticeMemory
 from mapcaster.application.table_view import TableView
 from mapcaster.application.token_board import TokenBoard, TokenError
 from mapcaster.application.wall_board import WallBoard, WallError
@@ -31,6 +33,8 @@ class SceneKeeper:
         table: TableView,
         tokens: TokenBoard,
         walls: WallBoard,
+        initiative: InitiativeBoard | None = None,
+        notices: NoticeMemory | None = None,
     ) -> None:
         """Merkt sich die Werkzeuge der laufenden Sitzung."""
         self._session = session
@@ -38,6 +42,8 @@ class SceneKeeper:
         self._table = table
         self._tokens = tokens
         self._walls = walls
+        self._initiative = initiative or InitiativeBoard()
+        self._notices = notices or NoticeMemory()
 
     def capture(self) -> Scene | None:
         """Hält den aktuellen Stand fest; ohne Karte ``None``."""
@@ -57,6 +63,8 @@ class SceneKeeper:
             tokens=self._tokens.tokens,
             walls=self._walls.walls,
             darkness=state.darkness,
+            initiative=self._initiative.state,
+            noticed=tuple(sorted(self._notices.noticed)),
         )
 
     def apply(self, scene: Scene) -> bool:
@@ -86,7 +94,10 @@ class SceneKeeper:
         try:
             # Wände zuerst: Wer auf neue Figuren hört (Sicht, Wahrnehmung), rechnet mit ihnen.
             self._walls.restore(scene.walls)
+            # Vor den Figuren: Sonst meldet sich beim Laden jede Falle noch einmal.
+            self._notices.restore(scene.noticed)
             self._tokens.restore(scene.tokens)
+            self._initiative.restore(scene.initiative, (t.token_id for t in scene.tokens))
         except (TokenError, WallError) as error:
             msg = f"Figuren oder Wände der Szene sind ungültig: {error}"
             raise SceneError(msg) from error
