@@ -33,6 +33,7 @@ class InitiativePanel(Card):
     next_requested = Signal()
     previous_requested = Signal()
     clear_requested = Signal()
+    effect_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; anfangs läuft kein Kampf."""
@@ -62,6 +63,11 @@ class InitiativePanel(Card):
         self.previous_action.setShortcut(QKeySequence(PREVIOUS_SHORTCUT))
         self.previous_action.setToolTip(f"Doch noch der Vorige (Umschalt+{NEXT_SHORTCUT})")
         self.previous_action.triggered.connect(self.previous_requested.emit)
+        self.effect_action = QAction("Effekt …", self)
+        self.effect_action.setToolTip(
+            "Rundenzähler an die ausgewählte Figur hängen, z. B. Gift für 3 Runden"
+        )
+        self.effect_action.triggered.connect(self.effect_requested.emit)
         self.clear_action = QAction("Kampf vorbei", self)
         self.clear_action.setToolTip("Reihenfolge leeren; auf dem Tisch verschwindet die Leiste")
         self.clear_action.triggered.connect(self.clear_requested.emit)
@@ -72,8 +78,15 @@ class InitiativePanel(Card):
         grid.addWidget(self.button_for(self.remove_action), 0, 1)
         grid.addWidget(self.button_for(self.previous_action), 1, 0)
         grid.addWidget(self.button_for(self.next_action), 1, 1)
-        grid.addWidget(self.button_for(self.clear_action), 2, 0, 1, 2)
+        grid.addWidget(self.button_for(self.effect_action), 2, 0)
+        grid.addWidget(self.button_for(self.clear_action), 2, 1)
         self.body.addLayout(grid)
+        # Abgelaufene Effekte: bleibt stehen, bis der nächste abläuft oder der Kampf endet.
+        self.expired_label = QLabel()
+        self.expired_label.setObjectName("cardHint")
+        self.expired_label.setWordWrap(True)
+        self.expired_label.setVisible(False)
+        self.body.addWidget(self.expired_label)
         self._shown: tuple[object, ...] | None = None
         self.show_order((), None, 1)
 
@@ -107,7 +120,12 @@ class InitiativePanel(Card):
                 self.order_list.setCurrentItem(item)
         fighting = bool(rows)
         self.round_label.setText(f"Runde {round_number}" if fighting else EMPTY_TEXT)
-        for action in (self.remove_action, self.next_action, self.previous_action):
+        for action in (
+            self.remove_action,
+            self.next_action,
+            self.previous_action,
+            self.effect_action,
+        ):
             action.setEnabled(fighting)
         self.clear_action.setEnabled(fighting)
 
@@ -123,6 +141,11 @@ class InitiativePanel(Card):
                     self._remove_marked()
                     return True
         return super().eventFilter(watched, event)
+
+    def show_expired(self, text: str) -> None:
+        """Meldet abgelaufene Effekte ("" blendet die Meldung aus)."""
+        self.expired_label.setText(text)
+        self.expired_label.setVisible(bool(text))
 
     def _remove_marked(self) -> None:
         item = self.order_list.currentItem()

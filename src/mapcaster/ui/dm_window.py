@@ -39,6 +39,7 @@ from mapcaster.domain.token import MAX_HP, Condition, Token
 from mapcaster.domain.units import Units
 from mapcaster.ui.combat_panel import CombatPanel
 from mapcaster.ui.condition_dialog import ConditionDialog
+from mapcaster.ui.effect_dialog import EffectDialog
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.initiative_panel import InitiativePanel
@@ -51,7 +52,7 @@ from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
 from mapcaster.ui.table_panel import TablePanel
 from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
-from mapcaster.ui.travel_panel import TravelPanel
+from mapcaster.ui.travel_panel import TravelPanel, WorldReturnPanel
 from mapcaster.ui.wall_panel import WallPanel
 
 PLACEHOLDER_TEXT = (
@@ -87,6 +88,7 @@ MAP_FILE_FILTER = (
     f"Karten ({_IMAGES} {_VTT});;Kartenbilder ({_IMAGES});;"
     f"Universal VTT mit Wänden und Türen ({_VTT})"
 )
+HANDOUT_FILTER = f"Bilder ({_IMAGES})"
 NO_RECENT_TEXT = "Noch keine. Mit Szene speichern (Strg+S) legst du welche an."
 NO_HISTORY_TEXT = "Noch keine. Entstehen, wenn du ohne Speichern die Karte wechselst."
 
@@ -190,6 +192,7 @@ class DmWindow(QMainWindow):
         self.notice_panel = NoticePanel()
         self.travel_panel = TravelPanel()
         self.travel_panel.setVisible(False)
+        self.world_return_panel = WorldReturnPanel()
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -221,6 +224,7 @@ class DmWindow(QMainWindow):
         side_layout.setSpacing(12)
         # Ganz oben: Ein Hinweis soll nicht unten in der Leiste untergehen.
         side_layout.addWidget(self.notice_panel)
+        side_layout.addWidget(self.world_return_panel)
         side_layout.addWidget(self.table_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
@@ -248,7 +252,7 @@ class DmWindow(QMainWindow):
         rechts ab (je nach Schrift und Windows-Skalierung verschieden).
         """
         panels = (self.notice_panel, self.table_panel, *self._map_panels, self.grid_panel)
-        panels += (self.travel_panel,)
+        panels += (self.travel_panel, self.world_return_panel)
         widest = max(panel.minimumSizeHint().width() for panel in panels)
         scrollbar = self._sidebar.verticalScrollBar().sizeHint().width()
         self._sidebar.setFixedWidth(max(SIDEBAR_WIDTH, widest + scrollbar + SIDEBAR_SLACK))
@@ -379,6 +383,19 @@ class DmWindow(QMainWindow):
             MAX_HP,
         )
         return value if accepted else None
+
+    def ask_handout_file(self) -> str | None:
+        """Fragt nach dem Bild für die Spieler. ``None``, wenn abgebrochen wurde."""
+        path, _filter = QFileDialog.getOpenFileName(self, "Handout zeigen", "", HANDOUT_FILTER)
+        return path or None
+
+    def ask_effect(self, name: str) -> tuple[str, int] | None:
+        """Fragt Name und Runden eines Effekts ab. ``None``, wenn abgebrochen wurde."""
+        dialog = EffectDialog(name, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        values = dialog.values()
+        dialog.deleteLater()
+        return values if accepted else None
 
     def ask_initiative(self, name: str, suggestion: int) -> int | None:
         """Fragt den Initiative-Wurf ab. ``None``, wenn abgebrochen wurde."""

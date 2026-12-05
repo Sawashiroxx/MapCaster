@@ -49,6 +49,10 @@ class BeamerWindow(QWidget):
         self._blackout_page.setObjectName(OBJECT_NAME)
         self._blackout_page.setAutoFillBackground(True)
         self._pages.addWidget(self._blackout_page)
+        # Handout: ein Bild für die Spieler (Brief, Porträt, gefundene Karte).
+        self.handout_view = MapView()
+        self._pages.addWidget(self.handout_view)
+        self._handout = False
         self._blackout = False
         self._calibrating = False
         self._adjusting = False
@@ -84,6 +88,23 @@ class BeamerWindow(QWidget):
         self._blackout = enabled
         self._show_page()
 
+    def show_handout(self, pixmap: QPixmap) -> None:
+        """Zeigt ein Bild statt der Karte; gedreht, entzerrt und mit Rand wie die Karte."""
+        self.handout_view.copy_display_from(self.map_view)
+        self.handout_view.set_pixmap(pixmap)
+        self._handout = True
+        self._show_page()
+
+    def hide_handout(self) -> None:
+        """Zurück zur Karte."""
+        self._handout = False
+        self._show_page()
+
+    @property
+    def is_showing_handout(self) -> bool:
+        """Ob gerade ein Handout zu sehen ist (nicht Schwarz, nicht Kalibrieren)."""
+        return self._pages.currentWidget() is self.handout_view
+
     def set_keystone(self, keystone: Keystone) -> None:
         """Entzerrt alles, was auf dem Tisch zu sehen ist."""
         self.map_view.set_keystone(keystone)
@@ -101,8 +122,10 @@ class BeamerWindow(QWidget):
             page = self.keystone_pattern
         elif self._calibrating:
             page = self.calibration
+        elif self._blackout:
+            page = self._blackout_page
         else:
-            page = self._blackout_page if self._blackout else self.map_view
+            page = self.handout_view if self._handout else self.map_view
         self._pages.setCurrentWidget(page)
 
     @property

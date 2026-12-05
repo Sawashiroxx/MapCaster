@@ -184,3 +184,27 @@ def test_monsters_in_the_dark_stay_off_the_bar(table: Table) -> None:
     tokens.move(ork, 150, 100)  # tritt in den Fackelschein
     assert table.bar() == (("Ork 1", "Ayla"), 1, True)
     assert table.ring() == ork
+
+
+def test_effects_show_in_the_list_expire_and_survive_a_scene(
+    table: Table, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ork = table.join("Ork 1", 18)
+    ayla = table.join("Ayla", 10)
+    table.tools.tokens.select(ork)
+    monkeypatch.setattr(table.dm, "ask_effect", lambda _name: ("Gift", 2))
+    table.panel.effect_action.trigger()
+    assert "[Gift 2]" in table.panel.order_list.item(0).text()
+    assert "Gift" not in table.panel.order_list.item(1).text()
+    # Am Tisch: keine Effekte, nur Namen.
+    assert table.bar()[0] == ("Ork 1", "Ayla")
+
+    table.dm.scene_save_chosen.emit(str(tmp_path / "kampf.mcscene"))
+    for _step in range(4):  # zwei Runden
+        table.panel.next_action.trigger()
+    assert "Gift" not in table.panel.order_list.item(0).text()
+    assert "Abgelaufen: Gift (Ork 1)" in table.panel.expired_label.text()
+
+    table.dm.scene_open_chosen.emit(str(tmp_path / "kampf.mcscene"))
+    assert [e.name for e in table.tools.effects.effects] == ["Gift"]
+    assert ayla in {e.token_id for e in table.tools.initiative.state.entries}

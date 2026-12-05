@@ -151,11 +151,12 @@ class TokenController:
                 hp_max=values.hp_max,
                 dc=values.dc,
                 perception=values.perception,
+                length=values.length,
             )
         except TokenError as error:
             self._dm.show_error(str(error))
             return
-        if values.size != selected.size:
+        if (values.size, values.length) != (selected.size, selected.length):
             # Andere Größen rasten an anderen Stellen ein.
             self._settle(selected.token_id, selected.x, selected.y)
 

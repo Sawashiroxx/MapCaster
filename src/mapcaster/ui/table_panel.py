@@ -37,6 +37,7 @@ class TablePanel(Card):
     brightness_changed = Signal(int)
     brightness_chosen = Signal(int)
     darkness_changed = Signal(int)
+    handout_toggled = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; der Tisch zeigt die Karte in voller Helligkeit."""
@@ -59,6 +60,13 @@ class TablePanel(Card):
         buttons.addWidget(self.button_for(self.overview_action))
         buttons.addWidget(self.button_for(self.blackout_action))
         self.body.addLayout(buttons)
+        self.handout_action = QAction("Handout zeigen …", self)
+        self.handout_action.setCheckable(True)
+        self.handout_action.setToolTip(
+            "Ein Bild groß auf den Tisch: Brief, Porträt, gefundene Karte. Nochmal: weg"
+        )
+        self.handout_action.toggled.connect(self.handout_toggled.emit)
+        self.body.addWidget(self.button_for(self.handout_action))
 
         row = QHBoxLayout()
         row.addWidget(QLabel("Helligkeit"))
@@ -105,6 +113,14 @@ class TablePanel(Card):
         self.light_hint.setVisible(False)
         self.body.addWidget(self.light_hint)
         self.show_darkness(0)
+
+    def show_handout(self, shown: bool) -> None:
+        """Hakt "Handout" ab oder nicht, ohne es neu zu melden."""
+        self.handout_action.blockSignals(True)
+        try:
+            self.handout_action.setChecked(shown)
+        finally:
+            self.handout_action.blockSignals(False)
 
     def show_scale_hint(self, visible: bool) -> None:
         """Hinweis, solange der Tisch die ganze Karte einpasst."""

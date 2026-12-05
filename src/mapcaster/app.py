@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from mapcaster import __version__
 from mapcaster.application.area_board import AreaBoard
+from mapcaster.application.effect_board import EffectBoard
 from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.initiative_board import InitiativeBoard
 from mapcaster.application.map_session import MapLoadError, MapSession
@@ -128,6 +129,7 @@ class Workspace:
         initiative: Wer im Kampf dran ist.
         notices: Welche Fallen die passive Wahrnehmung schon gemeldet hat.
         travel: Wabenraster und Reiseweg, wenn eine Weltkarte auf dem Tisch liegt.
+        effects: Rundenzähler (Gift, Konzentration ...) an Figuren im Kampf.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
@@ -141,6 +143,11 @@ class Workspace:
     notices: NoticeMemory = field(default_factory=NoticeMemory)
     travel: TravelBoard = field(default_factory=TravelBoard)
     autosave_file: Path | None = None
+    effects: EffectBoard = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Rundenzähler hängen an der Initiative dieser Sitzung."""
+        self.effects = EffectBoard(self.initiative)
 
 
 # Exit-Codes von ``--install-update``.
@@ -201,7 +208,9 @@ def start_ui(
     connect_builder(
         dm_window, session, tools.walls, table, None if autosave is None else autosave.parent
     )
-    connect_world_builder(dm_window, session, table, tools.travel)
+    connect_world_builder(
+        dm_window, session, table, tools.travel, None if autosave is None else autosave.parent
+    )
     _connect_fog(dm_window, beamer_window, fog)
     tabletop = connect_table_display(dm_window, beamer_window, table, service)
     _connect_table(dm_window, beamer_window, table, tabletop)
@@ -212,11 +221,13 @@ def start_ui(
     connect_combat(dm_window, beamer_window, session, tools, service)
     connect_initiative(dm_window, beamer_window, session, tools)
     connect_perception(dm_window, session, tools, service)
-    connect_travel(dm_window, beamer_window, session, tools)
+    travel = connect_travel(dm_window, beamer_window, session, tools)
     connect_units(dm_window, beamer_window, service)
     connect_lighting(dm_window, beamer_window, session, tools)
     _connect_undo(dm_window, tools)
-    connect_scenes(dm_window, session, tools, service)
+    scenes = connect_scenes(dm_window, session, tools, service)
+    # Orte auf der Weltkarte öffnen ihre Szene und kommen zurück.
+    travel.set_scene_access(scenes.visit, scenes.open_unsaved)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)

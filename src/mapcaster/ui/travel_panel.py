@@ -1,7 +1,7 @@
 """Fläche *Reise*: den gereisten Weg auf der Weltkarte einzeichnen."""
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QFormLayout, QGridLayout, QLabel, QSpinBox, QWidget
 
 from mapcaster.domain.travel import DEFAULT_HEXES_PER_DAY, MAX_HEXES_PER_DAY
@@ -15,12 +15,14 @@ class TravelPanel(Card):
 
     Signals:
         tool_toggled: Weg einzeichnen an (``True``) oder aus.
+        open_toggled: Ort öffnen an (``True``) oder aus.
         speed_changed: Waben pro Tag.
         step_back_requested: Letzte Wabe weg.
         clear_requested: Ganze Reise weg.
     """
 
     tool_toggled = Signal(bool)
+    open_toggled = Signal(bool)
     speed_changed = Signal(int)
     step_back_requested = Signal()
     clear_requested = Signal()
@@ -49,6 +51,17 @@ class TravelPanel(Card):
             "Waben anklicken, durch die die Gruppe zieht. Die vorletzte nochmal: Schritt zurück"
         )
         self.tool_action.toggled.connect(self.tool_toggled.emit)
+        self.open_action = QAction("Ort öffnen", self)
+        self.open_action.setCheckable(True)
+        self.open_action.setToolTip(
+            "Wabe mit verknüpfter Szene anklicken: Die Weltkarte wird gesichert, die Szene öffnet"
+        )
+        self.open_action.toggled.connect(self.open_toggled.emit)
+        # Nur eins von beiden: Die linke Maustaste zeichnet oder öffnet (oder keins).
+        group = QActionGroup(self)
+        group.setExclusionPolicy(QActionGroup.ExclusionPolicy.ExclusiveOptional)
+        group.addAction(self.tool_action)
+        group.addAction(self.open_action)
         self.back_action = QAction("Schritt zurück", self)
         self.back_action.triggered.connect(self.step_back_requested.emit)
         self.clear_action = QAction("Reise löschen", self)
@@ -56,7 +69,8 @@ class TravelPanel(Card):
         grid = QGridLayout()
         grid.setSpacing(6)
         # Untereinander: Nebeneinander wären die Knöpfe breiter als die Seitenleiste.
-        for row, action in enumerate((self.tool_action, self.back_action, self.clear_action)):
+        actions = (self.tool_action, self.back_action, self.clear_action, self.open_action)
+        for row, action in enumerate(actions):
             grid.addWidget(self.button_for(action), row, 0)
         self.body.addLayout(grid)
         self.show_route("", has_route=False)
@@ -76,6 +90,29 @@ class TravelPanel(Card):
             self.speed_box.blockSignals(False)
 
     def release_tool(self) -> None:
-        """Schaltet das Einzeichnen ab (z. B. wenn ein anderes Werkzeug gewählt wird)."""
-        if self.tool_action.isChecked():
-            self.tool_action.setChecked(False)
+        """Schaltet Einzeichnen und Öffnen ab (z. B. wenn ein anderes Werkzeug gewählt wird)."""
+        for action in (self.tool_action, self.open_action):
+            if action.isChecked():
+                action.setChecked(False)
+
+
+class WorldReturnPanel(Card):
+    """Zurück zur Weltkarte, nachdem ein Ort geöffnet wurde.
+
+    Signals:
+        return_requested: Zur gesicherten Weltkarte zurück.
+    """
+
+    return_requested = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        """Baut die Fläche auf; versteckt, bis ein Ort geöffnet wurde."""
+        super().__init__("Weltkarte", parent)
+        hint = QLabel("Nebel und Reiseweg der Weltkarte sind gesichert.")
+        hint.setObjectName("cardHint")
+        hint.setWordWrap(True)
+        self.body.addWidget(hint)
+        self.return_action = QAction("Zurück zur Weltkarte", self)
+        self.return_action.triggered.connect(self.return_requested.emit)
+        self.body.addWidget(self.button_for(self.return_action))
+        self.setVisible(False)

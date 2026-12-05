@@ -13,10 +13,12 @@ from PySide6.QtGui import QColor, QImage, QMouseEvent, QPainter, QPaintEvent, QP
 from PySide6.QtWidgets import QWidget
 
 from mapcaster.domain.battle_map import Rect
-from mapcaster.domain.hex_map import Cell, hex_at, hex_corners
+from mapcaster.domain.hex_map import Cell, hex_at, hex_center, hex_corners
 from mapcaster.domain.view_transform import ViewTransform
 
 HOVER_COLOR = QColor("#d4a24c")
+# Markierung "hat eine Szene" (nur in der Vorschau des Baukastens).
+LINK_COLOR = QColor("#e0a526")
 
 
 class WorldMode(Enum):
@@ -25,6 +27,7 @@ class WorldMode(Enum):
     BRUSH = auto()
     FILL = auto()
     NAME = auto()
+    LINK = auto()
 
 
 class WorldCanvas(QWidget):
@@ -37,6 +40,7 @@ class WorldCanvas(QWidget):
         stroke_finished: Maustaste losgelassen.
         cell_filled: Fläche ab (Spalte, Zeile) füllen, ``True`` = radieren (Meer).
         cell_named: Wabe (Spalte, Zeile) benennen.
+        cell_linked: Wabe mit Szene verknüpfen, ``True`` = Verknüpfung lösen.
     """
 
     stroke_started = Signal()
@@ -45,6 +49,7 @@ class WorldCanvas(QWidget):
     stroke_finished = Signal()
     cell_filled = Signal(int, int, bool)
     cell_named = Signal(int, int)
+    cell_linked = Signal(int, int, bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Startet ohne Bild."""
@@ -55,6 +60,7 @@ class WorldCanvas(QWidget):
         self._rows = 1
         self._mode = WorldMode.BRUSH
         self._hover: Cell | None = None
+        self._marks: tuple[Cell, ...] = ()
         self._last: QPointF | None = None
         self._last_cell: Cell | None = None
         self._button = Qt.MouseButton.NoButton
@@ -67,6 +73,11 @@ class WorldCanvas(QWidget):
         self._size = size
         self._columns = columns
         self._rows = rows
+        self.update()
+
+    def set_marks(self, cells: tuple[Cell, ...]) -> None:
+        """Waben mit verknüpfter Szene: nur in der Vorschau markiert, nie im Bild."""
+        self._marks = cells
         self.update()
 
     def set_mode(self, mode: WorldMode) -> None:
@@ -102,6 +113,10 @@ class WorldCanvas(QWidget):
         if self._mode is WorldMode.FILL:
             if cell is not None:
                 self.cell_filled.emit(*cell, erase)
+            return
+        if self._mode is WorldMode.LINK:
+            if cell is not None:
+                self.cell_linked.emit(*cell, erase)
             return
         if self._mode is WorldMode.NAME and not erase:
             if cell is not None:
@@ -183,6 +198,12 @@ class WorldCanvas(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         target = transform.map_rect_to_view(Rect(0, 0, self._image.width(), self._image.height()))
         painter.drawImage(QRectF(target.x, target.y, target.width, target.height), self._image)
+        for cell in self._marks:
+            x, y = transform.to_view(*hex_center(*cell, self._size))
+            radius = max(4.0, self._size * transform.scale * 0.22)
+            painter.setPen(QPen(QColor("#2f2a24"), 1.5))
+            painter.setBrush(LINK_COLOR)
+            painter.drawEllipse(QPointF(x + radius * 1.6, y - radius * 1.6), radius, radius)
         if self._hover is not None:
             corners = hex_corners(*self._hover, self._size)
             polygon = QPolygonF([QPointF(*transform.to_view(x, y)) for x, y in corners])

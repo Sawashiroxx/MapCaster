@@ -160,6 +160,14 @@ Für die große Übersicht: eine Weltkarte aus Waben (Hexfeldern), z. B. wenn di
 
 `Strg+Z` nimmt im Welt-Baukasten den letzten Strich zurück. Mit der Szene gespeichert, bleibt der aufgedeckte Stand erhalten.
 
+**Automatisch gesichert:** Solange die Weltkarte ungespeicherte Änderungen hat, sichert MapCaster sie alle paar Sekunden. Nach einem Absturz fragt der Welt-Baukasten beim nächsten Öffnen, ob du weiterbauen willst.
+
+**Orte mit Szenen verknüpfen:**
+
+1. Im Welt-Baukasten den Modus **Szene** wählen und eine Wabe anklicken (z. B. die Höhle).
+2. Die gespeicherte Szene des Dungeons wählen (`.mcscene`). Die Wabe bekommt in der Vorschau einen goldenen Punkt; am Tisch ist davon nichts zu sehen.
+3. Rechts klicken im Modus **Szene** löst die Verknüpfung.
+
 ### Reiseweg am Tisch
 
 Liegt eine Weltkarte aus dem Welt-Baukasten auf dem Tisch, erscheint links die Fläche **Reise**:
@@ -171,7 +179,7 @@ Liegt eine Weltkarte aus dem Welt-Baukasten auf dem Tisch, erscheint links die F
 
 Am Tisch liegt der Weg **unter dem Nebel**: Die Spieler sehen nur, was du schon aufgedeckt hast. Weg und Tempo werden mit der Szene gespeichert.
 
-**Geplant:** Orte, die per Klick ihre Szene öffnen.
+**Ort öffnen:** In der Fläche **Reise** auf **Ort öffnen** klicken, dann die verknüpfte Wabe anklicken. MapCaster sichert die Weltkarte samt Nebel und Reiseweg und öffnet die Szene. Oben in der Seitenleiste steht dann **Weltkarte → Zurück zur Weltkarte**: Ein Klick, und die Weltkarte ist wieder da, genau wie vorher.
 
 ## Was der Tisch zeigt
 
@@ -195,6 +203,10 @@ Anfangs ist es taghell. Mit dem Regler **Dunkelheit** wird es auf der Karte dunk
 **Sicht oder Licht?** *Sicht* deckt den Nebel auf (nur mit **Sicht der Figuren**, `F`). *Licht* macht hell, was schon aufgedeckt ist (nur bei Dunkelheit). Das eine ersetzt das andere nicht.
 
 Wände und geschlossene Türen werfen Schatten. Licht deckt keinen Nebel auf: Was im Nebel liegt, bleibt schwarz. Am Laptop ist die Dunkelheit schwächer, damit du die Karte noch erkennst. Sie wird mit der Szene gesichert; eine neue Karte ist wieder taghell.
+
+### Handout zeigen
+
+**Handout zeigen …** in der Fläche **Tisch**: ein Bild wählen (Brief, Porträt, gefundene Karte). Es erscheint groß am Tisch, gedreht, entzerrt und mit Rand wie die Karte. Noch einmal klicken, und die Karte ist zurück. **Schwarz** (`B`) geht vor.
 
 ### Drehen und Geräte
 
@@ -259,7 +271,7 @@ In der Fläche **Figuren & Objekte** legst du alles an, was auf der Karte steht 
 | Falle | Dreieck mit Bild (Grube, Pfeile, Netz, Feuer, Steine) oder "!" | Fallgruben, Druckplatten, Runen |
 | Rätsel | Raute mit Bild (Hebel, Gesicht, Schloss, Zahnrad) oder "?" | Hebel, sprechende Statuen, verschlossene Türen |
 
-**Fallen belegen ihre Felder:** Eine Falle der Größe "groß" ist eine schraffierte Fläche über 2 × 2 Felder, mit dem Warnzeichen in der Mitte. Sobald du sie aufdeckst (`H`), sehen die Spieler genau, welche Felder gefährlich sind. Die Größe stellst du beim Setzen oder unter **Ändern** (`F2`) ein: winzig = halbes Feld bis gigantisch = 4 × 4. Greifen und anklicken geht am Warnzeichen in der Mitte; auf der übrigen Fläche malt der Pinsel weiter, und Figuren in der Falle bleiben greifbar (Fallen liegen immer unten).
+**Fallen belegen ihre Felder:** Eine Falle der Größe "groß" ist eine schraffierte Fläche über 2 × 2 Felder, mit dem Warnzeichen in der Mitte. Sobald du sie aufdeckst (`H`), sehen die Spieler genau, welche Felder gefährlich sind. Die Größe stellst du beim Setzen oder unter **Ändern** (`F2`) ein: winzig = halbes Feld bis gigantisch = 4 × 4. Für Gänge gibt es unter **Ändern** (`F2`) eine eigene **Länge**: z. B. Größe 2 Felder (breit) und Länge 4 Felder. Greifen und anklicken geht am Warnzeichen in der Mitte; auf der übrigen Fläche malt der Pinsel weiter, und Figuren in der Falle bleiben greifbar (Fallen liegen immer unten).
 
 Die eingebauten Vorlagen bringen ihr Bild mit. Ändern kannst du es über **Ändern** (`F2`) → **Bild**; "Kein Bild" zeigt wieder "!" bzw. "?".
 
@@ -333,7 +345,9 @@ Erscheint mit den Kampf-Werkzeugen (**Ansicht → Kampf-Werkzeuge**) als Fläche
 
 **Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz, ebenso alle, die noch im Nebel stehen. Ist es fast ganz dunkel (Dunkelheit ab 90 %), stehen am Tisch nur die, die im Licht stehen. Blendest du die Kampf-Werkzeuge aus, verschwindet auch die Leiste am Tisch. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
 
-Die Reihenfolge samt Runde und wer dran ist wird mit der Szene gespeichert, auch automatisch. Nach einem Absturz oder Neustart geht der Kampf genau dort weiter. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
+**Rundenzähler:** Figur anklicken, **Effekt …**, z. B. „Gift“ und 3 Runden (1 Minute = 10 Runden). In der Liste steht dann „[Gift 3]“; mit jeder neuen Runde zählt es herunter. Läuft ein Effekt ab, steht unter der Liste „Abgelaufen: Gift (Ork 1)“. Effekte sehen nur du, nicht die Spieler. Fällt eine Figur aus dem Kampf, gehen ihre Effekte mit.
+
+Die Reihenfolge samt Runde, wer dran ist, und die Effekte werden mit der Szene gespeichert, auch automatisch. Nach einem Absturz oder Neustart geht der Kampf genau dort weiter. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
 
 ## Wände und Türen
 

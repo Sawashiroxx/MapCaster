@@ -7,16 +7,19 @@
 
 import dataclasses
 import logging
+from pathlib import Path
 
 from PySide6.QtCore import QObject
 
 from mapcaster.application.display_profile import DisplayProfile
+from mapcaster.application.map_session import MapLoadError
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableView
 from mapcaster.domain.display import BeamerPlacement
 from mapcaster.domain.units import CM_PER_INCH
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
+from mapcaster.ui.qt_images import load_pixmap
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +54,7 @@ class TableController(QObject):
         dm_window.rotation_chosen.connect(self.set_rotation)
         dm_window.keystone_requested.connect(self.adjust_corners)
         dm_window.margins_requested.connect(self.adjust_margins)
+        panel.handout_toggled.connect(self.toggle_handout)
         beamer_window.map_view.resized.connect(self.refresh_outline)
 
     def use_display(self, placement: BeamerPlacement) -> None:
@@ -76,6 +80,25 @@ class TableController(QObject):
         if self._key is not None:
             # Erst mit Kalibrierung lassen sich Zentimeter in Pixel umrechnen.
             self._apply_margins(self._service.profile(self._key))
+
+    def toggle_handout(self, wanted: bool) -> None:
+        """Zeigt ein Bild für die Spieler oder blendet es wieder aus."""
+        panel = self._dm.table_panel
+        if not wanted:
+            self._beamer.hide_handout()
+            return
+        path = self._dm.ask_handout_file()
+        if path is None:
+            panel.show_handout(False)
+            return
+        try:
+            pixmap = load_pixmap(Path(path))
+        except MapLoadError as error:
+            panel.show_handout(False)
+            self._dm.show_error(str(error))
+            return
+        self._beamer.show_handout(pixmap)
+        logger.info("Handout am Tisch: %s", path)
 
     def adjust_margins(self) -> None:
         """Lässt den DM den schwarzen Rand einstellen; auf dem Tisch ist ein Rahmen zu sehen."""

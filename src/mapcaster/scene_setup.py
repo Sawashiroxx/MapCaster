@@ -251,6 +251,27 @@ class SceneController:
             self._window.show_recent_scenes(self._service.current.recent_scenes)
         return opened
 
+    def visit(self, target: Path, return_file: Path) -> bool:
+        """Sichert den jetzigen Stand nach ``return_file`` und öffnet ``target``.
+
+        Für Orte auf der Weltkarte: Nebel und Reiseweg der Weltkarte bleiben
+        erhalten, bis der DM zurückkehrt.
+        """
+        scene = self._keeper.capture()
+        if scene is None:
+            return False
+        if not target.is_file():
+            self._window.show_error(f"Die verknüpfte Szene fehlt:\n{target}")
+            return False
+        try:
+            save_scene(return_file, keep_map_with_scene(scene, return_file, self._autosave_file))
+        except (SceneFileError, OSError) as error:
+            self._window.show_error(f"Die Weltkarte konnte nicht gesichert werden:\n{error}")
+            return False
+        # Gesichert: Vor dem Kartenwechsel muss nichts mehr beiseitegelegt werden.
+        self._safe = scene
+        return self.open_chosen(target)
+
     def _remember(self, path: Path) -> None:
         self._service.add_recent_scene(str(path.absolute()))
         self._window.show_recent_scenes(self._service.current.recent_scenes)
@@ -368,6 +389,7 @@ def connect_scenes(
         initiative=tools.initiative,
         notices=tools.notices,
         travel=tools.travel,
+        effects=tools.effects,
     )
     controller = SceneController(dm_window, keeper, service, tools.autosave_file)
     if tools.autosave_file is None:
@@ -384,5 +406,6 @@ def connect_scenes(
     tools.initiative.add_listener(controller.schedule_autosave)
     tools.notices.add_listener(controller.schedule_autosave)
     tools.travel.add_listener(controller.schedule_autosave)
+    tools.effects.add_listener(controller.schedule_autosave)
     QTimer.singleShot(RESTORE_QUESTION_DELAY_MS, controller.offer_restore)
     return controller

@@ -16,6 +16,8 @@ from mapcaster.app import Workspace, start_ui
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
+from mapcaster.application.table_view import TableView
+from mapcaster.application.travel_board import TravelBoard
 from mapcaster.application.updates import ReleaseInfo
 from mapcaster.application.world_builder import WorldBuilder
 from mapcaster.domain.hex_map import (
@@ -336,3 +338,27 @@ def test_odd_names_are_refused_instead_of_breaking_the_save(tmp_path: Path) -> N
     world._labels[(1, 1)] = "Burg\ud800"  # wie aus einer manipulierten Datei
     with pytest.raises(WorldFileError):
         save_world(tmp_path / "w.mcworld", world)
+
+
+def test_world_builder_autosaves_and_offers_to_continue(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(world_setup, "AUTOSAVE_DELAY_MS", 30)
+    session = MapSession(QtImageSizeReader())
+    first = world_setup.create_world_window(session, TableView(), TravelBoard())
+    qtbot.addWidget(first)
+    monkeypatch.setattr(first, "ask_yes_no", lambda *_args: True)
+    world_setup.WorldAutosave(first, first.builder, tmp_path)
+    first.builder.tool = HexTerrain.FOREST
+    first.builder.paint(2, 2)
+    file = tmp_path / world_setup.AUTOSAVE_NAME
+    qtbot.waitUntil(file.is_file, timeout=2000)
+
+    second = world_setup.create_world_window(session, TableView(), TravelBoard())
+    qtbot.addWidget(second)
+    monkeypatch.setattr(second, "ask_yes_no", lambda *_args: True)
+    world_setup.WorldAutosave(second, second.builder, tmp_path).offer_restore()
+    assert second.builder.hex_map.terrain(2, 2) is HexTerrain.FOREST
+
+    second.mark_saved()  # gespeichert: Sicherung kann weg
+    assert not file.exists()

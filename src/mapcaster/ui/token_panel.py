@@ -363,6 +363,7 @@ class TokenPanel(Card):
                 hp_max=self.hp_box.value(),
                 dc=self._chosen_value("dc"),
                 perception=self._chosen_value("perception"),
+                length=float(self._chosen_value("length")),
             )
         except ValueError:
             return None
