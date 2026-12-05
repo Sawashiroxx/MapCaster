@@ -5,6 +5,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-05
+
 ### Hinzugefügt
 
 - Rand am Tisch (*Beamer → Rand …*): je Seite in cm ein schwarzer Rand, z. B. unter dem Tischrahmen oder wo der Beamer über die Kante strahlt. Beim Einstellen zeigt ein Rahmen auf dem Tisch die Kante. Das Bild wird nur beschnitten, die Kalibrierung bleibt gültig. Je Gerät gespeichert.
@@ -397,7 +399,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.21.0
 [0.20.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.20.0
 [0.19.4]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.4
 [0.19.3]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.3
