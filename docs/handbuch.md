@@ -2,7 +2,7 @@
 
 > Stand: Version 0.21.0.
 
-**Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
+**Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Weltkarte](#weltkarte-bauen-welt-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
 ## Wofür ist MapCaster?
 
@@ -39,6 +39,7 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `Strg+O` | Karte öffnen |
 | `Strg+S`, `Strg+Umschalt+O` | Szene speichern, öffnen |
 | `Strg+B` | Karten-Baukasten |
+| `Strg+Umschalt+B` | Welt-Baukasten |
 | `Strg+Q` | Beenden |
 
 **Im Baukasten:**
@@ -143,6 +144,22 @@ Wände musst du nicht malen: Sie entstehen automatisch dort, wo Boden an Fels gr
 | **Auf den Tisch** | Öffnet die Karte sofort, mit Wänden, Türen und passendem Raster, Nebel komplett zu (`Strg+Enter`) |
 
 Hast du nicht gespeichert, fragt der Baukasten vor dem Schließen nach. Außerdem sichert er alle paar Sekunden automatisch: Nach einem Absturz fragt er beim nächsten Öffnen, ob du weiterbauen willst. Was du verwirfst, bleibt einmal als `baukasten-verworfen.mcmap` im Einstellungsordner liegen.
+
+## Weltkarte bauen (Welt-Baukasten)
+
+Für die große Übersicht: eine Weltkarte aus Waben (Hexfeldern), z. B. wenn die Gruppe eine Karte findet oder wissen will, wo sie ist.
+
+1. **Datei → Welt-Baukasten …** (`Strg+Umschalt+B`). Eine neue Weltkarte ist ganz Meer.
+2. Links ein **Gelände** wählen (Ebene, Wald, Hügel, Berge, Sumpf, Wüste, Schnee, Meer) und mit der linken Maustaste malen. Die rechte Maustaste macht die Wabe wieder zu Meer. Küsten zeichnen sich selbst.
+3. **Füllen** (`F`): ein Klick füllt zusammenhängendes gleiches Gelände.
+4. **Orte**: Stadt, Dorf, Burg, Turm, Tempel, Ruine, Höhle, Hafen. Wählen und auf eine Wabe klicken; rechts klicken entfernt den Ort.
+5. **Namen**: Modus *Namen*, dann eine Wabe anklicken und den Namen eintippen (leer = keiner).
+6. **Speichern …** sichert die Weltkarte zum Weiterbauen (`.mcworld`), **Als Bild …** als PNG.
+7. **Auf den Tisch** (`Strg+Enter`): Die Weltkarte öffnet sich wie jede Karte, **komplett im Nebel und ohne Raster**. Du deckst auf, was die Gruppe kennt, oder alles mit **Alles auf**, wenn sie eine vollständige Karte gefunden hat. Die Gruppe setzt du als Figur und verschiebst sie.
+
+`Strg+Z` nimmt im Welt-Baukasten den letzten Strich zurück. Mit der Szene gespeichert, bleibt der aufgedeckte Stand erhalten.
+
+**Geplant:** Straßen und Flüsse, ein Reiseweg mit Tagesmärschen und Orte, die per Klick ihre Szene öffnen.
 
 ## Was der Tisch zeigt
 

@@ -124,6 +124,7 @@ class DmWindow(QMainWindow):
     theme_selected = Signal(str)
     map_file_chosen = Signal(str)
     builder_requested = Signal()
+    world_requested = Signal()
     update_check_requested = Signal()
     auto_update_toggled = Signal(bool)
     fog_tool_selected = Signal(str)
@@ -429,6 +430,11 @@ class DmWindow(QMainWindow):
         builder_action.setToolTip("Eigene Karten Feld für Feld bauen")
         builder_action.triggered.connect(self.builder_requested.emit)
 
+        world_action = QAction("&Welt-Baukasten …", self)
+        world_action.setShortcut(QKeySequence("Ctrl+Shift+B"))
+        world_action.setToolTip("Weltkarte aus Hexfeldern malen: Gelände, Orte, Namen")
+        world_action.triggered.connect(self.world_requested.emit)
+
         sample_action = QAction("&Beispielkarte öffnen", self)
         sample_action.setToolTip("Mitgelieferte Testkarte, 25 x 18 Felder zu 100 px")
         sample_action.triggered.connect(lambda: self.map_file_chosen.emit(str(sample_map_path())))
@@ -472,6 +478,7 @@ class DmWindow(QMainWindow):
         file_menu.addMenu(self.history_menu)
         file_menu.addSeparator()
         file_menu.addAction(builder_action)
+        file_menu.addAction(world_action)
         file_menu.addSeparator()
         file_menu.addAction(quit_action)
 

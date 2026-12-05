@@ -63,6 +63,7 @@ from mapcaster.ui.theming import apply_theme, init_style
 from mapcaster.ui.update_controller import UpdateController
 from mapcaster.units_setup import connect_units
 from mapcaster.uvtt_setup import open_uvtt
+from mapcaster.world_setup import connect_world_builder
 
 BROKEN_SETTINGS_TEXT = (
     "Die Einstellungen waren nicht lesbar, es gelten die Standardwerte. "
@@ -196,6 +197,7 @@ def start_ui(
     connect_builder(
         dm_window, session, tools.walls, table, None if autosave is None else autosave.parent
     )
+    connect_world_builder(dm_window, session, table)
     _connect_fog(dm_window, beamer_window, fog)
     tabletop = connect_table_display(dm_window, beamer_window, table, service)
     _connect_table(dm_window, beamer_window, table, tabletop)
