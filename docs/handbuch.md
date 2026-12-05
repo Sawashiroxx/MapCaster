@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.21.0.
+> Stand: Version 0.22.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Weltkarte](#weltkarte-bauen-welt-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -160,7 +160,18 @@ Für die große Übersicht: eine Weltkarte aus Waben (Hexfeldern), z. B. wenn di
 
 `Strg+Z` nimmt im Welt-Baukasten den letzten Strich zurück. Mit der Szene gespeichert, bleibt der aufgedeckte Stand erhalten.
 
-**Geplant:** ein Reiseweg mit Tagesmärschen und Orte, die per Klick ihre Szene öffnen.
+### Reiseweg am Tisch
+
+Liegt eine Weltkarte aus dem Welt-Baukasten auf dem Tisch, erscheint links die Fläche **Reise**:
+
+1. **Weg einzeichnen** einschalten und die Waben anklicken, durch die die Gruppe zieht. Lücken füllt MapCaster mit dem kürzesten Weg. Die vorletzte Wabe noch einmal anklicken nimmt den letzten Schritt zurück.
+2. **Pro Tag**: wie viele Waben die Gruppe am Tag schafft. Bei 6-Meilen-Waben sind 4 normales Tempo (24 Meilen).
+3. Am Ziel steht die Dauer, z. B. „10 Waben, 2,5 Tage“. Halbe Tage werden aufgerundet.
+4. **Schritt zurück** und **Reise löschen** räumen auf.
+
+Am Tisch liegt der Weg **unter dem Nebel**: Die Spieler sehen nur, was du schon aufgedeckt hast. Weg und Tempo werden mit der Szene gespeichert.
+
+**Geplant:** Orte, die per Klick ihre Szene öffnen.
 
 ## Was der Tisch zeigt
 

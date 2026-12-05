@@ -5,14 +5,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-05
+
 ### Hinzugefügt
 
+- Reiseweg auf der Weltkarte (Fläche *Reise*): Waben anklicken, durch die die Gruppe zieht; MapCaster zeigt Waben und Reisetage („10 Waben, 2,5 Tage“), Tempo einstellbar. Am Tisch liegt der Weg unter dem Nebel. Wird mit der Szene gespeichert.
 - Welt-Baukasten: Straßen und Flüsse über die Waben ziehen. Flüsse schlängeln sich, Straßen sind gestrichelt; beide laufen als weiche Kurven.
-
 - Welt-Baukasten (*Datei → Welt-Baukasten …*, `Strg+Umschalt+B`): Weltkarten aus Waben malen, mit Gelände (Meer, Ebene, Wald, Hügel, Berge, Sumpf, Wüste, Schnee), Orten (Stadt, Dorf, Burg, Turm, Tempel, Ruine, Höhle, Hafen) und Namen. Küsten zeichnen sich selbst. Speichern als `.mcworld`, als Bild oder *Auf den Tisch*: im Nebel und ohne Raster, aufgedeckt wird von dir.
-
 - Die Initiative wird mit der Szene gespeichert, auch automatisch: Nach einem Absturz oder Neustart geht der Kampf mit Runde und dem, der dran ist, weiter.
 - Die passive Wahrnehmung merkt sich mit der Szene, welche Fallen sie schon gemeldet hat. Ignorierte Fallen melden sich nach dem Neustart nicht wieder.
+
+### Behoben
+
+- Mit eingeblendeten Kampf-Werkzeugen war die linke Leiste zu schmal: Alle Flächen wurden rechts abgeschnitten. Die Leiste passt sich jetzt der breitesten Fläche an.
 
 ## [0.21.0] - 2026-12-05
 
@@ -408,7 +413,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.22.0
 [0.21.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.21.0
 [0.20.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.20.0
 [0.19.4]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.19.4

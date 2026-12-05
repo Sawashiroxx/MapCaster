@@ -13,6 +13,7 @@ from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.notice_memory import NoticeMemory
 from mapcaster.application.table_view import TableView
 from mapcaster.application.token_board import TokenBoard, TokenError
+from mapcaster.application.travel_board import TravelBoard
 from mapcaster.application.wall_board import WallBoard, WallError
 from mapcaster.domain.scene import Scene
 
@@ -36,6 +37,7 @@ class SceneKeeper:
         *,
         initiative: InitiativeBoard | None = None,
         notices: NoticeMemory | None = None,
+        travel: TravelBoard | None = None,
     ) -> None:
         """Merkt sich die Werkzeuge der laufenden Sitzung."""
         self._session = session
@@ -45,6 +47,7 @@ class SceneKeeper:
         self._walls = walls
         self._initiative = initiative or InitiativeBoard()
         self._notices = notices or NoticeMemory()
+        self._travel = travel or TravelBoard()
 
     def capture(self) -> Scene | None:
         """Hält den aktuellen Stand fest; ohne Karte ``None``."""
@@ -66,6 +69,8 @@ class SceneKeeper:
             darkness=state.darkness,
             initiative=self._initiative.state,
             noticed=tuple(sorted(self._notices.noticed)),
+            world=self._travel.world,
+            route=self._travel.route,
         )
 
     def apply(self, scene: Scene) -> bool:
@@ -99,6 +104,7 @@ class SceneKeeper:
             self._notices.restore(scene.noticed)
             self._tokens.restore(scene.tokens)
             self._initiative.restore(scene.initiative, (t.token_id for t in scene.tokens))
+            self._travel.restore(scene.world, scene.route)
         except (TokenError, WallError) as error:
             msg = f"Figuren oder Wände der Szene sind ungültig: {error}"
             raise SceneError(msg) from error
