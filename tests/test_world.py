@@ -1,0 +1,238 @@
+"""Welt-Baukasten: Hexfelder, Datei, Malen, Zeichnen und "Auf den Tisch"."""
+
+import json
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QColor
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QInputDialog
+from pytestqt.qtbot import QtBot
+
+from mapcaster import world_setup
+from mapcaster.app import Workspace, start_ui
+from mapcaster.application.map_session import MapSession
+from mapcaster.application.settings import AppSettings
+from mapcaster.application.settings_service import SettingsService
+from mapcaster.application.updates import ReleaseInfo
+from mapcaster.application.world_builder import WorldBuilder
+from mapcaster.domain.hex_map import (
+    MAX_LABEL_LENGTH,
+    HexMap,
+    HexMapError,
+    HexTerrain,
+    Site,
+    hex_at,
+    hex_center,
+    hex_distance,
+    image_size,
+)
+from mapcaster.domain.version import Version
+from mapcaster.persistence.settings_repository import JsonSettingsRepository
+from mapcaster.persistence.world_file import WorldFileError, load_world, save_world
+from mapcaster.ui.hex_renderer import COLORS, render_hex_map, update_hex_image
+from mapcaster.ui.qt_images import QtImageSizeReader
+from mapcaster.ui.world_window import WorldWindow
+
+
+def _island() -> HexMap:
+    world = HexMap(8, 6)
+    for row in range(1, 5):
+        for column in range(1, 7):
+            world.set_terrain(column, row, HexTerrain.PLAINS)
+    world.set_terrain(3, 2, HexTerrain.MOUNTAINS)
+    world.set_site(4, 3, Site.CITY)
+    world.set_label(4, 3, "  Tiefen   wacht ")
+    return world
+
+
+# --- Waben -----------------------------------------------------------------
+
+
+def test_every_pixel_finds_its_own_hex() -> None:
+    for row in range(8):
+        for column in range(8):
+            x, y = hex_center(column, row, 20)
+            for dx, dy in ((0, 0), (8, 6), (-9, 4), (5, -10), (0, -17), (-16, 0)):
+                assert hex_at(x + dx, y + dy, 20) == (column, row)
+
+
+def test_neighbors_and_distance_follow_the_offset_rows() -> None:
+    world = HexMap(6, 6)
+    assert sorted(world.neighbors(2, 2)) == [(1, 1), (1, 2), (1, 3), (2, 1), (2, 3), (3, 2)]
+    assert sorted(world.neighbors(2, 1)) == [(1, 1), (2, 0), (2, 2), (3, 0), (3, 1), (3, 2)]
+    assert sorted(world.neighbors(0, 0)) == [(0, 1), (1, 0)]
+    assert all(hex_distance((2, 1), cell) == 1 for cell in world.neighbors(2, 1))
+    assert hex_distance((0, 0), (5, 5)) == 8
+
+
+def test_fill_area_names_and_sizes() -> None:
+    world = _island()
+    assert len(world.same_area(1, 1)) == 6 * 4 - 1  # ohne den Berg
+    assert world.label(4, 3) == "Tiefen wacht"  # Leerzeichen geglättet
+    with pytest.raises(HexMapError, match="Name"):
+        world.set_label(1, 1, "x" * (MAX_LABEL_LENGTH + 1))
+    assert world.set_label(4, 3, " ")  # leer entfernt den Namen
+    assert world.labels() == {}
+    with pytest.raises(HexMapError):
+        HexMap(3, 10)
+    assert image_size(10, 4, 20) == (364, 130)
+
+
+def test_file_round_trip_and_broken_files(tmp_path: Path) -> None:
+    world = _island()
+    path = tmp_path / "welt.mcworld"
+    save_world(path, world)
+    loaded = load_world(path)
+    assert loaded.to_dict() == world.to_dict()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for broken in (
+        {**data, "format": "x"},
+        {**data, "felder": data["felder"][:-1]},
+        {**data, "felder": ["?" * 8] * 6},
+        {**data, "orte": [{"spalte": 99, "zeile": 0, "art": "stadt"}]},
+        {**data, "orte": [{"spalte": 1, "zeile": 1, "art": "raumschiff"}]},
+        {**data, "namen": [{"spalte": 1, "zeile": 1, "text": 5}]},
+    ):
+        path.write_text(json.dumps(broken), encoding="utf-8")
+        with pytest.raises(WorldFileError):
+            load_world(path)
+
+
+# --- Baukasten ---------------------------------------------------------------
+
+
+def test_builder_strokes_fill_erase_and_undo() -> None:
+    builder = WorldBuilder(10, 8)
+    builder.tool = HexTerrain.FOREST
+    builder.begin_stroke()
+    for column in range(3):
+        builder.paint(column, 0)
+    builder.end_stroke()
+    assert [builder.hex_map.terrain(c, 0) for c in range(4)] == [HexTerrain.FOREST] * 3 + [
+        HexTerrain.SEA
+    ]
+    builder.tool = Site.CASTLE
+    builder.fill(1, 0)  # Ort nur auf die eine Wabe
+    assert builder.hex_map.sites() == {(1, 0): Site.CASTLE}
+    builder.erase(1, 0)  # erst der Ort
+    assert builder.hex_map.terrain(1, 0) is HexTerrain.FOREST
+    builder.erase(1, 0)  # dann Meer
+    assert builder.hex_map.terrain(1, 0) is HexTerrain.SEA
+    builder.tool = HexTerrain.DESERT
+    builder.fill(5, 5)  # ganzes Meer wird Wüste
+    assert builder.hex_map.terrain(9, 7) is HexTerrain.DESERT
+    for _step in range(4):
+        assert builder.undo()
+    assert builder.hex_map.terrain(0, 0) is HexTerrain.FOREST
+    assert builder.undo()  # der ganze Strich auf einmal
+    assert builder.hex_map.terrain(0, 0) is HexTerrain.SEA
+    assert not builder.undo()
+
+
+# --- Zeichnen ----------------------------------------------------------------
+
+
+def test_coast_sites_and_partial_redraw(qapp: QApplication) -> None:
+    del qapp
+    world = _island()
+    full = render_hex_map(world, 20)
+    x, y = hex_center(0, 2, 20)
+    assert full.pixelColor(round(x), round(y)) == COLORS[HexTerrain.SEA]
+    # Zwischen Meer (0, 2) und Ebene (1, 2) liegt die Küstenlinie.
+    edge = (x + 20 * 0.866, y)
+    assert full.pixelColor(round(edge[0]), round(edge[1])).value() < COLORS[HexTerrain.SEA].value()
+
+    changed = world.copy()
+    changed.set_terrain(5, 3, HexTerrain.FOREST)
+    changed.set_site(2, 1, Site.CAVE)
+    patched = render_hex_map(world, 20)
+    update_hex_image(patched, changed, 20, [(5, 3), (2, 1)])
+    whole = render_hex_map(changed, 20)
+
+    # Kanten werden beim Teil-Zeichnen minimal anders geglättet (höchstens wenige von 255).
+    def gap(x: int, y: int) -> int:
+        a, b = patched.pixelColor(x, y), whole.pixelColor(x, y)
+        return max(abs(a.red() - b.red()), abs(a.green() - b.green()), abs(a.blue() - b.blue()))
+
+    worst = max(gap(x, y) for y in range(whole.height()) for x in range(whole.width()))
+    assert worst <= 6
+    stale = render_hex_map(world, 20)  # ohne Neuzeichnen: deutlich anders
+    assert stale.pixelColor(*map(round, hex_center(5, 3, 20))) != whole.pixelColor(
+        *map(round, hex_center(5, 3, 20))
+    )
+
+
+# --- Fenster und Tisch -------------------------------------------------------
+
+
+def _click(window: WorldWindow, cell: tuple[int, int], button: Qt.MouseButton) -> None:
+    canvas = window.canvas
+    transform = canvas._transform()  # Bildlage für den Klick
+    assert transform is not None
+    size = canvas._size
+    x, y = transform.to_view(*hex_center(*cell, size))
+    QTest.mouseClick(canvas, button, Qt.KeyboardModifier.NoModifier, QPointF(x, y).toPoint())
+
+
+def test_window_paints_names_and_erases(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    builder = WorldBuilder(12, 9)
+    window = WorldWindow(builder)
+    qtbot.addWidget(window)
+    # Beim Aufräumen fragt das Fenster sonst nach ungespeicherten Änderungen.
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_args: True)
+    window.resize(1200, 800)
+    window.show()
+    qtbot.waitExposed(window)
+    window.tool_actions[HexTerrain.MOUNTAINS].trigger()
+    _click(window, (4, 4), Qt.MouseButton.LeftButton)
+    assert builder.hex_map.terrain(4, 4) is HexTerrain.MOUNTAINS
+    assert window.windowTitle().endswith("*")
+
+    monkeypatch.setattr(QInputDialog, "getText", lambda *_a, **_k: ("Grauzahn", True))
+    window.mode_actions[window.canvas._mode.NAME].trigger()
+    _click(window, (4, 4), Qt.MouseButton.LeftButton)
+    assert builder.hex_map.label(4, 4) == "Grauzahn"
+
+    window.mode_actions[window.canvas._mode.BRUSH].trigger()
+    _click(window, (4, 4), Qt.MouseButton.RightButton)
+    assert builder.hex_map.terrain(4, 4) is HexTerrain.SEA
+    qtbot.waitUntil(lambda: not window.render_pending)
+
+
+class _NoUpdates:
+    def latest(self) -> ReleaseInfo:
+        return ReleaseInfo(Version(0, 0, 1), "", "", "", 1, "0" * 64)
+
+
+def test_world_goes_on_the_table_in_fog_without_grid(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(world_setup, "world_image_path", lambda: tmp_path / "welt-karte.png")
+    tools = Workspace()
+    service = SettingsService(
+        AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+    )
+    session = MapSession(QtImageSizeReader())
+    dm, beamer = start_ui(qapp, service, session, _NoUpdates(), tools)
+    qtbot.addWidget(dm)
+    qtbot.addWidget(beamer)
+    tools.table.set_show_grid(True)
+    dm.world_requested.emit()
+    window = next(
+        w for w in QApplication.topLevelWidgets() if isinstance(w, WorldWindow) and w.isVisible()
+    )
+    qtbot.addWidget(window)
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_args: True)
+    window.show_on_table_requested.emit()
+
+    battle_map = session.current_map
+    assert battle_map is not None
+    assert battle_map.source == tmp_path / "welt-karte.png"
+    assert not tools.table.state.show_grid
+    assert tools.fog.fog is not None
+    assert tools.fog.fog.revealed_fraction() == 0.0  # Spieler sehen erst nichts
+    beamer_image = beamer.map_view.grab().toImage()
+    middle = beamer_image.pixelColor(beamer_image.width() // 2, beamer_image.height() // 2)
+    assert middle == QColor("black")
