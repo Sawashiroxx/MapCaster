@@ -81,6 +81,9 @@ HP_LOW = QColor("#d64541")
 # Strichbreite des Rahmens beim Einstellen des Rands (Fensterpixel).
 MARGIN_FRAME_WIDTH = 3.0
 TURN_COLOR = QColor("#e0a526")
+ROUTE_COLOR = QColor("#a4262c")
+# Linienstärke des Reisewegs als Anteil der Wabengröße.
+ROUTE_LINE_SHARE = 0.16
 TURN_RING = 1.2
 TURN_RING_WIDTH = 0.12
 INITIATIVE_BACKGROUND = QColor(10, 10, 10, 200)
@@ -272,8 +275,11 @@ class MapView(QWidget):
     area_dragged = Signal(float, float, float, float)
     area_drawn = Signal(float, float, float, float)
     area_cancelled = Signal()
+    route_clicked = Signal(float, float)
 
-    def __init__(self, parent: QWidget | None = None, *, interactive: bool = False) -> None:
+    def __init__(  # noqa: PLR0915 - hält den ganzen Anzeigezustand
+        self, parent: QWidget | None = None, *, interactive: bool = False
+    ) -> None:
         """Startet ohne Bild, eingepasst und ohne Raster.
 
         Args:
@@ -321,6 +327,11 @@ class MapView(QWidget):
         self._wall_tool: str | None = None
         self._wall_start: QPointF | None = None
         self._area_tool = False
+        self._route_tool = False
+        # Reiseweg: Wabenmitten in Kartenpixeln und Beschriftung am Ziel.
+        self._route: tuple[tuple[float, float], ...] = ()
+        self._route_label = ""
+        self._route_width = 1.0
         self._area_start: QPointF | None = None
         self._areas: tuple[Area, ...] = ()
         self._units = Units.METRIC
@@ -437,6 +448,25 @@ class MapView(QWidget):
         self._area_tool = enabled
         self._cancel_area()
         self.update()
+
+    def set_route_tool(self, enabled: bool) -> None:
+        """Linke Maustaste zeichnet den Reiseweg ein (``True``) oder nicht."""
+        self._route_tool = enabled
+        self.update()
+
+    def set_route(
+        self, points: tuple[tuple[float, float], ...], label: str, width: float = 1.0
+    ) -> None:
+        """Reiseweg als Wabenmitten (Kartenpixel); ``label`` steht am Ziel, z. B. "3 Tage"."""
+        self._route = points
+        self._route_label = label
+        self._route_width = width
+        self.update()
+
+    @property
+    def route(self) -> tuple[tuple[float, float], ...]:
+        """Der eingezeichnete Reiseweg (Kartenpixel)."""
+        return self._route
 
     def set_areas(self, areas: tuple[Area, ...], grid: GridSpec) -> None:
         """Kampf-Flächen anzeigen; ``grid`` bestimmt ihre Größe."""
@@ -848,6 +878,10 @@ class MapView(QWidget):
         if self._wall_tool is not None:
             self._press_wall_tool(position, mapped)
             return True
+        if self._route_tool:
+            if mapped is not None:
+                self.route_clicked.emit(*mapped)
+            return True
         if self._area_tool and mapped is not None:
             self._area_start = position
         return self._area_tool
@@ -1006,6 +1040,8 @@ class MapView(QWidget):
         if not self._interactive:
             # Beamer: Türen und Token unter den Nebel, damit Spieler im Dunkeln nichts sehen.
             self._paint_player_doors(painter)
+            # Unter dem Nebel: Wohin der Weg ins Unbekannte führt, sehen die Spieler nicht.
+            self._paint_route(painter)
             self._paint_tokens(painter)
             self._paint_darkness(painter, 1.0)
             # Über der Dunkelheit, sonst wären sie bei Nacht nicht zu sehen.
@@ -1023,6 +1059,7 @@ class MapView(QWidget):
         if self._interactive:
             self._paint_walls(painter)
             self._paint_areas(painter)
+            self._paint_route(painter)
             self._paint_tokens(painter)
         painter.setTransform(rotation)
 
@@ -1032,6 +1069,37 @@ class MapView(QWidget):
             self._paint_preview(painter, transform)
         else:
             self._paint_initiative(painter)
+
+    def _paint_route(self, painter: QPainter) -> None:
+        """Reiseweg: gepunktete Linie, Kreis am Start, Punkt und Tage am Ziel."""
+        if not self._route:
+            return
+        width = self._route_width
+        painter.save()
+        pen = QPen(ROUTE_COLOR, width * ROUTE_LINE_SHARE)
+        pen.setStyle(Qt.PenStyle.DotLine)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        points = [QPointF(x, y) for x, y in self._route]
+        painter.drawPolyline(points)
+        painter.setPen(QPen(ROUTE_COLOR, width * ROUTE_LINE_SHARE / 2))
+        painter.drawEllipse(points[0], width * 0.3, width * 0.3)
+        painter.setBrush(ROUTE_COLOR)
+        painter.drawEllipse(points[-1], width * 0.22, width * 0.22)
+        if self._route_label:
+            font = QFont()
+            font.setBold(True)
+            font.setPixelSize(max(8, round(width * 0.45)))
+            path = QPainterPath()
+            path.addText(points[-1] + QPointF(width * 0.35, -width * 0.3), font, self._route_label)
+            painter.setPen(QPen(QColor(255, 255, 255, 220), max(2.0, width * 0.12)))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawPath(path)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(ROUTE_COLOR)
+            painter.drawPath(path)
+        painter.restore()
 
     def _paint_darkness(self, painter: QPainter, opacity: float) -> None:
         if self._darkness is not None:

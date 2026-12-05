@@ -13,8 +13,10 @@ from pathlib import Path
 
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.table_view import TableView
+from mapcaster.application.travel_board import TravelBoard
 from mapcaster.application.world_builder import WorldBuilder
 from mapcaster.builder_setup import table_map_path
+from mapcaster.domain.travel import WorldGrid
 from mapcaster.persistence.world_file import WorldFileError, load_world, save_world
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.hex_renderer import render_hex_map
@@ -36,7 +38,7 @@ def world_image_path() -> Path:
     return table_map_path().with_name(WORLD_IMAGE_NAME)
 
 
-def create_world_window(session: MapSession, table: TableView) -> WorldWindow:
+def create_world_window(session: MapSession, table: TableView, travel: TravelBoard) -> WorldWindow:
     """Welt-Baukasten mit Datei und "Auf den Tisch"."""
     builder = WorldBuilder()
     window = WorldWindow(builder)
@@ -82,6 +84,9 @@ def create_world_window(session: MapSession, table: TableView) -> WorldWindow:
             return
         # Waben statt Quadraten: Das Quadratraster bliebe nur im Weg.
         table.set_show_grid(False)
+        # MapCaster weiß jetzt, wo die Waben liegen: Reiseweg in Tagen möglich.
+        hex_map = builder.hex_map
+        travel.set_world(WorldGrid(TABLE_HEX_SIZE, hex_map.columns, hex_map.rows))
         session.announce_ready()
         logger.info(
             "Weltkarte auf dem Tisch (%dx%d).", builder.hex_map.columns, builder.hex_map.rows
@@ -94,13 +99,15 @@ def create_world_window(session: MapSession, table: TableView) -> WorldWindow:
     return window
 
 
-def connect_world_builder(dm_window: DmWindow, session: MapSession, table: TableView) -> None:
+def connect_world_builder(
+    dm_window: DmWindow, session: MapSession, table: TableView, travel: TravelBoard
+) -> None:
     """Öffnet den Welt-Baukasten über das Menü (ein Fenster, wird wiederverwendet)."""
     windows: list[WorldWindow] = []
 
     def open_world() -> None:
         if not windows:
-            windows.append(create_world_window(session, table))
+            windows.append(create_world_window(session, table, travel))
         window = windows[0]
         window.show()
         window.raise_()
