@@ -202,7 +202,10 @@ def test_search_with_a_roll_offers_what_can_be_found(
 
     monkeypatch.setattr(dm, "ask_search", lambda _name, _radius: (15, 4))
     panel.search_action.trigger()
-    assert [row for _id, row in asked[-1][1]] == ["Fallgrube (Falle, SG 15)", "Feuerrune (Falle, SG 15)"]
+    assert [row for _id, row in asked[-1][1]] == [
+        "Fallgrube (Falle, SG 15)",
+        "Feuerrune (Falle, SG 15)",
+    ]
     hidden = {t.token_id: t.hidden for t in tools.tokens.tokens}
     assert not hidden[pit.token_id]
     assert hidden[rune.token_id]

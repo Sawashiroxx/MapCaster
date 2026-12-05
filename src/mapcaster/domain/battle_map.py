@@ -8,6 +8,8 @@ from pathlib import Path
 
 # Dateiendungen, die MapCaster als Karte annimmt (klein geschrieben, ohne Punkt).
 SUPPORTED_MAP_SUFFIXES: frozenset[str] = frozenset({"png", "jpg", "jpeg", "webp"})
+# Universal VTT (Dungeondraft, DungeonFog ...): Bild samt Raster, Wänden, Türen, Lichtern.
+VTT_MAP_SUFFIXES: frozenset[str] = frozenset({"dd2vtt", "uvtt", "df2vtt"})
 
 
 @dataclass(frozen=True, slots=True)

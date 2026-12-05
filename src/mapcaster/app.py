@@ -24,7 +24,7 @@ from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableState, TableView
 from mapcaster.application.template_library import TemplateLibrary
 from mapcaster.application.themes import THEMES
-from mapcaster.application.token_board import TokenBoard
+from mapcaster.application.token_board import TokenBoard, TokenError
 from mapcaster.application.undo_log import UndoLog
 from mapcaster.application.updates import ReleaseFeed, UpdateError
 from mapcaster.application.wall_board import WallBoard, WallError
@@ -44,6 +44,7 @@ from mapcaster.perception_setup import connect_perception
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
 from mapcaster.persistence.template_file import JsonTemplateRepository
+from mapcaster.persistence.uvtt_file import UvttError, is_uvtt_file
 from mapcaster.scene_setup import connect_scenes
 from mapcaster.screen_setup import connect_screens
 from mapcaster.sight_setup import connect_sight
@@ -60,6 +61,7 @@ from mapcaster.ui.single_instance import SingleInstance
 from mapcaster.ui.theming import apply_theme, init_style
 from mapcaster.ui.update_controller import UpdateController
 from mapcaster.units_setup import connect_units
+from mapcaster.uvtt_setup import open_uvtt
 
 BROKEN_SETTINGS_TEXT = (
     "Die Einstellungen waren nicht lesbar, es gelten die Standardwerte. "
@@ -222,12 +224,19 @@ def _connect_maps(
     """Karte öffnen: Datei laden, in beiden Fenstern zeigen, Nebel und Figuren neu."""
 
     def on_map_file_chosen(path_text: str) -> None:
+        path = Path(path_text)
         try:
-            session.load_map(Path(path_text))
-        except MapLoadError as error:
+            if is_uvtt_file(path):
+                open_uvtt(path, session, tools)
+            else:
+                session.load_map(path)
+        except (MapLoadError, UvttError, WallError, TokenError) as error:
             # Kein Absturz: Meldung an den DM, alte Karte bleibt.
             logger.warning("Karte nicht geladen: %s", error)
             dm_window.show_error(str(error))
+        except OSError as error:
+            logger.warning("Kartenbild nicht abgelegt: %s", error)
+            dm_window.show_error(f"Die Karte konnte nicht vorbereitet werden: {error}")
 
     def on_map_loaded(battle_map: BattleMap) -> None:
         # Einmal laden, beide Fenster teilen sich das Bild.

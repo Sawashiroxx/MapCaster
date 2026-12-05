@@ -31,7 +31,7 @@ from mapcaster import __version__
 from mapcaster.application.display_profile import ROTATIONS
 from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
-from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
+from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES, VTT_MAP_SUFFIXES
 from mapcaster.domain.display import Display
 from mapcaster.domain.initiative import MAX_SCORE, MIN_SCORE
 from mapcaster.domain.keystone import Keystone
@@ -76,8 +76,11 @@ CALIBRATION_DEFAULT_CM = 30.0
 CALIBRATION_MAX_CM = 1000.0
 # Zoll sind größer als Zentimeter, deshalb eine Stelle mehr.
 CALIBRATION_DECIMALS = {Units.METRIC: 1, Units.IMPERIAL: 2}
-MAP_FILE_FILTER = "Kartenbilder ({})".format(
-    " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
+_IMAGES = " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
+_VTT = " ".join(f"*.{suffix}" for suffix in sorted(VTT_MAP_SUFFIXES))
+MAP_FILE_FILTER = (
+    f"Karten ({_IMAGES} {_VTT});;Kartenbilder ({_IMAGES});;"
+    f"Universal VTT mit Wänden und Türen ({_VTT})"
 )
 NO_RECENT_TEXT = "Noch keine. Mit Szene speichern (Strg+S) legst du welche an."
 NO_HISTORY_TEXT = "Noch keine. Entstehen, wenn du ohne Speichern die Karte wechselst."
