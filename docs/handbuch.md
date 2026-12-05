@@ -287,12 +287,12 @@ Erscheint mit den Kampf-Werkzeugen (**Ansicht → Kampf-Werkzeuge**) als Fläche
 1. Figur oder Monster auf der Karte anklicken, dann **Dazu …** und den Wurf eintragen. So für alle Beteiligten.
 2. Der höchste Wurf ist zuerst dran. Bei Gleichstand bleibt vorne, wer zuerst eingetragen wurde.
 3. **Weiter** (`N`): Der Nächste ist dran. Nach dem Letzten beginnt die nächste Runde. **Zurück** (`Umschalt`+`N`) bei einem Versehen.
-4. **Raus** nimmt den markierten Eintrag heraus. Wer von der Karte genommen wird, fliegt auch aus der Reihenfolge.
+4. **Raus** (oder `Entf` in der Liste) nimmt den markierten Eintrag heraus. Wer von der Karte genommen wird, fliegt auch aus der Reihenfolge.
 5. **Kampf vorbei** leert alles. Eine andere Karte beendet den Kampf ebenso.
 
 **Am Tisch** steht oben eine Leiste: Runde, dann wer dran ist (gold), dann die Übrigen. Um die Figur, die dran ist, liegt ein goldener Ring.
 
-**Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz, ebenso alle, die noch im Nebel stehen. Blendest du die Kampf-Werkzeuge aus, verschwindet auch die Leiste am Tisch. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
+**Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz, ebenso alle, die noch im Nebel stehen. Ist es fast ganz dunkel (Dunkelheit ab 90 %), stehen am Tisch nur die, die im Licht stehen. Blendest du die Kampf-Werkzeuge aus, verschwindet auch die Leiste am Tisch. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
 
 Die Reihenfolge wird nicht in der Szene gespeichert. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
 

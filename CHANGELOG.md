@@ -14,6 +14,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- `Entf` in der Initiative-Liste löschte die ausgewählte Figur von der Karte. Jetzt nimmt es nur den Eintrag aus der Reihenfolge.
+- Nach dem Klick in eine Auswahlliste (Art, Vorlage, Größe, Farbe) lösten Buchstaben falsche Tastenkürzel aus, etwa `B` das Schwarzbild. Die Listen nehmen jetzt keine Tasten mehr an. Das TP-Feld gibt die Tasten nach Enter wieder frei.
+- `Alt`+`B` öffnete nie das Menü *Beamer* (jetzt `Alt`+`E`), ähnlich bei *Beenden* und *Verkleinern*.
+- `A` und `K` öffneten die Kampf-Werkzeuge auch ohne Karte.
+- Nach dem Laden einer Szene meldete die passive Wahrnehmung Fallen hinter Wänden. Geht eine Tür auf, prüft sie jetzt neu.
+- Universal-VTT: Dateien mit BOM, Türen ohne Grenzen und Wände unter Türen machen keine Probleme mehr.
+- Bei Nacht nannte die Initiative-Leiste am Tisch auch Monster, die im Dunkeln stehen. Ab 90 % Dunkelheit stehen dort nur noch die, die im Licht sind.
 - Ein totes Monster (0 TP) bekam beim Umbenennen unter *Ändern* (`F2`) wieder volle TP. Jetzt bleibt 0 eine 0, und das Feld zeigt "0" statt eines Strichs.
 - Weiterer Schaden machte aus einem toten Helden einen bewusstlosen. Wer schon am Boden liegt, behält den Zustand, den du gesetzt hast.
 - Tests liefen auf Laptops mit Windows-Skalierung (z. B. 125 %) teils rot, obwohl alles stimmte.
