@@ -45,6 +45,7 @@ from mapcaster.ui.initiative_panel import InitiativePanel
 from mapcaster.ui.keystone_dialog import KeystoneDialog
 from mapcaster.ui.map_view import MapView
 from mapcaster.ui.sample_map import sample_map_path
+from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
 from mapcaster.ui.table_panel import TablePanel
 from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
@@ -310,6 +311,22 @@ class DmWindow(QMainWindow):
         self.combat_action.setChecked(visible)
         self.combat_panel.setVisible(visible)
         self.initiative_panel.setVisible(visible)
+
+    def ask_search(self, name: str, radius: int) -> tuple[int, int] | None:
+        """Fragt Wurf und Radius (Felder) ab. ``None``, wenn abgebrochen wurde."""
+        dialog = SearchDialog(name, radius, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        values = dialog.values()
+        dialog.deleteLater()
+        return values if accepted else None
+
+    def ask_reveal(self, text: str, rows: Sequence[tuple[int, str]]) -> tuple[int, ...] | None:
+        """Bietet Gefundenes zum Aufdecken an. ``None``, wenn abgebrochen wurde."""
+        dialog = RevealDialog(text, rows, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        chosen = dialog.chosen()
+        dialog.deleteLater()
+        return chosen if accepted else None
 
     def ask_damage(self, token: Token) -> int | None:
         """Fragt Schaden ab (Heilung negativ). ``None``, wenn abgebrochen wurde."""

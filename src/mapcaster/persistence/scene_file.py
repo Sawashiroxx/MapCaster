@@ -139,6 +139,8 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 # Nur wenn gesetzt: So bleibt die Datei für ältere Versionen gleich.
                 **({"icon": token.icon.value} if token.icon else {}),
                 **({"hp": token.hp, "hp_max": token.hp_max} if token.hp_max else {}),
+                **({"dc": token.dc} if token.dc else {}),
+                **({"perception": token.perception} if token.perception else {}),
             }
             for token in scene.tokens
         ],
@@ -224,6 +226,9 @@ def _tokens(data: object) -> tuple[Token, ...]:
             icon=_icon(item.get("icon", "")),
             hp=_integer(item.get("hp", 0)),
             hp_max=_integer(item.get("hp_max", 0)),
+            # Seit 0.21.0.
+            dc=_integer(item.get("dc", 0)),
+            perception=_integer(item.get("perception", 0)),
         )
         for item in data
     )

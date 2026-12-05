@@ -25,6 +25,8 @@ MAX_NOTES_LENGTH = 500
 MAX_SIGHT = 24
 # Trefferpunkte: ein alter Drache hat gut 500, mehr kommt kaum vor.
 MAX_HP = 9999
+# Schwierigkeitsgrad (SG) und passive Wahrnehmung: In D&D reicht 30 ("nahezu unmöglich").
+MAX_DC = 30
 _COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
 
 
@@ -137,6 +139,13 @@ _CONDITION_LABELS = {
 _DOWN = (Condition.DEAD, Condition.UNCONSCIOUS)
 
 
+def _check_dc(name: str, value: object) -> None:
+    valid = isinstance(value, int) and not isinstance(value, bool)
+    if not valid or not 0 <= value <= MAX_DC:  # type: ignore[operator]
+        msg = f"{name} muss zwischen 0 und {MAX_DC} liegen."
+        raise ValueError(msg)
+
+
 def _check_hp(hp: object, hp_max: object) -> None:
     for value in (hp, hp_max):
         valid = isinstance(value, int) and not isinstance(value, bool)
@@ -168,6 +177,8 @@ class Token:
         icon: Bild im Objekt, vor allem für Fallen und Rätsel.
         hp: Aktuelle Trefferpunkte (nur für den DM).
         hp_max: Höchste Trefferpunkte; 0 = ohne TP.
+        dc: SG zum Entdecken (Fallen, Rätsel); 0 = keiner angegeben.
+        perception: Passive Wahrnehmung (Figuren); 0 = nicht angegeben.
     """
 
     token_id: int
@@ -185,6 +196,8 @@ class Token:
     icon: TokenIcon = TokenIcon.NONE
     hp: int = 0
     hp_max: int = 0
+    dc: int = 0
+    perception: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -202,6 +215,8 @@ class Token:
             msg = f"Unbekanntes Bild {self.icon!r}."
             raise ValueError(msg)
         _check_hp(self.hp, self.hp_max)
+        _check_dc("SG", self.dc)
+        _check_dc("Passive Wahrnehmung", self.perception)
         if len(self.notes) > MAX_NOTES_LENGTH:
             msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
             raise ValueError(msg)

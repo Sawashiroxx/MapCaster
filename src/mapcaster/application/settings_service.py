@@ -61,6 +61,13 @@ class SettingsService:
         self._settings = dataclasses.replace(self._settings, auto_reveal=enabled)
         self._save(f"Sicht der Figuren: {'an' if enabled else 'aus'}")
 
+    def set_search_radius(self, fields: int) -> None:
+        """Merkt sich, wie weit Suchen und passive Wahrnehmung reichen."""
+        if fields == self._settings.search_radius:
+            return
+        self._settings = dataclasses.replace(self._settings, search_radius=fields)
+        self._save(f"Suchradius: {fields} Felder")
+
     def set_show_combat(self, visible: bool) -> None:
         """Merkt sich, ob die Kampf-Werkzeuge eingeblendet sind."""
         self._settings = dataclasses.replace(self._settings, show_combat=visible)

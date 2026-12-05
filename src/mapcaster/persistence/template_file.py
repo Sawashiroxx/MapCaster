@@ -64,6 +64,8 @@ class JsonTemplateRepository:
                     "light": t.light,
                     **({"icon": t.icon.value} if t.icon else {}),
                     **({"hp_max": t.hp_max} if t.hp_max else {}),
+                    **({"dc": t.dc} if t.dc else {}),
+                    **({"perception": t.perception} if t.perception else {}),
                 }
                 for t in templates
             ],
@@ -137,6 +139,9 @@ def _from_dict(data: Any) -> tuple[TokenTemplate, ...]:
             # Seit 0.19.5; Unbekanntes fällt weg.
             icon=_icon(item.get("icon", "")),
             hp_max=_typed(item.get("hp_max", 0), int, "Trefferpunkte"),
+            # Seit 0.21.0.
+            dc=_typed(item.get("dc", 0), int, "SG"),
+            perception=_typed(item.get("perception", 0), int, "Passive Wahrnehmung"),
         )
         for item in items
     )

@@ -40,6 +40,7 @@ from mapcaster.infrastructure.keep_awake import keep_awake
 from mapcaster.initiative_setup import connect_initiative
 from mapcaster.lighting_setup import connect_lighting
 from mapcaster.logging_setup import configure_logging, log_unhandled_exceptions
+from mapcaster.perception_setup import connect_perception
 from mapcaster.persistence.app_paths import APP_NAME, AppPaths
 from mapcaster.persistence.settings_repository import JsonSettingsRepository, SettingsFileError
 from mapcaster.persistence.template_file import JsonTemplateRepository
@@ -199,6 +200,7 @@ def start_ui(
     connect_sight(dm_window, tools, service)
     connect_combat(dm_window, beamer_window, session, tools, service)
     connect_initiative(dm_window, beamer_window, session, tools)
+    connect_perception(dm_window, session, tools, service)
     connect_units(dm_window, beamer_window, service)
     connect_lighting(dm_window, beamer_window, session, tools)
     _connect_undo(dm_window, tools)

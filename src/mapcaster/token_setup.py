@@ -149,6 +149,8 @@ class TokenController:
                 icon=values.icon,
                 hp=values.hp,
                 hp_max=values.hp_max,
+                dc=values.dc,
+                perception=values.perception,
             )
         except TokenError as error:
             self._dm.show_error(str(error))

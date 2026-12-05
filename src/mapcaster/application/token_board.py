@@ -230,6 +230,8 @@ class TokenBoard:
         icon: TokenIcon | None = None,
         hp: int | None = None,
         hp_max: int | None = None,
+        dc: int | None = None,
+        perception: int | None = None,
     ) -> None:
         """Ändert Name, Größe, Farbe und (wenn angegeben) Sicht, Licht und Bild.
 
@@ -250,6 +252,8 @@ class TokenBoard:
                 icon=token.icon if icon is None else icon,
                 hp=token.hp if hp is None else hp,
                 hp_max=token.hp_max if hp_max is None else hp_max,
+                dc=token.dc if dc is None else dc,
+                perception=token.perception if perception is None else perception,
             )
         except ValueError as error:
             raise TokenError(str(error)) from error
@@ -258,6 +262,18 @@ class TokenBoard:
             self._tokens[token_id] = changed
             logger.info("Token %d geändert: '%s'.", token_id, changed.name)
             self._notify()
+
+    def reveal(self, token_ids: Iterable[int]) -> None:
+        """Zeigt mehrere Tokens den Spielern, als ein Rückgängig-Schritt."""
+        wanted = [i for i in dict.fromkeys(token_ids) if i in self._tokens]
+        hidden = [i for i in wanted if self._tokens[i].hidden]
+        if not hidden:
+            return
+        self._push()
+        for token_id in hidden:
+            self._tokens[token_id] = dataclasses.replace(self._tokens[token_id], hidden=False)
+        logger.info("%d Objekte aufgedeckt.", len(hidden))
+        self._notify()
 
     def set_conditions(self, token_id: int, conditions: Iterable[Condition]) -> None:
         """Setzt die Zustände eines Tokens."""

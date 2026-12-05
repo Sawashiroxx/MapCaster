@@ -21,6 +21,8 @@ RED, GREEN, GREY, PURPLE, YELLOW, BLUE = (
 
 # 8 Felder = 40 Fuß, so weit reicht eine Fackel.
 HERO_SIGHT = 8
+# Passive Wahrnehmung ohne Bonus (10 + Weisheit 0); der DM trägt den echten Wert ein.
+HERO_PERCEPTION = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +41,8 @@ class TokenTemplate:
         light: Leuchtweite in Feldern; 0 = trägt kein Licht.
         icon: Bild im Objekt.
         hp_max: Trefferpunkte; 0 = ohne TP.
+        dc: SG zum Entdecken; 0 = keiner.
+        perception: Passive Wahrnehmung; 0 = keine.
     """
 
     name: str
@@ -52,6 +56,8 @@ class TokenTemplate:
     light: int = 0
     icon: TokenIcon = TokenIcon.NONE
     hp_max: int = 0
+    dc: int = 0
+    perception: int = 0
 
     def __post_init__(self) -> None:
         """Prüft die Werte mit denselben Regeln wie ein Token.
@@ -78,6 +84,8 @@ class TokenTemplate:
             icon=self.icon,
             hp=self.hp_max,
             hp_max=self.hp_max,
+            dc=self.dc,
+            perception=self.perception,
         )
 
 
@@ -91,23 +99,38 @@ def _lamp(name: str, light: int) -> TokenTemplate:
     )
 
 
-def _trap(name: str, icon: TokenIcon, notes: str) -> TokenTemplate:
+def _trap(name: str, icon: TokenIcon, notes: str, dc: int) -> TokenTemplate:
     return TokenTemplate(
-        name, TokenKind.TRAP, 1.0, YELLOW, notes, hidden=True, builtin=True, icon=icon
+        name, TokenKind.TRAP, 1.0, YELLOW, notes, hidden=True, builtin=True, icon=icon, dc=dc
     )
 
 
-def _puzzle(name: str, icon: TokenIcon, notes: str) -> TokenTemplate:
+def _puzzle(name: str, icon: TokenIcon, notes: str, dc: int = 0) -> TokenTemplate:
     return TokenTemplate(
-        name, TokenKind.PUZZLE, 1.0, PURPLE, notes, hidden=True, builtin=True, icon=icon
+        name, TokenKind.PUZZLE, 1.0, PURPLE, notes, hidden=True, builtin=True, icon=icon, dc=dc
     )
 
 
 BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
-    TokenTemplate("Held 1", TokenKind.FIGURE, 1.0, BLUE, builtin=True, sight=HERO_SIGHT),
+    TokenTemplate(
+        "Held 1",
+        TokenKind.FIGURE,
+        1.0,
+        BLUE,
+        builtin=True,
+        sight=HERO_SIGHT,
+        perception=HERO_PERCEPTION,
+    ),
     # Für echte Miniaturen: auf dem Tisch unsichtbar, lichtet aber den Nebel.
     TokenTemplate(
-        "Gruppe", TokenKind.FIGURE, 1.0, BLUE, hidden=True, builtin=True, sight=HERO_SIGHT
+        "Gruppe",
+        TokenKind.FIGURE,
+        1.0,
+        BLUE,
+        hidden=True,
+        builtin=True,
+        sight=HERO_SIGHT,
+        perception=HERO_PERCEPTION,
     ),
     # Lichtquellen: das Zeichen sehen die Spieler nicht, nur den Lichtschein.
     _lamp("Fackel", 8),
@@ -131,26 +154,31 @@ BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
         "Fallgrube",
         TokenIcon.PIT,
         "Wahrnehmung SG 15 zum Entdecken. Geschicklichkeit SG 15, sonst Sturz.",
+        15,
     ),
     _trap(
         "Giftpfeile",
         TokenIcon.ARROWS,
         "Druckplatte. Wahrnehmung SG 15. Treffer: Giftschaden, Konstitution SG 13.",
+        15,
     ),
     _trap(
         "Fallendes Netz",
         TokenIcon.NET,
         "Stolperdraht. Wahrnehmung SG 10. Gefangen bis Stärke SG 10.",
+        10,
     ),
     _trap(
         "Feuerrune",
         TokenIcon.FIRE,
         "Arkane Kunde SG 15 zum Erkennen. Geschicklichkeit SG 13 halbiert Feuerschaden.",
+        15,
     ),
     _trap(
         "Einstürzende Decke",
         TokenIcon.ROCKS,
         "Wahrnehmung SG 10 (Risse). Geschicklichkeit SG 15 halbiert Wuchtschaden.",
+        10,
     ),
     _puzzle("Hebelrätsel", TokenIcon.LEVER, "Lösung:"),
     _puzzle("Sprechende Statue", TokenIcon.FACE, "Rätselfrage:\nAntwort:"),
@@ -159,5 +187,6 @@ BUILTIN_TEMPLATES: tuple[TokenTemplate, ...] = (
         "Geheimer Mechanismus",
         TokenIcon.GEAR,
         "Wahrnehmung SG 15 zum Finden. Öffnet durch:\n(Die Tür selbst: Fläche Wände, Geheimtür S)",
+        15,
     ),
 )

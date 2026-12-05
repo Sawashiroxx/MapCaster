@@ -18,6 +18,9 @@ LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CR
 
 # So viele Szenen stehen im Menü.
 MAX_RECENT_SCENES = 8
+# Suchradius in Feldern: 3 Felder = 15 Fuß, mehr als 24 (120 Fuß) ergibt keinen Sinn.
+DEFAULT_SEARCH_RADIUS = 3
+MAX_SEARCH_RADIUS = 24
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +41,7 @@ class AppSettings:
         show_combat: Kampf-Werkzeuge einblenden.
         recent_scenes: Zuletzt benutzte Szenen (Pfade), die neueste zuerst.
         units: Maßeinheiten, siehe :class:`mapcaster.domain.units.Units`.
+        search_radius: So weit (Felder) reicht Suchen und passive Wahrnehmung.
     """
 
     log_level: str = "INFO"
@@ -50,6 +54,7 @@ class AppSettings:
     show_combat: bool = False
     units: str = Units.METRIC.value
     recent_scenes: tuple[str, ...] = ()
+    search_radius: int = DEFAULT_SEARCH_RADIUS
 
     def __post_init__(self) -> None:
         """Prüft die Werte direkt beim Erzeugen, damit nie ungültige Einstellungen existieren.
@@ -78,6 +83,7 @@ class AppSettings:
                 raise TypeError(msg)
 
         _check_units(self.units)
+        _check_search_radius(self.search_radius)
         # Aus JSON kommt eine Liste.
         object.__setattr__(self, "recent_scenes", _texts(self.recent_scenes))
         profiles = self.display_profiles
@@ -107,6 +113,15 @@ class AppSettings:
             raise ValueError(msg)
         if ppi is not None:
             check_pixels_per_inch(ppi)
+
+
+def _check_search_radius(radius: object) -> None:
+    if isinstance(radius, bool) or not isinstance(radius, int):
+        msg = "search_radius muss eine ganze Zahl sein."
+        raise TypeError(msg)
+    if not 1 <= radius <= MAX_SEARCH_RADIUS:
+        msg = f"search_radius muss zwischen 1 und {MAX_SEARCH_RADIUS} liegen."
+        raise ValueError(msg)
 
 
 def _check_units(value: object) -> None:
