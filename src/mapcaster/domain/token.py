@@ -238,7 +238,9 @@ class Token:
         down = Condition.DEAD if self.kind is TokenKind.MONSTER else Condition.UNCONSCIOUS
         conditions = tuple(c for c in self.conditions if c not in _DOWN)
         if hp == 0:
-            conditions = (*conditions, down)
+            already = [c for c in self.conditions if c in _DOWN]
+            # Schon am Boden: Was der DM gesetzt hat, bleibt (ein toter Held bleibt tot).
+            conditions = self.conditions if already else (*conditions, down)
         elif self.hp > 0:
             # Noch auf den Beinen: Zustände bleiben, wie der DM sie gesetzt hat.
             conditions = self.conditions

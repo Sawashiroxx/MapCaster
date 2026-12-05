@@ -77,6 +77,9 @@ class TokenDialog(QDialog):
         self.light_box = ReachBox(token.light, units, LIGHT_TOOLTIP)
         self.hp_max_box = hp_box(token.hp_max)
         self.hp_box = hp_box(token.hp)
+        # Jetzt: 0 heißt "am Boden", kein Strich wie bei "ohne TP".
+        self.hp_box.setSpecialValueText("")
+        self._had_hp = token.hp_max > 0
         self.icon_box = QComboBox()
         for icon in TokenIcon:
             self.icon_box.addItem(icon.label, icon.value)
@@ -111,10 +114,21 @@ class TokenDialog(QDialog):
             self.sight_box.value(),
             self.light_box.value(),
             TokenIcon(str(self.icon_box.currentData())),
-            # Jetzt nie über dem Höchstwert; neuer Höchstwert ohne Angabe: voll.
-            min(self.hp_box.value() or self.hp_max_box.value(), self.hp_max_box.value()),
+            self._current_hp(),
             self.hp_max_box.value(),
         )
+
+    def _current_hp(self) -> int:
+        """Jetzt nie über dem Höchstwert.
+
+        Bekommt ein Objekt erstmals TP und steht bei "jetzt" nichts, ist es
+        voll. Hatte es schon TP, bleibt 0 eine 0: Ein totes Monster wird beim
+        Umbenennen nicht wieder lebendig.
+        """
+        hp, hp_max = self.hp_box.value(), self.hp_max_box.value()
+        if hp == 0 and not self._had_hp:
+            return hp_max
+        return min(hp, hp_max)
 
     def _check_name(self, text: str) -> None:
         ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
