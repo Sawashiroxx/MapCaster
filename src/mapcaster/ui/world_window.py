@@ -287,7 +287,17 @@ class WorldWindow(QMainWindow):
     def _render(self, hex_map: HexMap) -> None:
         size = preview_size(hex_map.columns)
         shown = self._shown
-        if shown is None or (shown[0].columns, shown[0].rows) != (hex_map.columns, hex_map.rows):
+        new_ways = shown is not None and any(shown[0].ways(way) != hex_map.ways(way) for way in Way)
+        if (
+            shown is None
+            or new_ways
+            or (shown[0].columns, shown[0].rows)
+            != (
+                hex_map.columns,
+                hex_map.rows,
+            )
+        ):
+            # Wege sind lange Linienzüge: Ein Stück Neuzeichnen gäbe Knicke.
             image = render_hex_map(hex_map, size)
         else:
             old, image, size = shown

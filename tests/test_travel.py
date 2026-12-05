@@ -4,6 +4,7 @@ import itertools
 from pathlib import Path
 
 import pytest
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
@@ -83,7 +84,12 @@ class _NoUpdates:
 
 
 def _world_on_table(
-    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    grid: bool = False,
 ) -> tuple[DmWindow, object, Workspace]:
     monkeypatch.setattr(world_setup, "world_image_path", lambda: tmp_path / "welt-karte.png")
     tools = Workspace()
@@ -93,6 +99,7 @@ def _world_on_table(
     dm, beamer = start_ui(qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), tools)
     qtbot.addWidget(dm)
     qtbot.addWidget(beamer)
+    tools.table.set_show_grid(grid)
     dm.world_requested.emit()
     window = next(
         w for w in QApplication.topLevelWidgets() if isinstance(w, WorldWindow) and w.isVisible()
@@ -136,3 +143,60 @@ def test_travel_on_the_table_stays_under_the_fog_and_survives_a_scene(
     dm.scene_open_chosen.emit(str(tmp_path / "reise.mcscene"))
     assert tools.travel.route == route
     assert panel.isVisibleTo(dm)
+
+
+def test_label_only_on_the_table_when_the_end_is_revealed_and_tools_exclude(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dm, beamer, tools = _world_on_table(qtbot, qapp, tmp_path, monkeypatch)
+    assert tools.travel.world is not None
+    size = tools.travel.world.hex_size
+    panel = dm.travel_panel
+    panel.tool_action.trigger()
+    for cell in ((1, 3), (4, 3)):
+        dm.map_view.route_clicked.emit(*hex_center(*cell, size))
+    view = beamer.map_view  # type: ignore[attr-defined]
+    assert dm.map_view._route_label  # am Laptop immer
+    assert view._route_label == ""  # Ziel im Nebel: nichts verraten
+    tools.fog.reveal_all()
+    assert view._route_label == "3 Waben, 1 Tag"
+
+    dm.fog_panel.tool_actions[0].trigger()  # Nebel-Pinsel
+    assert not panel.tool_action.isChecked()  # Einzeichnen ist aus
+
+    answers = iter([False, True])
+    monkeypatch.setattr(dm, "ask_yes_no", lambda *_args: next(answers))
+    panel.clear_action.trigger()
+    assert tools.travel.route.steps == 3  # abgelehnt: bleibt
+    panel.clear_action.trigger()
+    assert not tools.travel.route.cells
+
+
+def test_routes_along_the_edge_stay_on_the_map_and_bad_routes_cost_only_the_route(
+    tmp_path: Path,
+) -> None:
+    board = TravelBoard()
+    world = WorldGrid(20.0, 6, 6)
+    board.set_world(world)
+    for cell in ((5, 5), (5, 3), (5, 0)):
+        board.click(*hex_center(*cell, 20.0))
+    assert all(world.contains(cell) for cell in board.route.cells)
+
+    from mapcaster.persistence.scene_file import _world  # noqa: PLC0415 - nur hier
+
+    loaded = _world({"hex_size": 20.0, "columns": 6, "rows": 6, "route": [[5, 5], [6, 4], [5, 3]]})
+    assert loaded["world"] == world
+    assert loaded["route"] == Route()
+
+
+def test_the_square_grid_comes_back_after_the_world_map(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dm, _beamer, tools = _world_on_table(qtbot, qapp, tmp_path, monkeypatch, grid=True)
+    assert not tools.table.state.show_grid
+    other = tmp_path / "gruft.png"
+    image = QImage(300, 200, QImage.Format.Format_RGB32)
+    image.fill(QColor("white"))
+    assert image.save(str(other))
+    dm.map_file_chosen.emit(str(other))
+    assert tools.table.state.show_grid  # wie vor der Weltkarte: an

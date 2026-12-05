@@ -15,7 +15,8 @@ from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.table_view import TableView
 from mapcaster.application.travel_board import TravelBoard
 from mapcaster.application.world_builder import WorldBuilder
-from mapcaster.builder_setup import table_map_path
+from mapcaster.builder_setup import busy, table_map_path
+from mapcaster.domain.battle_map import BattleMap
 from mapcaster.domain.travel import WorldGrid
 from mapcaster.persistence.world_file import WorldFileError, load_world, save_world
 from mapcaster.ui.dm_window import DmWindow
@@ -42,6 +43,14 @@ def create_world_window(session: MapSession, table: TableView, travel: TravelBoa
     """Welt-Baukasten mit Datei und "Auf den Tisch"."""
     builder = WorldBuilder()
     window = WorldWindow(builder)
+    # Raster-Einstellung vor der Weltkarte; gilt wieder für die nächste andere Karte.
+    grid_memory: list[bool] = []
+
+    def after_world(battle_map: BattleMap) -> None:
+        if grid_memory and battle_map.source != world_image_path():
+            table.set_show_grid(grid_memory.pop())
+
+    session.add_listener(after_world)
 
     def on_open(path: str) -> None:
         try:
@@ -61,42 +70,62 @@ def create_world_window(session: MapSession, table: TableView, travel: TravelBoa
         window.mark_saved()
 
     def on_export(path: str) -> None:
-        if not render_hex_map(builder.hex_map, TABLE_HEX_SIZE).save(path):
+        with busy():
+            saved = render_hex_map(builder.hex_map, TABLE_HEX_SIZE).save(path)
+        if not saved:
             window.show_error(f"'{Path(path).name}' konnte nicht gespeichert werden.")
 
     def on_table() -> None:
-        target = world_image_path()
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-        except OSError as error:
-            window.show_error(f"Karte konnte nicht vorbereitet werden: {error}")
-            return
-        # Vor dem Überschreiben: Liegt die alte Weltkarte gerade auf dem Tisch,
-        # wird ihr Stand vorher gesichert.
-        session.announce_change()
-        if not render_hex_map(builder.hex_map, TABLE_HEX_SIZE, grid=True).save(str(target)):
-            window.show_error("Karte konnte nicht vorbereitet werden.")
-            return
-        try:
-            session.load_map(target)
-        except MapLoadError as error:
-            window.show_error(str(error))
-            return
-        # Waben statt Quadraten: Das Quadratraster bliebe nur im Weg.
-        table.set_show_grid(False)
-        # MapCaster weiß jetzt, wo die Waben liegen: Reiseweg in Tagen möglich.
-        hex_map = builder.hex_map
-        travel.set_world(WorldGrid(TABLE_HEX_SIZE, hex_map.columns, hex_map.rows))
-        session.announce_ready()
-        logger.info(
-            "Weltkarte auf dem Tisch (%dx%d).", builder.hex_map.columns, builder.hex_map.rows
-        )
+        _put_on_table(builder, window, session, table=table, travel=travel, grid_memory=grid_memory)
 
     window.open_file_chosen.connect(on_open)
     window.save_file_chosen.connect(on_save)
     window.export_file_chosen.connect(on_export)
     window.show_on_table_requested.connect(on_table)
     return window
+
+
+def _put_on_table(  # noqa: PLR0913 - alles, was "Auf den Tisch" berührt
+    builder: WorldBuilder,
+    window: WorldWindow,
+    session: MapSession,
+    *,
+    table: TableView,
+    travel: TravelBoard,
+    grid_memory: list[bool],
+) -> None:
+    """Zeichnet die Weltkarte, öffnet sie als Karte und meldet das Wabenraster."""
+    target = world_image_path()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        window.show_error(f"Karte konnte nicht vorbereitet werden: {error}")
+        return
+    # Vor dem Überschreiben: Liegt die alte Weltkarte gerade auf dem Tisch,
+    # wird ihr Stand vorher gesichert.
+    session.announce_change()
+    with busy():
+        saved = render_hex_map(builder.hex_map, TABLE_HEX_SIZE, grid=True).save(str(target))
+    if not saved:
+        window.show_error("Karte konnte nicht vorbereitet werden.")
+        return
+    # Nur beim ersten Mal merken: Bei Weltkarte nach Weltkarte ist das Raster schon aus.
+    grid_before = grid_memory[0] if grid_memory else table.state.show_grid
+    try:
+        with busy():
+            session.load_map(target)
+    except MapLoadError as error:
+        window.show_error(str(error))
+        return
+    # Waben statt Quadraten: Das Quadratraster bliebe nur im Weg. Die nächste
+    # andere Karte zeigt es wieder wie vorher.
+    table.set_show_grid(False)
+    grid_memory[:] = [grid_before]
+    # MapCaster weiß jetzt, wo die Waben liegen: Reiseweg in Tagen möglich.
+    hex_map = builder.hex_map
+    travel.set_world(WorldGrid(TABLE_HEX_SIZE, hex_map.columns, hex_map.rows))
+    session.announce_ready()
+    logger.info("Weltkarte auf dem Tisch (%dx%d).", builder.hex_map.columns, builder.hex_map.rows)
 
 
 def connect_world_builder(

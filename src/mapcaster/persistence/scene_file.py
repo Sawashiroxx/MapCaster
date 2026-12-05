@@ -13,6 +13,7 @@ import logging
 import math
 import os
 import zlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -316,9 +317,11 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         # Optional: Szenen aus der Zeit vor Token und Wänden haben keinen Eintrag.
         tokens=_tokens(data.get("tokens", [])),
         walls=_walls(data.get("walls", [])),
-        initiative=_initiative(data.get("initiative")),
-        noticed=tuple(_integer(i) for i in _list(data.get("noticed", []), "noticed")),
-        **_world(data.get("world")),
+        # Zusätze: Ist einer kaputt (z. B. aus einer neueren Version), fällt nur er weg.
+        # Nebel, Figuren und Wände bleiben.
+        initiative=_optional(_initiative, data.get("initiative"), Initiative(), "Initiative"),
+        noticed=_optional(_noticed, data.get("noticed"), (), "Gemeldete Fallen"),
+        **_optional(_world, data.get("world"), _NO_WORLD, "Weltkarte"),
     )
 
 
@@ -391,8 +394,32 @@ def _world(data: object) -> dict[str, Any]:
     for item in _list(data.get("route", []), "Reiseweg", MAX_ROUTE_CELLS):
         column, row = _list(item, "Wabe")
         cells.append((_integer(column), _integer(row)))
-    if not all(world.contains(cell) for cell in cells):
-        msg = "Der Reiseweg liegt außerhalb der Weltkarte."
-        raise ValueError(msg)
-    route = Route(tuple(cells), _integer(data.get("hexes_per_day", Route().hexes_per_day)))
+    speed = _integer(data.get("hexes_per_day", Route().hexes_per_day))
+    try:
+        if not all(world.contains(cell) for cell in cells):
+            msg = "Der Reiseweg liegt außerhalb der Weltkarte."
+            raise ValueError(msg)
+        route = Route(tuple(cells), speed)
+    except ValueError as error:
+        # Ein kaputter Weg kostet nur den Weg, nicht die Weltkarte.
+        logger.warning("Reiseweg unlesbar, weggelassen: %s", error)
+        route = Route()
     return {"world": world, "route": route}
+
+
+_NO_WORLD: dict[str, Any] = {}
+
+
+def _noticed(data: object) -> tuple[int, ...]:
+    if data is None:
+        return ()
+    return tuple(_integer(i) for i in _list(data, "noticed", MAX_ROUTE_CELLS))
+
+
+def _optional[T](load: Callable[[object], T], data: object, default: T, what: str) -> T:
+    """Liest einen Zusatz; ist er kaputt, gilt ``default`` und es steht im Log."""
+    try:
+        return load(data)
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError) as error:
+        logger.warning("%s in der Szene unlesbar, weggelassen: %s", what, error)
+        return default

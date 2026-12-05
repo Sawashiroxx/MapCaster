@@ -312,6 +312,7 @@ class DmWindow(QMainWindow):
         # Wer ein Nebel-Werkzeug wählt, will nicht mehr Wände zeichnen.
         self.wall_panel.release_tool()
         self.combat_panel.release_tool()
+        self.travel_panel.release_tool()
         self.fog_tool_selected.emit(tool.value)
 
     def _confirm_reveal_all(self) -> None:

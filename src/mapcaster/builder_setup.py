@@ -103,7 +103,7 @@ class BuilderAutosave(QObject):
 
 
 @contextmanager
-def _busy() -> Iterator[None]:
+def busy() -> Iterator[None]:
     """Sanduhr, solange große Karten gezeichnet und gespeichert werden (gemessen bis ~1,5 s)."""
     QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
     try:
@@ -199,7 +199,7 @@ def create_builder_window(
         window.mark_saved()
 
     def on_export(path: str) -> None:
-        with _busy():
+        with busy():
             saved = render_tile_map(builder.tile_map, EXPORT_CELL_PX).save(path)
         if not saved:
             logger.warning("Bild konnte nicht gespeichert werden: %s", path)
@@ -214,7 +214,7 @@ def create_builder_window(
             window.show_error(f"Karte konnte nicht vorbereitet werden: {error}")
             return
         try:
-            with _busy():
+            with busy():
                 # Vor dem Überschreiben: Die alte Karte liegt in derselben Datei.
                 session.announce_change()
                 # Ohne gemalte Türen: Auf dem Tisch kommen sie als Overlay (offen/zu).

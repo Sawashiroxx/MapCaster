@@ -279,3 +279,20 @@ def test_a_new_map_lets_every_trap_speak_again(
     _place(tools, net, 350, 150)
     _place(tools, hero, 150, 150)
     assert dm.notice_panel.shown
+
+
+def test_a_new_trap_with_a_reused_number_still_speaks(
+    table: tuple[DmWindow, Workspace], tmp_path: Path
+) -> None:
+    dm, tools = table
+    hero = _place(tools, TokenTemplate("Ayla", TokenKind.FIGURE, perception=20), 150, 150)
+    old = _place(tools, TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10), 350, 150)
+    assert dm.notice_panel.shown
+    dm.notice_panel.dismiss_action.trigger()
+    tools.tokens.remove(old.token_id)  # entschärft und weg
+    dm.scene_save_chosen.emit(str(tmp_path / "gang.mcscene"))
+    dm.scene_open_chosen.emit(str(tmp_path / "gang.mcscene"))
+    new = _place(tools, TokenTemplate("Grube", TokenKind.TRAP, hidden=True, dc=10), 350, 150)
+    assert new.token_id == old.token_id  # die Nummer wird wieder vergeben
+    assert dm.notice_panel.shown  # trotzdem gemeldet
+    assert hero.token_id in {t.token_id for t in tools.tokens.tokens}

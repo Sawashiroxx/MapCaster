@@ -8,6 +8,7 @@ Reine Daten ohne Qt, deshalb vollständig testbar.
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
@@ -236,6 +237,11 @@ class HexMap:
         if not self.contains(column, row):
             return False
         text = " ".join(text.split())
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError as error:
+            msg = "Der Name enthält ein ungültiges Zeichen."
+            raise HexMapError(msg) from error
         if len(text) > MAX_LABEL_LENGTH:
             msg = f"Ein Name darf höchstens {MAX_LABEL_LENGTH} Zeichen haben."
             raise HexMapError(msg)
@@ -456,17 +462,24 @@ def hex_neighbors(column: int, row: int) -> list[Cell]:
     return [(column + dx, row + dy) for dx, dy in steps]
 
 
-def hex_line(first: Cell, second: Cell) -> list[Cell]:
-    """Waben auf dem kürzesten Weg von ``first`` nach ``second`` (beide eingeschlossen)."""
+def hex_line(first: Cell, second: Cell, inside: Callable[[Cell], bool] | None = None) -> list[Cell]:
+    """Waben auf dem kürzesten Weg von ``first`` nach ``second`` (beide eingeschlossen).
+
+    Mit ``inside`` bleibt der Weg auf der Karte: Am Rand ungerader Zeilen
+    führte der kürzeste Weg sonst kurz über den Rand hinaus.
+    """
     cells = [first]
     while cells[-1] != second:
         here = cells[-1]
-        # Unter gleich nahen Nachbarn den nehmen, der am geradesten weiterführt.
+        steps = hex_neighbors(*here)
+        if inside is not None:
+            # Nur Nachbarn auf der Karte, die wirklich näher ans Ziel führen.
+            closer = hex_distance(here, second) - 1
+            kept = [c for c in steps if inside(c) and hex_distance(c, second) == closer]
+            steps = kept or steps
+        # Erst näher ans Ziel, dann der geradeste von gleich nahen Nachbarn.
         cells.append(
-            min(
-                hex_neighbors(*here),
-                key=lambda cell: (hex_distance(cell, second), _straightness(cell, first, second)),
-            )
+            min(steps, key=lambda c: (hex_distance(c, second), _straightness(c, first, second)))
         )
     return cells
 

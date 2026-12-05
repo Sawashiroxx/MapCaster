@@ -26,7 +26,7 @@ def save_world(path: Path, hex_map: HexMap) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         write_text_atomic(path, text)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         msg = f"'{path.name}' konnte nicht gespeichert werden: {error}"
         raise WorldFileError(msg) from error
     logger.info("Weltkarte gespeichert: %s", path)

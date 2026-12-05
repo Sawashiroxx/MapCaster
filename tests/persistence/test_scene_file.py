@@ -395,9 +395,18 @@ def test_fight_and_notices_survive_and_old_files_stay_unchanged(
         [],
     ],
 )
-def test_broken_fights_are_rejected(tmp_path: Path, map_file: Path, fight: object) -> None:
+def test_broken_extras_are_dropped_but_the_scene_loads(
+    tmp_path: Path, map_file: Path, fight: object
+) -> None:
+    """Ein kaputter Kampf (z. B. aus einer neueren Version) kostet nicht Nebel und Figuren."""
     path, data = _saved(tmp_path, map_file)
     data["initiative"] = fight
+    data["noticed"] = None if isinstance(fight, list) else "kaputt"
+    data["world"] = {"hex_size": 48, "columns": 5, "rows": 5, "route": [[0, 0], [4, 4]]}
     path.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(SceneFileError):
-        load_scene(path)
+    scene = load_scene(path)
+    assert not scene.initiative.entries
+    assert scene.noticed == ()
+    assert scene.world is not None  # die Weltkarte bleibt
+    assert not scene.route.cells  # nur der Weg, der über den Rand führt, fällt weg
+    assert len(scene.tokens) == len(data["tokens"])

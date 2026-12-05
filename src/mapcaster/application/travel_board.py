@@ -72,7 +72,7 @@ class TravelBoard:
         elif len(cells) > 1 and cell == cells[-2]:
             self.step_back()
         elif cell != cells[-1]:
-            added = tuple(hex_line(cells[-1], cell)[1:])
+            added = tuple(hex_line(cells[-1], cell, world.contains)[1:])
             self._set_cells((cells + added)[-MAX_ROUTE_CELLS:])
 
     def step_back(self) -> None:
