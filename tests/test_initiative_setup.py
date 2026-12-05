@@ -12,6 +12,7 @@ from mapcaster.application.map_session import MapSession
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.updates import ReleaseInfo
+from mapcaster.domain.effects import Effect
 from mapcaster.domain.version import Version
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.qt_images import QtImageSizeReader
@@ -206,5 +207,7 @@ def test_effects_show_in_the_list_expire_and_survive_a_scene(
     assert "Abgelaufen: Gift (Ork 1)" in table.panel.expired_label.text()
 
     table.dm.scene_open_chosen.emit(str(tmp_path / "kampf.mcscene"))
-    assert [e.name for e in table.tools.effects.effects] == ["Gift"]
+    # Ganz wie gespeichert: Gift läuft bis Runde 3 (in Runde 1 für 2 Runden gesetzt).
+    assert table.tools.effects.effects == (Effect(ork, "Gift", 3),)
+    assert "[Gift 2]" in table.panel.order_list.item(0).text()
     assert ayla in {e.token_id for e in table.tools.initiative.state.entries}
