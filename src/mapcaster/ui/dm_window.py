@@ -44,6 +44,7 @@ from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.initiative_panel import InitiativePanel
 from mapcaster.ui.keystone_dialog import KeystoneDialog
 from mapcaster.ui.map_view import MapView
+from mapcaster.ui.margin_dialog import MarginDialog
 from mapcaster.ui.notice_panel import NoticePanel
 from mapcaster.ui.sample_map import sample_map_path
 from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
@@ -114,6 +115,7 @@ class DmWindow(QMainWindow):
         beamer_display_chosen: Bildschirm für den Beamer (Name, leer = automatisch).
         rotation_chosen: Drehung des Tisch-Bilds in Grad.
         keystone_requested: Ecken des Tisch-Bilds anpassen.
+        margins_requested: Schwarzen Rand am Tisch einstellen.
         combat_toggled: Kampf-Werkzeuge zeigen (``True``) oder nicht.
         units_chosen: Maßeinheiten gewählt (``Units.value``).
     """
@@ -138,6 +140,7 @@ class DmWindow(QMainWindow):
     beamer_display_chosen = Signal(str)
     rotation_chosen = Signal(int)
     keystone_requested = Signal()
+    margins_requested = Signal()
     combat_toggled = Signal(bool)
     units_chosen = Signal(str)
 
@@ -622,6 +625,25 @@ class DmWindow(QMainWindow):
         keystone_action.setToolTip("Schräg stehenden Beamer entzerren")
         keystone_action.triggered.connect(self.keystone_requested.emit)
         menu.addAction(keystone_action)
+        margins_action = QAction("&Rand …", self)
+        margins_action.setToolTip("Schwarzer Rand, z. B. unter dem Tischrahmen")
+        margins_action.triggered.connect(self.margins_requested.emit)
+        menu.addAction(margins_action)
+
+    def ask_margins(
+        self, margins_cm: tuple[float, ...], on_change: Callable[[tuple[float, ...]], None]
+    ) -> tuple[float, ...] | None:
+        """Lässt den DM den Rand je Seite einstellen (cm), mit Vorschau auf dem Tisch.
+
+        Returns:
+            Die neuen Ränder oder ``None``, wenn abgebrochen wurde.
+        """
+        dialog = MarginDialog(margins_cm, self._units, self)
+        dialog.changed.connect(on_change)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        chosen = dialog.margins_cm()
+        dialog.deleteLater()
+        return chosen if accepted else None
 
     def ask_keystone(
         self, keystone: Keystone, on_change: Callable[[Keystone], None]

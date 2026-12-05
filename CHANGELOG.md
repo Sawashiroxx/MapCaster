@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Rand am Tisch (*Beamer → Rand …*): je Seite in cm ein schwarzer Rand, z. B. unter dem Tischrahmen oder wo der Beamer über die Kante strahlt. Beim Einstellen zeigt ein Rahmen auf dem Tisch die Kante. Das Bild wird nur beschnitten, die Kalibrierung bleibt gültig. Je Gerät gespeichert.
+
 - Universal-VTT-Karten (`.dd2vtt`, `.uvtt`, `.df2vtt` aus Dungeondraft, DungeonFog & Co.) öffnen sich über *Karte öffnen* samt Raster, Wänden, Türen und Lichtern. Nichts mehr nachzeichnen.
 - Fallen und Rätsel haben einen SG zum Entdecken, Figuren eine passive Wahrnehmung (unter *Ändern*, `F2`; die Vorlagen bringen Werte mit).
 - Suchen (`I`): Wurf eintragen, MapCaster zeigt, welche versteckten Fallen und Rätsel die Figur im Radius findet. Wände und geschlossene Türen halten die Suche auf. Aufgedeckt wird nur, was du abhakst.

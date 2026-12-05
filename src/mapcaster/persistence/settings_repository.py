@@ -117,10 +117,21 @@ class JsonSettingsRepository:
         try:
             if "display_profiles" in values:
                 values["display_profiles"] = {
-                    key: DisplayProfile(**profile)
-                    for key, profile in values["display_profiles"].items()
+                    key: _profile(profile) for key, profile in values["display_profiles"].items()
                 }
             return AppSettings(**values)
         except (AttributeError, TypeError, ValueError, OverflowError) as error:
             msg = f"Ungültiger Wert in {self._file_path}: {error}"
             raise SettingsFileError(msg) from error
+
+
+def _profile(raw: object) -> DisplayProfile:
+    """Ein Geräteprofil; Felder einer neueren Version werden übersprungen statt abgelehnt."""
+    if not isinstance(raw, dict):
+        msg = "Ein Geräteprofil muss ein Objekt sein."
+        raise TypeError(msg)
+    known = {field.name for field in fields(DisplayProfile)}
+    unknown = sorted(raw.keys() - known)
+    if unknown:
+        logger.warning("Unbekannte Profilwerte werden ignoriert: %s", ", ".join(unknown))
+    return DisplayProfile(**{key: value for key, value in raw.items() if key in known})

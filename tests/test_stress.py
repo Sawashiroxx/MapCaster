@@ -208,6 +208,12 @@ class Chaos:
             "dunkel": (2, lambda: dm.table_panel.darkness_slider.setValue(rng.randint(0, 100))),
             "drehen": (1, lambda: dm.rotation_chosen.emit(rng.choice([0, 90, 180, 270]))),
             "ecken": (1, dm.keystone_requested.emit),
+            "rand": (
+                1,
+                lambda: self.beamer.map_view.set_margins(
+                    *(rng.choice([0, 0, 7, 40, 500]) for _ in range(4))
+                ),
+            ),
             "alles": (
                 2,
                 lambda: self.pick(
