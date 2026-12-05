@@ -4,14 +4,17 @@ Am Laptop die Fläche *Initiative*, am Tisch eine Leiste am Rand und ein Ring
 um den, der dran ist. Versteckte Tokens tauchen am Tisch nirgends auf.
 """
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
 
+from mapcaster.application.effect_board import EffectError
 from mapcaster.application.initiative_board import InitiativeError
 from mapcaster.application.lighting import Light, LightPlan
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.token_board import TokenState
+from mapcaster.domain.effects import Effect
 from mapcaster.domain.initiative import Initiative
 from mapcaster.domain.token import Token
 from mapcaster.domain.visibility import polygon_contains
@@ -35,6 +38,7 @@ class InitiativeController(QObject):
         self._beamer = beamer_window
         self._tokens = tools.tokens
         self._board = tools.initiative
+        self._effects = tools.effects
         self._fog = tools.fog
         self._table = tools.table
         self._walls = tools.walls
@@ -46,7 +50,9 @@ class InitiativeController(QObject):
         panel.next_requested.connect(self._board.next_turn)
         panel.previous_requested.connect(self._board.previous_turn)
         panel.clear_requested.connect(self._board.clear)
+        panel.effect_requested.connect(self.add_effect)
         self._board.add_listener(self._show)
+        self._effects.add_listener(self._on_effects)
         self._tokens.add_listener(self._on_tokens)
         # Aufgedeckter Nebel kann jemanden in der Leiste sichtbar machen.
         self._fog.add_listener(lambda _fog: self._show(self._board.state))
@@ -69,6 +75,30 @@ class InitiativeController(QObject):
             self._board.set_score(token.token_id, score)
         except InitiativeError as error:
             self._dm.show_error(str(error))
+
+    def add_effect(self) -> None:
+        """Fragt einen Effekt für die ausgewählte Figur ab und hängt ihn an."""
+        token = self._tokens.selected
+        fighting = {e.token_id for e in self._board.state.entries}
+        if token is None or token.token_id not in fighting:
+            self._dm.show_info("Erst eine Figur anklicken, die in der Initiative steht.")
+            return
+        answer = self._dm.ask_effect(token.name)
+        if answer is None:
+            return
+        try:
+            self._effects.add(token.token_id, *answer)
+        except EffectError as error:
+            self._dm.show_error(str(error))
+
+    def _on_effects(self, _effects: tuple[Effect, ...], expired: tuple[Effect, ...]) -> None:
+        if expired:
+            names = {t.token_id: t.name for t in self._tokens.tokens}
+            text = ", ".join(f"{e.name} ({names.get(e.token_id, '?')})" for e in expired)
+            self._dm.initiative_panel.show_expired(f"Abgelaufen: {text}")
+        elif not self._board.state.entries:
+            self._dm.initiative_panel.show_expired("")
+        self._show(self._board.state)
 
     def _on_combat_toggled(self, visible: bool) -> None:
         # Ohne Kampf-Werkzeuge keine Knöpfe: dann auch keine Leiste am Tisch.
@@ -99,7 +129,14 @@ class InitiativeController(QObject):
     def _show(self, state: Initiative) -> None:
         tokens = {t.token_id: t for t in self._tokens.tokens}
         entries = [e for e in state.entries if e.token_id in tokens]
-        rows = tuple((e.token_id, _row(e.score, tokens[e.token_id])) for e in entries)
+        running: dict[int, list[str]] = {}
+        for effect in self._effects.effects:
+            remaining = effect.remaining(state.round)
+            running.setdefault(effect.token_id, []).append(f"{effect.name} {remaining}")
+        rows = tuple(
+            (e.token_id, _row(e.score, tokens[e.token_id], running.get(e.token_id, ())))
+            for e in entries
+        )
         current = state.turn if entries else None
         self._dm.initiative_panel.show_order(rows, current, state.round)
         self._dm.map_view.set_turn(state.current)
@@ -117,13 +154,16 @@ class InitiativeController(QObject):
         self._beamer.map_view.set_turn(state.current if current_visible else None)
 
 
-def _row(score: int, token: Token) -> str:
-    """Zeile am Laptop: Wurf, Name, versteckt, Trefferpunkte."""
+def _row(score: int, token: Token, effects: Iterable[str] = ()) -> str:
+    """Zeile am Laptop: Wurf, Name, versteckt, Trefferpunkte, laufende Effekte."""
     text = f"{score:>3}  {token.name}"
     if token.hidden:
         text += "  (versteckt)"
     if token.hp_max:
         text += f"  {token.hp}/{token.hp_max} TP"
+    shown = list(effects)
+    if shown:
+        text += "  [" + ", ".join(shown) + "]"
     return text
 
 

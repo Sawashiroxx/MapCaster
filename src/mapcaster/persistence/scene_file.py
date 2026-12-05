@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mapcaster.domain.effects import MAX_EFFECTS, Effect
 from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.initiative import Initiative, InitiativeEntry
@@ -154,6 +155,11 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
         **({"initiative": _initiative_dict(scene.initiative)} if scene.initiative.entries else {}),
         **({"noticed": list(scene.noticed)} if scene.noticed else {}),
         **({"world": _world_dict(scene.world, scene.route)} if scene.world else {}),
+        **(
+            {"effects": [[e.token_id, e.name, e.until_round] for e in scene.effects]}
+            if scene.effects
+            else {}
+        ),
     }
 
 
@@ -322,6 +328,7 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         initiative=_optional(_initiative, data.get("initiative"), Initiative(), "Initiative"),
         noticed=_optional(_noticed, data.get("noticed"), (), "Gemeldete Fallen"),
         **_optional(_world, data.get("world"), _NO_WORLD, "Weltkarte"),
+        effects=_optional(_effects, data.get("effects"), (), "Rundenzähler"),
     )
 
 
@@ -430,3 +437,13 @@ def _optional[T](load: Callable[[object], T], data: object, default: T, what: st
     except (KeyError, IndexError, TypeError, ValueError, OverflowError) as error:
         logger.warning("%s in der Szene unlesbar, weggelassen: %s", what, error)
         return default
+
+
+def _effects(data: object) -> tuple[Effect, ...]:
+    if data is None:
+        return ()
+    effects = []
+    for item in _list(data, "Rundenzähler", MAX_EFFECTS):
+        token_id, name, until = _list(item, "Rundenzähler")
+        effects.append(Effect(_integer(token_id), _text(name), _integer(until)))
+    return tuple(effects)

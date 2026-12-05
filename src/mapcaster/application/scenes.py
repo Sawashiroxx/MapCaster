@@ -7,6 +7,7 @@ laufenden Werkzeugen zu holen und wieder hineinzuspielen.
 
 import logging
 
+from mapcaster.application.effect_board import EffectBoard
 from mapcaster.application.fog_tools import FogEditor
 from mapcaster.application.initiative_board import InitiativeBoard
 from mapcaster.application.map_session import MapLoadError, MapSession
@@ -38,6 +39,7 @@ class SceneKeeper:
         initiative: InitiativeBoard | None = None,
         notices: NoticeMemory | None = None,
         travel: TravelBoard | None = None,
+        effects: EffectBoard | None = None,
     ) -> None:
         """Merkt sich die Werkzeuge der laufenden Sitzung."""
         self._session = session
@@ -48,6 +50,7 @@ class SceneKeeper:
         self._initiative = initiative or InitiativeBoard()
         self._notices = notices or NoticeMemory()
         self._travel = travel or TravelBoard()
+        self._effects = effects or EffectBoard(self._initiative)
 
     def capture(self) -> Scene | None:
         """Hält den aktuellen Stand fest; ohne Karte ``None``."""
@@ -74,6 +77,7 @@ class SceneKeeper:
             ),
             world=self._travel.world,
             route=self._travel.route,
+            effects=self._effects.effects,
         )
 
     def apply(self, scene: Scene) -> bool:
@@ -108,6 +112,7 @@ class SceneKeeper:
             self._tokens.restore(scene.tokens)
             self._initiative.restore(scene.initiative, (t.token_id for t in scene.tokens))
             self._travel.restore(scene.world, scene.route)
+            self._effects.restore(scene.effects)
         except (TokenError, WallError) as error:
             msg = f"Figuren oder Wände der Szene sind ungültig: {error}"
             raise SceneError(msg) from error

@@ -7,6 +7,7 @@ Versionsnummer, weil noch mehr dazukommt (z. B. Lichter).
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from mapcaster.domain.effects import Effect
 from mapcaster.domain.fog import FogSnapshot
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.initiative import Initiative
@@ -47,6 +48,7 @@ class Scene:
         noticed: Objekte, die die passive Wahrnehmung schon gemeldet hat.
         world: Wabenraster, wenn die Karte eine Weltkarte ist.
         route: Reiseweg auf der Weltkarte.
+        effects: Rundenzähler an Figuren im Kampf.
     """
 
     map_path: Path
@@ -63,6 +65,7 @@ class Scene:
     noticed: tuple[int, ...] = ()
     world: WorldGrid | None = None
     route: Route = field(default_factory=Route)
+    effects: tuple[Effect, ...] = ()
 
     def __post_init__(self) -> None:
         """Prüft die Kartengröße.

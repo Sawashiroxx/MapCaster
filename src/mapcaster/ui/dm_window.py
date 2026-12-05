@@ -39,6 +39,7 @@ from mapcaster.domain.token import MAX_HP, Condition, Token
 from mapcaster.domain.units import Units
 from mapcaster.ui.combat_panel import CombatPanel
 from mapcaster.ui.condition_dialog import ConditionDialog
+from mapcaster.ui.effect_dialog import EffectDialog
 from mapcaster.ui.fog_panel import FogPanel
 from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.initiative_panel import InitiativePanel
@@ -381,6 +382,14 @@ class DmWindow(QMainWindow):
             MAX_HP,
         )
         return value if accepted else None
+
+    def ask_effect(self, name: str) -> tuple[str, int] | None:
+        """Fragt Name und Runden eines Effekts ab. ``None``, wenn abgebrochen wurde."""
+        dialog = EffectDialog(name, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        values = dialog.values()
+        dialog.deleteLater()
+        return values if accepted else None
 
     def ask_initiative(self, name: str, suggestion: int) -> int | None:
         """Fragt den Initiative-Wurf ab. ``None``, wenn abgebrochen wurde."""
