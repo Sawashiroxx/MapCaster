@@ -632,9 +632,12 @@ def test_autosave_keeps_figures_walls_and_darkness(
     qtbot.waitUntil(lambda: len(saved().walls) == 2, timeout=2000)
     first.table.set_darkness(70)
     qtbot.waitUntil(lambda: saved().darkness == 70, timeout=2000)
+    first.tools.initiative.set_score(ork.token_id, 14)
+    qtbot.waitUntil(lambda: bool(saved().initiative.entries), timeout=2000)
     before = (tokens.tokens, first.tools.walls.walls)
 
     second = Table(qtbot, qapp, tmp_path, autosave)
     qtbot.waitUntil(lambda: second.session.current_map is not None, timeout=2000)
     assert (second.tools.tokens.tokens, second.tools.walls.walls) == before
     assert second.table.state.darkness == 70
+    assert second.tools.initiative.state == first.tools.initiative.state

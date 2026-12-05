@@ -19,6 +19,7 @@ from mapcaster.application.area_board import AreaBoard
 from mapcaster.application.fog_tools import FogEditor, FogTool
 from mapcaster.application.initiative_board import InitiativeBoard
 from mapcaster.application.map_session import MapLoadError, MapSession
+from mapcaster.application.notice_memory import NoticeMemory
 from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableState, TableView
@@ -122,6 +123,7 @@ class Workspace:
         walls: Wände der Karte.
         areas: Flächen für Zauber und das Maßband.
         initiative: Wer im Kampf dran ist.
+        notices: Welche Fallen die passive Wahrnehmung schon gemeldet hat.
         autosave_file: Hier wird die Szene automatisch gesichert; ``None`` = aus.
     """
 
@@ -132,6 +134,7 @@ class Workspace:
     walls: WallBoard = field(default_factory=WallBoard)
     areas: AreaBoard = field(default_factory=AreaBoard)
     initiative: InitiativeBoard = field(default_factory=InitiativeBoard)
+    notices: NoticeMemory = field(default_factory=NoticeMemory)
     autosave_file: Path | None = None
 
 

@@ -18,6 +18,7 @@ from typing import Any
 
 from mapcaster.domain.fog import MAX_CELLS_PER_SIDE, FogSnapshot
 from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.initiative import Initiative, InitiativeEntry
 from mapcaster.domain.scene import Scene
 from mapcaster.domain.token import Condition, Token, TokenIcon, TokenKind
 from mapcaster.domain.wall import Wall
@@ -147,6 +148,9 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
         # Kompakt als [x0, y0, x1, y1, Tür, offen, verschlossen]:
         # Baukasten-Karten haben Tausende Wände.
         "walls": [_wall_values(wall) for wall in scene.walls],
+        # Seit 0.22.0, nur wenn gesetzt: So lesen ältere Versionen die Datei weiter.
+        **({"initiative": _initiative_dict(scene.initiative)} if scene.initiative.entries else {}),
+        **({"noticed": list(scene.noticed)} if scene.noticed else {}),
     }
 
 
@@ -310,6 +314,8 @@ def _from_dict(data: Any, base_dir: Path) -> Scene:
         # Optional: Szenen aus der Zeit vor Token und Wänden haben keinen Eintrag.
         tokens=_tokens(data.get("tokens", [])),
         walls=_walls(data.get("walls", [])),
+        initiative=_initiative(data.get("initiative")),
+        noticed=tuple(_integer(i) for i in _list(data.get("noticed", []), "noticed")),
     )
 
 
@@ -318,3 +324,43 @@ def _icon(value: object) -> TokenIcon:
         return TokenIcon(_text(value))
     except TypeError, ValueError:
         return TokenIcon.NONE
+
+
+def _list(value: object, what: str) -> list[object]:
+    if not isinstance(value, list):
+        msg = f"{what} muss eine Liste sein."
+        raise TypeError(msg)
+    if len(value) > MAX_TOKENS_IN_FILE:
+        msg = f"{what}: mehr als {MAX_TOKENS_IN_FILE} Einträge."
+        raise ValueError(msg)
+    return value
+
+
+def _initiative_dict(state: Initiative) -> dict[str, Any]:
+    return {
+        "entries": [[entry.token_id, entry.score] for entry in state.entries],
+        "turn": state.turn,
+        "round": state.round,
+        "started": state.started,
+    }
+
+
+def _initiative(data: object) -> Initiative:
+    """Laufender Kampf; fehlt er (ältere Szenen), gibt es keinen."""
+    if data is None:
+        return Initiative()
+    if not isinstance(data, dict):
+        msg = "Initiative muss ein Objekt sein."
+        raise TypeError(msg)
+    entries = []
+    for item in _list(data["entries"], "Initiative"):
+        token_id, score = _list(item, "Initiative-Eintrag")
+        entries.append(InitiativeEntry(_integer(token_id), _integer(score)))
+    if len({entry.token_id for entry in entries}) != len(entries):
+        msg = "Eine Figur steht doppelt in der Initiative."
+        raise ValueError(msg)
+    turn, round_number = _integer(data["turn"]), _integer(data["round"])
+    if not (0 <= turn < max(1, len(entries)) and round_number >= 1):
+        msg = "Initiative: Zug oder Runde ungültig."
+        raise ValueError(msg)
+    return Initiative(tuple(entries), turn, round_number, _flag(data["started"]))

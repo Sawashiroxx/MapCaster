@@ -26,13 +26,14 @@ class SceneError(Exception):
 class SceneKeeper:
     """Verbindet Kartensitzung, Nebel und Tischansicht zu einer Szene."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - ein Werkzeug je Teil der Szene
         self,
         session: MapSession,
         fog: FogEditor,
         table: TableView,
         tokens: TokenBoard,
         walls: WallBoard,
+        *,
         initiative: InitiativeBoard | None = None,
         notices: NoticeMemory | None = None,
     ) -> None:

@@ -50,8 +50,8 @@ class PerceptionController(QObject):
         self._dm = dm_window
         self._tools = tools
         self._service = service
-        # Schon gemeldet (je Karte): nicht bei jedem Schritt wieder.
-        self._noticed: set[int] = set()
+        # Schon gemeldet (je Karte, mit der Szene gesichert): nicht bei jedem Schritt wieder.
+        self._memory = tools.notices
         # Was der Hinweis gerade anbietet.
         self._offered: tuple[int, ...] = ()
         panel = dm_window.token_panel
@@ -64,7 +64,7 @@ class PerceptionController(QObject):
 
     def start_new_map(self, _battle_map: BattleMap) -> None:
         """Neue Karte: alles darf sich wieder melden."""
-        self._noticed.clear()
+        self._memory.clear()
         self._offer(())
 
     def _search(self, seeker: Token, roll: int, radius: int) -> SearchResult:
@@ -110,16 +110,17 @@ class PerceptionController(QObject):
         if still != self._offered:
             self._offer(still)
         radius = self._service.current.search_radius
-        news: list[tuple[Token, Token]] = []
+        known = self._memory.noticed
+        news: list[int] = []
         for seeker in state.tokens:
             if seeker.kind is not TokenKind.FIGURE or seeker.perception == 0:
                 continue
             for found in self._search(seeker, seeker.perception, radius).found:
-                if found.token_id not in self._noticed:
-                    self._noticed.add(found.token_id)
-                    news.append((seeker, found))
+                if found.token_id not in known and found.token_id not in news:
+                    news.append(found.token_id)
         if news:
-            self._offer(self._offered + tuple(found.token_id for _seeker, found in news))
+            self._memory.add(news)
+            self._offer(self._offered + tuple(news))
 
     @staticmethod
     def _token(token_id: int, state: TokenState) -> Token:

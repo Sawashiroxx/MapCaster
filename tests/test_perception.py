@@ -223,22 +223,44 @@ def test_walls_count_after_loading_and_open_doors_count_at_once(
     table: tuple[DmWindow, Workspace], tmp_path: Path
 ) -> None:
     dm, tools = table
-    sharp = TokenTemplate("Ayla", TokenKind.FIGURE, perception=20)
-    _place(tools, TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10), 350, 150)
-    _place(tools, sharp, 150, 150)
-    assert dm.notice_panel.shown  # ohne Wand: bemerkt
-    dm.notice_panel.dismiss_action.trigger()
-
     tools.walls.restore([Wall(250, 0, 250, 300, door=True)])
+    _place(tools, TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10), 350, 150)
+    _place(tools, TokenTemplate("Ayla", TokenKind.FIGURE, perception=20), 150, 150)
+    assert not dm.notice_panel.shown  # geschlossene Tür dazwischen
+
     dm.scene_save_chosen.emit(str(tmp_path / "gang.mcscene"))
     dm.map_file_chosen.emit(str(tmp_path / "k.png"))
     dm.scene_open_chosen.emit(str(tmp_path / "gang.mcscene"))
     assert len(tools.walls.walls) == 1
-    assert not dm.notice_panel.shown  # geschlossene Tür: nichts zu bemerken
+    assert not dm.notice_panel.shown  # auch nach dem Laden nicht (Wände zuerst)
 
     tools.walls.toggle_door_near(250, 150, 10)
     assert dm.notice_panel.shown  # Tür auf: jetzt schon
     assert "Netz" in dm.notice_panel.text_label.text()
+
+
+def test_ignored_traps_stay_quiet_after_loading_and_fights_come_back(
+    table: tuple[DmWindow, Workspace], tmp_path: Path
+) -> None:
+    dm, tools = table
+    _place(tools, TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10), 350, 150)
+    ayla = _place(tools, TokenTemplate("Ayla", TokenKind.FIGURE, perception=20), 150, 150)
+    ork = _place(tools, TokenTemplate("Ork 1", TokenKind.MONSTER), 600, 600)
+    assert dm.notice_panel.shown
+    dm.notice_panel.dismiss_action.trigger()
+    tools.initiative.set_score(ayla.token_id, 12)
+    tools.initiative.set_score(ork.token_id, 17)
+    tools.initiative.next_turn()  # Ayla ist dran
+    tools.initiative.next_turn()  # Runde 2, Ork
+    fight = tools.initiative.state
+
+    dm.scene_save_chosen.emit(str(tmp_path / "kampf.mcscene"))
+    dm.map_file_chosen.emit(str(tmp_path / "k.png"))
+    assert not tools.initiative.state.entries
+    dm.scene_open_chosen.emit(str(tmp_path / "kampf.mcscene"))
+    assert not dm.notice_panel.shown  # ignoriert bleibt ignoriert
+    assert tools.initiative.state == fight
+    assert (fight.round, fight.current) == (2, ork.token_id)
 
 
 def test_a_new_map_lets_every_trap_speak_again(

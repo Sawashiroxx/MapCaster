@@ -4,7 +4,7 @@ Karte, Nebel, Raster, Ausschnitt, Token und Wände. Das Dateiformat hat eine
 Versionsnummer, weil noch mehr dazukommt (z. B. Lichter).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from mapcaster.domain.fog import FogSnapshot
@@ -56,7 +56,7 @@ class Scene:
     tokens: tuple[Token, ...] = ()
     walls: tuple[Wall, ...] = ()
     darkness: int = 0
-    initiative: Initiative = Initiative()
+    initiative: Initiative = field(default_factory=Initiative)
     noticed: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
