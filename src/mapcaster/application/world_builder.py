@@ -6,14 +6,14 @@ und loslassen; Rückgängig nimmt einen ganzen Strich zurück.
 
 from collections.abc import Callable
 
-from mapcaster.domain.hex_map import HexMap, HexTerrain, Site
+from mapcaster.domain.hex_map import Cell, HexMap, HexTerrain, Site, Way
 
 DEFAULT_COLUMNS = 40
 DEFAULT_ROWS = 30
 MAX_UNDO = 50
 
-# Werkzeug: Gelände malen oder Ort setzen.
-WorldTool = HexTerrain | Site
+# Werkzeug: Gelände malen, Ort setzen oder Straße/Fluss ziehen.
+WorldTool = HexTerrain | Site | Way
 WorldListener = Callable[[HexMap], None]
 
 
@@ -27,6 +27,8 @@ class WorldBuilder:
         self._undo: list[HexMap] = []
         self._stroke_open = False
         self._stroke_saved = False
+        # Letzte Wabe des Strichs: Straßen und Flüsse verbinden sie mit der nächsten.
+        self._last_cell: Cell | None = None
         self._listeners: list[WorldListener] = []
 
     @property
@@ -71,19 +73,33 @@ class WorldBuilder:
         """Maustaste gedrückt: ab jetzt gehört alles zu einem Strich."""
         self._stroke_open = True
         self._stroke_saved = False
+        self._last_cell = None
 
     def end_stroke(self) -> None:
         """Maustaste losgelassen."""
         self._stroke_open = False
+        self._last_cell = None
 
     def paint(self, column: int, row: int) -> None:
-        """Wendet das Werkzeug auf eine Wabe an."""
+        """Wendet das Werkzeug auf eine Wabe an.
+
+        Straße und Fluss verbinden die Wabe mit der vorigen des Strichs.
+        """
+        tool = self._tool
+        if isinstance(tool, Way):
+            last, self._last_cell = self._last_cell, (column, row)
+            if last is not None:
+                self._apply(lambda target: target.set_way(tool, last, (column, row)))
+            return
         self._apply(lambda target: self._paint_on(target, column, row))
 
     def erase(self, column: int, row: int) -> None:
         """Radiert: erst den Ort, gibt es keinen, wird die Wabe Meer."""
 
         def change(target: HexMap) -> bool:
+            if isinstance(self._tool, Way):
+                # Mit Straße/Fluss in der Hand: nur diese Art an der Wabe wegnehmen.
+                return target.clear_ways_at(self._tool, (column, row))
             if target.site(column, row) is not None:
                 return target.set_site(column, row, None)
             return target.set_terrain(column, row, HexTerrain.SEA)
@@ -94,7 +110,7 @@ class WorldBuilder:
         """Füllt die zusammenhängende Fläche; ein Ort kommt nur auf die eine Wabe."""
 
         def change(target: HexMap) -> bool:
-            if isinstance(self._tool, Site):
+            if not isinstance(self._tool, HexTerrain):
                 return self._paint_on(target, column, row)
             cells = target.same_area(column, row)
             return any([target.set_terrain(*cell, self._tool) for cell in cells])
@@ -125,7 +141,9 @@ class WorldBuilder:
     def _paint_on(self, target: HexMap, column: int, row: int) -> bool:
         if isinstance(self._tool, HexTerrain):
             return target.set_terrain(column, row, self._tool)
-        return target.set_site(column, row, self._tool)
+        if isinstance(self._tool, Site):
+            return target.set_site(column, row, self._tool)
+        return False
 
     def _apply(self, change: Callable[[HexMap], bool]) -> None:
         before = self._map.copy()

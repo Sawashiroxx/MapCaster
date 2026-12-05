@@ -23,6 +23,8 @@ from mapcaster.domain.hex_map import (
     HexMapError,
     HexTerrain,
     Site,
+    Way,
+    edge,
     hex_at,
     hex_center,
     hex_distance,
@@ -44,6 +46,8 @@ def _island() -> HexMap:
     world.set_terrain(3, 2, HexTerrain.MOUNTAINS)
     world.set_site(4, 3, Site.CITY)
     world.set_label(4, 3, "  Tiefen   wacht ")
+    for first, second in (((2, 3), (3, 3)), ((3, 3), (4, 3)), ((4, 3), (5, 3))):
+        world.set_way(Way.ROAD, first, second)
     return world
 
 
@@ -147,8 +151,9 @@ def test_coast_sites_and_partial_redraw(qapp: QApplication) -> None:
     changed = world.copy()
     changed.set_terrain(5, 3, HexTerrain.FOREST)
     changed.set_site(2, 1, Site.CAVE)
+    changed.set_way(Way.RIVER, (5, 3), (5, 2))
     patched = render_hex_map(world, 20)
-    update_hex_image(patched, changed, 20, [(5, 3), (2, 1)])
+    update_hex_image(patched, changed, 20, [(5, 3), (2, 1), (5, 2)])
     whole = render_hex_map(changed, 20)
 
     # Kanten werden beim Teil-Zeichnen minimal anders geglättet (höchstens wenige von 255).
@@ -236,3 +241,46 @@ def test_world_goes_on_the_table_in_fog_without_grid(
     beamer_image = beamer.map_view.grab().toImage()
     middle = beamer_image.pixelColor(beamer_image.width() // 2, beamer_image.height() // 2)
     assert middle == QColor("black")
+
+
+def test_roads_and_rivers_join_neighbors_save_and_draw(qapp: QApplication, tmp_path: Path) -> None:
+    del qapp
+    builder = WorldBuilder(10, 8)
+    builder.tool = Way.ROAD
+    builder.begin_stroke()
+    for cell in ((2, 2), (3, 2), (4, 2), (4, 2), (7, 7)):  # doppelt und Sprung zählen nicht
+        builder.paint(*cell)
+    builder.end_stroke()
+    roads = builder.hex_map.ways(Way.ROAD)
+    assert roads == {edge((2, 2), (3, 2)), edge((3, 2), (4, 2))}
+    assert builder.undo()  # ein Strich, ein Schritt
+    assert not builder.hex_map.ways(Way.ROAD)
+    builder.begin_stroke()
+    builder.paint(2, 2)
+    builder.paint(3, 2)
+    builder.end_stroke()
+    builder.tool = Way.RIVER
+    builder.begin_stroke()
+    for cell in ((2, 3), (3, 3), (3, 4)):
+        builder.paint(*cell)
+    builder.end_stroke()
+    builder.erase(3, 3)  # nimmt nur den Fluss an der Wabe weg
+    assert not builder.hex_map.ways(Way.RIVER)
+    assert builder.hex_map.ways(Way.ROAD)
+
+    world = builder.hex_map
+    assert not world.set_way(Way.ROAD, (0, 0), (5, 5))  # keine Nachbarn
+    path = tmp_path / "welt.mcworld"
+    save_world(path, world)
+    assert load_world(path).to_dict() == world.to_dict()
+    plain = HexMap(5, 5).to_dict()
+    assert "wege" not in plain  # ohne Wege bleibt die Datei wie bisher
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["wege"]["strasse"].append([0, 0, 5, 5])
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(WorldFileError):
+        load_world(path)
+
+    with_road = render_hex_map(world, 20)
+    without = render_hex_map(HexMap.from_dict({**world.to_dict(), "wege": {}}), 20)
+    assert with_road != without

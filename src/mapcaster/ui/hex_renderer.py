@@ -9,6 +9,7 @@ Alle Muster liegen fest an jeder Wabe (kein Zufall): Dasselbe Bild sieht
 bei jedem Zeichnen gleich aus.
 """
 
+import itertools
 from collections.abc import Iterable
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -18,6 +19,7 @@ from mapcaster.domain.hex_map import (
     HexMap,
     HexTerrain,
     Site,
+    Way,
     hex_center,
     hex_corners,
     image_size,
@@ -37,6 +39,10 @@ INK = QColor("#2f2a24")
 COAST = QColor("#24384d")
 GRID = QColor(40, 35, 30, 45)
 SITE_BACKGROUND = QColor("#f6efdd")
+RIVER = QColor("#3c6f9f")
+ROAD = QColor("#7a5a32")
+# So weit (Anteil der Wabengröße) schlängelt sich ein Fluss zur Seite.
+MEANDER_SHARE = 0.22
 LABEL_HALO = QColor(246, 239, 221, 230)
 # Ab dieser Wabengröße (Pixel) lohnen sich Muster und Namen.
 MIN_DETAIL_SIZE = 9.0
@@ -101,6 +107,9 @@ def _paint_area(
     for column, row in cells:
         _paint_cell(painter, hex_map, column, row, size, detail=detail, grid=grid)
     _paint_coasts(painter, hex_map, size, cells)
+    # Immer ganze Linienzüge: Die Kurven hängen von den Nachbarn ab, Teilstücke gäben Knicke.
+    for way in (Way.RIVER, Way.ROAD):
+        _paint_ways(painter, way, sorted(hex_map.ways(way)), size)
     for (column, row), site in hex_map.sites().items():
         if inside(column, row, reach):
             _paint_site(painter, site, *hex_center(column, row, size), size)
@@ -262,6 +271,78 @@ def _edge_neighbors(column: int, row: int) -> list[tuple[int, int]]:
         (column - 1, row),  # links
         (column - 1 + shift, row - 1),  # oben links
     ]
+
+
+def _paint_ways(
+    painter: QPainter, way: Way, edges: list[tuple[tuple[int, int], tuple[int, int]]], size: float
+) -> None:
+    """Flüsse breit, blau und geschwungen, Straßen gestrichelt braun; beide als weiche Kurven."""
+    if way is Way.RIVER:
+        pen = _pen(RIVER, size, 0.17)
+    else:
+        pen = _pen(ROAD, size, 0.09)
+        pen.setStyle(Qt.PenStyle.DashLine)
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for chain in _chains(edges):
+        points = [QPointF(*hex_center(*cell, size)) for cell in chain]
+        if way is Way.RIVER:
+            points = _meander(chain, points, size)
+        painter.drawPath(_smooth(points))
+
+
+def _chains(edges: list[tuple[tuple[int, int], tuple[int, int]]]) -> list[list[tuple[int, int]]]:
+    """Zerlegt die Verbindungen in Linienzüge: Abzweigungen und Enden sind Grenzen."""
+    links: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    for first, second in edges:
+        links.setdefault(first, []).append(second)
+        links.setdefault(second, []).append(first)
+    unused = {tuple(sorted(e)) for e in edges}
+    chains: list[list[tuple[int, int]]] = []
+    # Erst an Enden und Abzweigungen beginnen, dann bleiben nur Ringe übrig.
+    starts = [c for c, n in links.items() if len(n) != 2] + sorted(links)  # noqa: PLR2004
+    for start in starts:
+        for neighbor in sorted(links[start]):
+            if tuple(sorted((start, neighbor))) not in unused:
+                continue
+            chain = [start, neighbor]
+            unused.discard(tuple(sorted((start, neighbor))))
+            while len(links[chain[-1]]) == 2:  # noqa: PLR2004 - mitten im Linienzug
+                following = [c for c in links[chain[-1]] if tuple(sorted((chain[-1], c))) in unused]
+                if not following:
+                    break
+                unused.discard(tuple(sorted((chain[-1], following[0]))))
+                chain.append(following[0])
+            chains.append(chain)
+    return chains
+
+
+def _meander(cells: list[tuple[int, int]], points: list[QPointF], size: float) -> list[QPointF]:
+    """Flüsse: zwischen zwei Waben ein fester, leichter Schlenker (kein Zufall)."""
+    result = [points[0]]
+    for (a, b), (pa, pb) in zip(itertools.pairwise(cells), itertools.pairwise(points), strict=True):
+        dx, dy = pb.x() - pa.x(), pb.y() - pa.y()
+        length = max(1e-6, (dx * dx + dy * dy) ** 0.5)
+        side = 1 if (a[0] * 7 + a[1] * 13 + b[0] * 3 + b[1] * 5) % 2 else -1
+        shift = side * size * MEANDER_SHARE
+        middle = QPointF(
+            (pa.x() + pb.x()) / 2 - dy / length * shift, (pa.y() + pb.y()) / 2 + dx / length * shift
+        )
+        result.extend((middle, pb))
+    return result
+
+
+def _smooth(points: list[QPointF]) -> QPainterPath:
+    """Weiche Kurve durch die Punkte (Ecken werden zu Bögen über die Mittelpunkte)."""
+    path = QPainterPath(points[0])
+    if len(points) == 2:  # noqa: PLR2004 - eine Strecke
+        path.lineTo(points[1])
+        return path
+    for current, following in itertools.pairwise(points[1:]):
+        middle = QPointF((current.x() + following.x()) / 2, (current.y() + following.y()) / 2)
+        path.quadTo(current, middle)
+    path.lineTo(points[-1])
+    return path
 
 
 # --- Orte und Namen ---------------------------------------------------------

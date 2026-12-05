@@ -79,6 +79,19 @@ _SITE_LABELS = {
     Site.PORT: "Hafen",
 }
 
+
+class Way(StrEnum):
+    """Verbindung zwischen zwei Nachbarwaben. Der Wert ist der Name in der Datei."""
+
+    ROAD = "strasse"
+    RIVER = "fluss"
+
+    @property
+    def label(self) -> str:
+        """Anzeigename."""
+        return "Straße" if self is Way.ROAD else "Fluss"
+
+
 # Ein Buchstabe je Gelände, damit eine Zeile in der Datei lesbar bleibt.
 _LETTER = {
     HexTerrain.SEA: "M",
@@ -93,6 +106,12 @@ _LETTER = {
 _FROM_LETTER = {letter: terrain for terrain, letter in _LETTER.items()}
 
 Cell = tuple[int, int]
+Edge = tuple[Cell, Cell]
+
+
+def edge(first: Cell, second: Cell) -> Edge:
+    """Verbindung in fester Reihenfolge, damit A-B und B-A dasselbe sind."""
+    return (first, second) if first <= second else (second, first)
 
 
 class HexMapError(ValueError):
@@ -108,6 +127,7 @@ class HexMap:
     _terrain: list[HexTerrain] = field(init=False, repr=False)
     _sites: dict[Cell, Site] = field(init=False, repr=False, default_factory=dict)
     _labels: dict[Cell, str] = field(init=False, repr=False, default_factory=dict)
+    _ways: dict[Way, set[Edge]] = field(init=False, repr=False, default_factory=dict)
 
     def __post_init__(self) -> None:
         """Prüft die Größe und füllt alles mit Meer.
@@ -123,6 +143,7 @@ class HexMap:
                 msg = f"{name} müssen zwischen {MIN_SIZE} und {MAX_SIZE} liegen."
                 raise HexMapError(msg)
         self._terrain = [HexTerrain.SEA] * (self.columns * self.rows)
+        self._ways = {way: set() for way in Way}
 
     # --- Lesen ------------------------------------------------------------
 
@@ -151,6 +172,10 @@ class HexMap:
     def labels(self) -> dict[Cell, str]:
         """Alle Namen als Kopie."""
         return dict(self._labels)
+
+    def ways(self, way: Way) -> frozenset[Edge]:
+        """Alle Verbindungen einer Art (Straßen oder Flüsse)."""
+        return frozenset(self._ways[way])
 
     def neighbors(self, column: int, row: int) -> list[Cell]:
         """Die sechs Nachbarwaben, soweit sie auf der Karte liegen."""
@@ -222,12 +247,38 @@ class HexMap:
         self._labels[(column, row)] = text
         return changed
 
+    def set_way(self, way: Way, first: Cell, second: Cell, *, present: bool = True) -> bool:
+        """Legt eine Straße oder einen Fluss zwischen zwei Nachbarwaben an oder nimmt ihn weg.
+
+        Returns:
+            ``True``, wenn sich etwas geändert hat. Keine Nachbarn: ``False``.
+        """
+        if not self.contains(*first) or second not in self.neighbors(*first):
+            return False
+        key = edge(first, second)
+        ways = self._ways[way]
+        if present == (key in ways):
+            return False
+        if present:
+            ways.add(key)
+        else:
+            ways.discard(key)
+        return True
+
+    def clear_ways_at(self, way: Way, cell: Cell) -> bool:
+        """Nimmt alle Verbindungen dieser Art an einer Wabe weg."""
+        ways = self._ways[way]
+        touching = {key for key in ways if cell in key}
+        ways -= touching
+        return bool(touching)
+
     def copy(self) -> HexMap:
         """Unabhängige Kopie (für Rückgängig)."""
         clone = HexMap(self.columns, self.rows)
         clone._terrain = list(self._terrain)
         clone._sites = dict(self._sites)
         clone._labels = dict(self._labels)
+        clone._ways = {way: set(edges) for way, edges in self._ways.items()}
         return clone
 
     # --- Datei ------------------------------------------------------------
@@ -252,6 +303,18 @@ class HexMap:
                 {"spalte": c, "zeile": r, "text": text}
                 for (c, r), text in sorted(self._labels.items(), key=lambda item: item[0][::-1])
             ],
+            # Nur wenn vorhanden: Weltkarten ohne Wege bleiben wie bisher.
+            **(
+                {
+                    "wege": {
+                        way.value: [[*a, *b] for a, b in sorted(self._ways[way])]
+                        for way in Way
+                        if self._ways[way]
+                    }
+                }
+                if any(self._ways.values())
+                else {}
+            ),
         }
 
     @classmethod
@@ -296,7 +359,30 @@ class HexMap:
                 msg = f"Ungültiger Name in der Datei: {entry!r}"
                 raise HexMapError(msg)
             hex_map.set_label(column, row, text)
+        hex_map._read_ways(data.get("wege", {}))
         return hex_map
+
+    def _read_ways(self, data: object) -> None:
+        if not isinstance(data, dict):
+            msg = "'wege' muss ein Objekt sein."
+            raise HexMapError(msg)
+        for name, edges in data.items():
+            try:
+                way = Way(name)
+            except ValueError as error:
+                msg = f"Unbekannte Art von Weg: {name!r}"
+                raise HexMapError(msg) from error
+            if not isinstance(edges, list):
+                msg = f"'{name}' muss eine Liste sein."
+                raise HexMapError(msg)
+            for item in edges:
+                valid = isinstance(item, list) and len(item) == 4  # noqa: PLR2004 - zwei Waben
+                numbers = valid and all(
+                    isinstance(v, int) and not isinstance(v, bool) for v in item
+                )
+                if not numbers or not self.set_way(way, (item[0], item[1]), (item[2], item[3])):
+                    msg = f"Ungültiger Weg in der Datei: {item!r}"
+                    raise HexMapError(msg)
 
 
 _EVEN_ROW_STEPS = ((1, 0), (-1, 0), (0, -1), (-1, -1), (0, 1), (-1, 1))

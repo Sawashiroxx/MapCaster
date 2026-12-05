@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Welt-Baukasten: Straßen und Flüsse über die Waben ziehen. Flüsse schlängeln sich, Straßen sind gestrichelt; beide laufen als weiche Kurven.
+
 - Welt-Baukasten (*Datei → Welt-Baukasten …*, `Strg+Umschalt+B`): Weltkarten aus Waben malen, mit Gelände (Meer, Ebene, Wald, Hügel, Berge, Sumpf, Wüste, Schnee), Orten (Stadt, Dorf, Burg, Turm, Tempel, Ruine, Höhle, Hafen) und Namen. Küsten zeichnen sich selbst. Speichern als `.mcworld`, als Bild oder *Auf den Tisch*: im Nebel und ohne Raster, aufgedeckt wird von dir.
 
 - Die Initiative wird mit der Szene gespeichert, auch automatisch: Nach einem Absturz oder Neustart geht der Kampf mit Runde und dem, der dran ist, weiter.
