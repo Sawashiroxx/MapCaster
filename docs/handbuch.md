@@ -267,7 +267,7 @@ Fallen und Rätsel haben einen **SG zum Entdecken** (Vorlagen bringen ihn mit, z
 3. MapCaster zeigt, was die Figur finden kann: versteckte Fallen und Rätsel im Radius, deren SG nicht höher ist. Wände und geschlossene Türen halten die Suche auf.
 4. Was abgehakt ist, wird mit **Aufdecken** den Spielern gezeigt. `Strg+Z` nimmt das zurück.
 
-**Passive Wahrnehmung:** Kommt eine Figur einer versteckten Falle nahe, deren SG nicht über ihrer passiven Wahrnehmung liegt, erscheint oben in der Seitenleiste die Fläche **Bemerkt**. Mit **Aufdecken** sehen die Spieler sie, mit **Ignorieren** bleibt sie versteckt. Jede Falle meldet sich je Karte nur einmal.
+**Passive Wahrnehmung:** Kommt eine Figur einer versteckten Falle nahe, deren SG nicht über ihrer passiven Wahrnehmung liegt, erscheint oben in der Seitenleiste die Fläche **Bemerkt**. Mit **Aufdecken** sehen die Spieler sie, mit **Ignorieren** bleibt sie versteckt. Jede Falle meldet sich je Karte nur einmal, auch nach einem Neustart: Was du ignoriert hast, bleibt still.
 
 MapCaster deckt **nie von selbst** auf. Auf dem Tisch erscheint erst etwas, wenn du es willst. Objekte ohne SG kann MapCaster nicht beurteilen; beim Suchen nennt es sie dir.
 
@@ -304,7 +304,7 @@ Erscheint mit den Kampf-Werkzeugen (**Ansicht → Kampf-Werkzeuge**) als Fläche
 
 **Keine Spoiler:** Versteckte Monster stehen nur am Laptop in der Liste (mit „versteckt“). Am Tisch fehlen sie ganz, ebenso alle, die noch im Nebel stehen. Ist es fast ganz dunkel (Dunkelheit ab 90 %), stehen am Tisch nur die, die im Licht stehen. Blendest du die Kampf-Werkzeuge aus, verschwindet auch die Leiste am Tisch. Ist ein verstecktes Monster dran, ist am Tisch niemand hervorgehoben. Deckst du es auf (`H`), erscheint es an seiner Stelle.
 
-Die Reihenfolge wird nicht in der Szene gespeichert. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
+Die Reihenfolge samt Runde und wer dran ist wird mit der Szene gespeichert, auch automatisch. Nach einem Absturz oder Neustart geht der Kampf genau dort weiter. Holst du eine versehentlich entfernte Figur mit `Strg+Z` zurück, bekommt sie ihren alten Platz wieder.
 
 ## Wände und Türen
 

@@ -359,3 +359,45 @@ def test_hit_points_survive_and_old_files_stay_unchanged(tmp_path: Path, map_fil
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(SceneFileError):
         load_scene(path)
+
+
+def test_fight_and_notices_survive_and_old_files_stay_unchanged(
+    tmp_path: Path, map_file: Path
+) -> None:
+    path, data = _saved(tmp_path, map_file)
+    assert "initiative" not in data
+    assert "noticed" not in data
+    ids = [token["id"] for token in data["tokens"]]
+    data["initiative"] = {
+        "entries": [[ids[1], 18], [ids[0], 12]],
+        "turn": 1,
+        "round": 3,
+        "started": True,
+    }
+    data["noticed"] = [ids[0]]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scene = load_scene(path)
+    assert scene.initiative.current == ids[0]
+    assert (scene.initiative.round, scene.noticed) == (3, (ids[0],))
+    save_scene(path, scene)
+    assert load_scene(path) == scene
+
+
+@pytest.mark.parametrize(
+    "fight",
+    [
+        {"entries": [[1, 99]], "turn": 0, "round": 1, "started": False},
+        {"entries": [[1, 5], [1, 6]], "turn": 0, "round": 1, "started": False},
+        {"entries": [[1, 5]], "turn": 3, "round": 1, "started": False},
+        {"entries": [[1, 5]], "turn": 0, "round": 0, "started": False},
+        {"entries": "x", "turn": 0, "round": 1, "started": False},
+        [],
+    ],
+)
+def test_broken_fights_are_rejected(tmp_path: Path, map_file: Path, fight: object) -> None:
+    path, data = _saved(tmp_path, map_file)
+    data["initiative"] = fight
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SceneFileError):
+        load_scene(path)

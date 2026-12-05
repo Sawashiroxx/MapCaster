@@ -5,6 +5,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Die Initiative wird mit der Szene gespeichert, auch automatisch: Nach einem Absturz oder Neustart geht der Kampf mit Runde und dem, der dran ist, weiter.
+- Die passive Wahrnehmung merkt sich mit der Szene, welche Fallen sie schon gemeldet hat. Ignorierte Fallen melden sich nach dem Neustart nicht wieder.
+
 ## [0.21.0] - 2026-12-05
 
 ### Hinzugefügt

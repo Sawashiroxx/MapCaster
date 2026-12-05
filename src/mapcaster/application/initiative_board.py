@@ -61,6 +61,14 @@ class InitiativeBoard:
             state = state.with_score(token_id, self._parked.pop(token_id))
         self._set(state)
 
+    def restore(self, state: Initiative, present: Iterable[int]) -> None:
+        """Übernimmt den Kampf einer Szene; wer nicht mehr auf der Karte steht, fällt weg."""
+        self._parked.clear()
+        kept = state.without(set(e.token_id for e in state.entries) - set(present))
+        if kept.entries and not 0 <= kept.turn < len(kept.entries):
+            kept = Initiative(kept.entries, 0, kept.round, kept.started)
+        self._set(kept)
+
     def next_turn(self) -> None:
         """Der Nächste ist dran."""
         self._set(self._state.advanced(1))

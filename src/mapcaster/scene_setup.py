@@ -359,7 +359,15 @@ def connect_scenes(
     Returns:
         Der Controller. Er hängt am DM-Fenster und lebt so lange wie dieses.
     """
-    keeper = SceneKeeper(session, tools.fog, tools.table, tools.tokens, tools.walls)
+    keeper = SceneKeeper(
+        session,
+        tools.fog,
+        tools.table,
+        tools.tokens,
+        tools.walls,
+        initiative=tools.initiative,
+        notices=tools.notices,
+    )
     controller = SceneController(dm_window, keeper, service, tools.autosave_file)
     if tools.autosave_file is None:
         return controller
@@ -372,5 +380,7 @@ def connect_scenes(
     tools.table.add_listener(controller.schedule_autosave)
     tools.tokens.add_listener(controller.schedule_autosave)
     tools.walls.add_listener(controller.schedule_autosave)
+    tools.initiative.add_listener(controller.schedule_autosave)
+    tools.notices.add_listener(controller.schedule_autosave)
     QTimer.singleShot(RESTORE_QUESTION_DELAY_MS, controller.offer_restore)
     return controller
