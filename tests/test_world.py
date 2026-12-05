@@ -1,5 +1,6 @@
 """Welt-Baukasten: Hexfelder, Datei, Malen, Zeichnen und "Auf den Tisch"."""
 
+import itertools
 import json
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from mapcaster.domain.hex_map import (
     hex_at,
     hex_center,
     hex_distance,
+    hex_line,
     image_size,
 )
 from mapcaster.domain.version import Version
@@ -284,3 +286,53 @@ def test_roads_and_rivers_join_neighbors_save_and_draw(qapp: QApplication, tmp_p
     with_road = render_hex_map(world, 20)
     without = render_hex_map(HexMap.from_dict({**world.to_dict(), "wege": {}}), 20)
     assert with_road != without
+
+
+def test_rivers_bend_the_same_however_they_grow(qapp: QApplication) -> None:
+    del qapp
+    world = HexMap(14, 18)
+    for row in range(18):
+        for column in range(14):
+            world.set_terrain(column, row, HexTerrain.PLAINS)
+    path = hex_line((6, 0), (6, 15))
+    for first, second in itertools.pairwise(path):
+        world.set_way(Way.RIVER, first, second)
+    before = render_hex_map(world, 20)
+    longer = world.copy()
+    longer.set_way(Way.RIVER, (6, 15), (5, 15))  # unten verlängert
+    after = render_hex_map(longer, 20)
+    top = int(hex_center(0, 8, 20)[1])  # obere Hälfte, weit weg von der Änderung
+    changed = sum(
+        before.pixel(x, y) != after.pixel(x, y) for y in range(top) for x in range(before.width())
+    )
+    assert changed == 0
+
+
+def test_long_names_survive_painting_far_away(qapp: QApplication) -> None:
+    del qapp
+    world = HexMap(100, 12)
+    for row in range(12):
+        for column in range(100):
+            world.set_terrain(column, row, HexTerrain.PLAINS)
+    world.set_label(50, 5, "Das Große Königreich Nordmark")
+    size = 9.0
+    image = render_hex_map(world, size)
+    changed = world.copy()
+    changed.set_terrain(54, 5, HexTerrain.FOREST)
+    update_hex_image(image, changed, size, [(54, 5)])
+    whole = render_hex_map(changed, size)
+
+    def gap(x: int, y: int) -> int:
+        a, b = image.pixelColor(x, y), whole.pixelColor(x, y)
+        return max(abs(a.red() - b.red()), abs(a.green() - b.green()), abs(a.blue() - b.blue()))
+
+    assert max(gap(x, y) for y in range(whole.height()) for x in range(whole.width())) <= 8
+
+
+def test_odd_names_are_refused_instead_of_breaking_the_save(tmp_path: Path) -> None:
+    world = HexMap(5, 5)
+    with pytest.raises(HexMapError, match="ungültiges Zeichen"):
+        world.set_label(1, 1, "Burg\ud800")
+    world._labels[(1, 1)] = "Burg\ud800"  # wie aus einer manipulierten Datei
+    with pytest.raises(WorldFileError):
+        save_world(tmp_path / "w.mcworld", world)

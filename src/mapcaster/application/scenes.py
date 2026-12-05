@@ -68,7 +68,10 @@ class SceneKeeper:
             walls=self._walls.walls,
             darkness=state.darkness,
             initiative=self._initiative.state,
-            noticed=tuple(sorted(self._notices.noticed)),
+            # Nur, was noch auf der Karte steht: Eine neue Figur kann die Nummer erben.
+            noticed=tuple(
+                sorted(self._notices.noticed & {t.token_id for t in self._tokens.tokens})
+            ),
             world=self._travel.world,
             route=self._travel.route,
         )
@@ -101,7 +104,7 @@ class SceneKeeper:
             # Wände zuerst: Wer auf neue Figuren hört (Sicht, Wahrnehmung), rechnet mit ihnen.
             self._walls.restore(scene.walls)
             # Vor den Figuren: Sonst meldet sich beim Laden jede Falle noch einmal.
-            self._notices.restore(scene.noticed)
+            self._notices.restore(set(scene.noticed) & {t.token_id for t in scene.tokens})
             self._tokens.restore(scene.tokens)
             self._initiative.restore(scene.initiative, (t.token_id for t in scene.tokens))
             self._travel.restore(scene.world, scene.route)

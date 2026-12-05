@@ -93,7 +93,7 @@ def _paint_area(
         painter.fillRect(area, COLORS[HexTerrain.SEA])
     detail = size >= MIN_DETAIL_SIZE
     reach = None if area is None else area.adjusted(-2 * size, -2 * size, 2 * size, 2 * size)
-    wide = None if area is None else area.adjusted(*(v * size for v in (-6, -2, 6, 2)))
+    font_px = _label_font(size).pixelSize()
 
     def inside(column: int, row: int, rect: QRectF | None) -> bool:
         return rect is None or rect.contains(QPointF(*hex_center(column, row, size)))
@@ -115,7 +115,7 @@ def _paint_area(
             _paint_site(painter, site, *hex_center(column, row, size), size)
     if detail:
         for (column, row), text in hex_map.labels().items():
-            if inside(column, row, wide):
+            if area is None or _label_rect(text, column, row, size, font_px).intersects(area):
                 _paint_label(painter, text, *hex_center(column, row, size), size)
     painter.end()
 
@@ -321,9 +321,13 @@ def _meander(cells: list[tuple[int, int]], points: list[QPointF], size: float) -
     """Flüsse: zwischen zwei Waben ein fester, leichter Schlenker (kein Zufall)."""
     result = [points[0]]
     for (a, b), (pa, pb) in zip(itertools.pairwise(cells), itertools.pairwise(points), strict=True):
-        dx, dy = pb.x() - pa.x(), pb.y() - pa.y()
+        # Richtung und Seite aus der festen Reihenfolge der beiden Waben: So biegt
+        # der Fluss gleich, egal von welchem Ende aus er gezeichnet wird.
+        low, high = (pa, pb) if a <= b else (pb, pa)
+        first, second = min(a, b), max(a, b)
+        dx, dy = high.x() - low.x(), high.y() - low.y()
         length = max(1e-6, (dx * dx + dy * dy) ** 0.5)
-        side = 1 if (a[0] * 7 + a[1] * 13 + b[0] * 3 + b[1] * 5) % 2 else -1
+        side = 1 if (first[0] * 7 + first[1] * 13 + second[0] * 3 + second[1] * 5) % 2 else -1
         shift = side * size * MEANDER_SHARE
         middle = QPointF(
             (pa.x() + pb.x()) / 2 - dy / length * shift, (pa.y() + pb.y()) / 2 + dx / length * shift
@@ -333,14 +337,22 @@ def _meander(cells: list[tuple[int, int]], points: list[QPointF], size: float) -
 
 
 def _smooth(points: list[QPointF]) -> QPainterPath:
-    """Weiche Kurve durch die Punkte (Ecken werden zu Bögen über die Mittelpunkte)."""
+    """Weiche Kurve durch die Punkte; vorwärts und rückwärts gezeichnet gleich.
+
+    Gerade bis zur ersten Mitte, dann Bögen von Mitte zu Mitte mit dem Punkt
+    dazwischen als Zug, zuletzt gerade zum Ende.
+    """
     path = QPainterPath(points[0])
     if len(points) == 2:  # noqa: PLR2004 - eine Strecke
         path.lineTo(points[1])
         return path
+
+    def middle(a: QPointF, b: QPointF) -> QPointF:
+        return QPointF((a.x() + b.x()) / 2, (a.y() + b.y()) / 2)
+
+    path.lineTo(middle(points[0], points[1]))
     for current, following in itertools.pairwise(points[1:]):
-        middle = QPointF((current.x() + following.x()) / 2, (current.y() + following.y()) / 2)
-        path.quadTo(current, middle)
+        path.quadTo(current, middle(current, following))
     path.lineTo(points[-1])
     return path
 
@@ -432,11 +444,23 @@ SITE_ICONS = {
 }
 
 
-def _paint_label(painter: QPainter, text: str, cx: float, cy: float, size: float) -> None:
+def _label_font(size: float) -> QFont:
     font = QFont()
     font.setFamilies(["Georgia", "Times New Roman", "DejaVu Serif", "serif"])
     font.setBold(True)
     font.setPixelSize(max(9, round(size * 0.42)))
+    return font
+
+
+def _label_rect(text: str, column: int, row: int, size: float, font_px: int) -> QRectF:
+    """Großzügige Fläche, die der Name belegt (breite Schriften eingerechnet)."""
+    cx, cy = hex_center(column, row, size)
+    width = len(text) * font_px * 0.8 + 2 * size
+    return QRectF(cx - width / 2, cy - size, width, size * 2.5 + font_px)
+
+
+def _paint_label(painter: QPainter, text: str, cx: float, cy: float, size: float) -> None:
+    font = _label_font(size)
     path = QPainterPath()
     width = len(text) * font.pixelSize() * 0.55
     path.addText(QPointF(cx - width / 2, cy + size * 0.95), font, text)
