@@ -79,6 +79,7 @@ def test_saved_file_is_readable_json(settings_file: Path) -> None:
         "show_combat": False,
         "units": "metrisch",
         "recent_scenes": [],
+        "search_radius": 3,
     }
 
 

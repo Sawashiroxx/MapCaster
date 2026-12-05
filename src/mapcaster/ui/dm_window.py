@@ -31,7 +31,7 @@ from mapcaster import __version__
 from mapcaster.application.display_profile import ROTATIONS
 from mapcaster.application.fog_tools import FogTool
 from mapcaster.application.themes import Theme
-from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES
+from mapcaster.domain.battle_map import SUPPORTED_MAP_SUFFIXES, VTT_MAP_SUFFIXES
 from mapcaster.domain.display import Display
 from mapcaster.domain.initiative import MAX_SCORE, MIN_SCORE
 from mapcaster.domain.keystone import Keystone
@@ -44,7 +44,9 @@ from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.initiative_panel import InitiativePanel
 from mapcaster.ui.keystone_dialog import KeystoneDialog
 from mapcaster.ui.map_view import MapView
+from mapcaster.ui.notice_panel import NoticePanel
 from mapcaster.ui.sample_map import sample_map_path
+from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
 from mapcaster.ui.table_panel import TablePanel
 from mapcaster.ui.token_dialog import TokenDialog, TokenValues
 from mapcaster.ui.token_panel import TokenPanel
@@ -75,8 +77,11 @@ CALIBRATION_DEFAULT_CM = 30.0
 CALIBRATION_MAX_CM = 1000.0
 # Zoll sind größer als Zentimeter, deshalb eine Stelle mehr.
 CALIBRATION_DECIMALS = {Units.METRIC: 1, Units.IMPERIAL: 2}
-MAP_FILE_FILTER = "Kartenbilder ({})".format(
-    " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
+_IMAGES = " ".join(f"*.{suffix}" for suffix in sorted(SUPPORTED_MAP_SUFFIXES))
+_VTT = " ".join(f"*.{suffix}" for suffix in sorted(VTT_MAP_SUFFIXES))
+MAP_FILE_FILTER = (
+    f"Karten ({_IMAGES} {_VTT});;Kartenbilder ({_IMAGES});;"
+    f"Universal VTT mit Wänden und Türen ({_VTT})"
 )
 NO_RECENT_TEXT = "Noch keine. Mit Szene speichern (Strg+S) legst du welche an."
 NO_HISTORY_TEXT = "Noch keine. Entstehen, wenn du ohne Speichern die Karte wechselst."
@@ -175,6 +180,7 @@ class DmWindow(QMainWindow):
         self.combat_panel.setVisible(False)
         self.initiative_panel = InitiativePanel()
         self.initiative_panel.setVisible(False)
+        self.notice_panel = NoticePanel()
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -204,6 +210,8 @@ class DmWindow(QMainWindow):
         side_layout = QVBoxLayout(cards)
         side_layout.setContentsMargins(0, 0, 0, 0)
         side_layout.setSpacing(12)
+        # Ganz oben: Ein Hinweis soll nicht unten in der Leiste untergehen.
+        side_layout.addWidget(self.notice_panel)
         side_layout.addWidget(self.table_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
@@ -220,7 +228,14 @@ class DmWindow(QMainWindow):
         sidebar.setFrameShape(QFrame.Shape.NoFrame)
         sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         sidebar.setFixedWidth(SIDEBAR_WIDTH)
+        self._sidebar = sidebar
         return sidebar
+
+    def show_notice(self, text: str | None) -> None:
+        """Zeigt oben in der Seitenleiste einen Hinweis (``None`` blendet ihn aus)."""
+        self.notice_panel.show_notice(text)
+        if text is not None:
+            self._sidebar.verticalScrollBar().setValue(0)
 
     def show_map(self, pixmap: QPixmap) -> None:
         """Zeigt eine Karte an Stelle des Hinweistexts und schaltet die Nebel-Werkzeuge frei.
@@ -310,6 +325,22 @@ class DmWindow(QMainWindow):
         self.combat_action.setChecked(visible)
         self.combat_panel.setVisible(visible)
         self.initiative_panel.setVisible(visible)
+
+    def ask_search(self, name: str, radius: int) -> tuple[int, int] | None:
+        """Fragt Wurf und Radius (Felder) ab. ``None``, wenn abgebrochen wurde."""
+        dialog = SearchDialog(name, radius, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        values = dialog.values()
+        dialog.deleteLater()
+        return values if accepted else None
+
+    def ask_reveal(self, text: str, rows: Sequence[tuple[int, str]]) -> tuple[int, ...] | None:
+        """Bietet Gefundenes zum Aufdecken an. ``None``, wenn abgebrochen wurde."""
+        dialog = RevealDialog(text, rows, self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        chosen = dialog.chosen()
+        dialog.deleteLater()
+        return chosen if accepted else None
 
     def ask_damage(self, token: Token) -> int | None:
         """Fragt Schaden ab (Heilung negativ). ``None``, wenn abgebrochen wurde."""

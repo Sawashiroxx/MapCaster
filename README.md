@@ -8,9 +8,9 @@ Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beame
 
 - **Zwei Fenster, ein Rechner:** Am Laptop steuert der Spielleiter, auf dem Tisch sehen die Spieler nur, was freigegeben ist. Ohne Server und ohne Cloud, Internet braucht es nur für die Update-Suche.
 - **Tisch:** Beamer oder Fernseher, im laufenden Spiel ansteckbar. Echter Maßstab, Überblick, Schwarzbild, drehen, dimmen, schräges Bild entzerren. Kalibrierung und Ansicht merkt sich MapCaster je Gerät.
-- **Karten:** PNG, JPG und WEBP öffnen oder im Karten-Baukasten selbst bauen.
+- **Karten:** PNG, JPG und WEBP öffnen, Universal-VTT-Karten (Dungeondraft & Co.) samt Wänden und Türen, oder im Karten-Baukasten selbst bauen.
 - **Nebel:** mit Pinsel und Rechteck, mit Rückgängig. Auf Wunsch lichtet er sich um die Figuren, Wände halten die Sicht auf.
-- **Figuren, Monster, Fallen, Rätsel:** aus Vorlagen oder frei, mit Zuständen und Notizen nur für den Spielleiter.
+- **Figuren, Monster, Fallen, Rätsel:** aus Vorlagen oder frei, mit Zuständen, Trefferpunkten und Notizen nur für den Spielleiter. Suchen mit Wurf und passive Wahrnehmung zeigen dir, welche Falle entdeckt werden kann.
 - **Licht:** Karte abdunkeln, Fackeln und Figuren leuchten, Wände werfen Schatten.
 - **Wände und Türen:** Bildkarten nachzeichnen, Baukasten-Karten bringen sie mit. Türen offen, zu, verschlossen oder geheim.
 - **Kampf-Werkzeuge** (zuschaltbar): Entfernungen messen, Flächen für Zauber. Metrisch oder imperial.

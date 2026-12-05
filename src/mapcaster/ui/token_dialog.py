@@ -8,10 +8,11 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QLineEdit,
+    QSpinBox,
     QWidget,
 )
 
-from mapcaster.domain.token import MAX_NAME_LENGTH, Token, TokenIcon, TokenKind
+from mapcaster.domain.token import MAX_DC, MAX_NAME_LENGTH, Token, TokenIcon, TokenKind
 from mapcaster.domain.units import Units
 from mapcaster.ui.token_panel import (
     LIGHT_TOOLTIP,
@@ -37,6 +38,8 @@ class TokenValues:
         icon: Bild im Objekt.
         hp: Aktuelle Trefferpunkte.
         hp_max: Höchste Trefferpunkte; 0 = ohne TP.
+        dc: SG zum Entdecken; 0 = keiner.
+        perception: Passive Wahrnehmung; 0 = keine.
     """
 
     name: str
@@ -47,6 +50,25 @@ class TokenValues:
     icon: TokenIcon = TokenIcon.NONE
     hp: int = 0
     hp_max: int = 0
+    dc: int = 0
+    perception: int = 0
+
+
+DC_TOOLTIP = "SG zum Entdecken, z. B. 15. Beim Suchen (I) zählt er; leer = keiner"
+PERCEPTION_TOOLTIP = (
+    "Passive Wahrnehmung, z. B. 13. Kommt die Figur einer versteckten Falle nahe,\n"
+    "deren SG nicht höher ist, bekommst du am Laptop einen Hinweis; leer = aus"
+)
+
+
+def dc_box(value: int, tooltip: str) -> QSpinBox:
+    """Eingabe für SG oder passive Wahrnehmung; 0 zeigt einen Strich (keiner)."""
+    box = QSpinBox()
+    box.setRange(0, MAX_DC)
+    box.setSpecialValueText(chr(0x2013))
+    box.setToolTip(tooltip)
+    box.setValue(value)
+    return box
 
 
 class TokenDialog(QDialog):
@@ -80,6 +102,8 @@ class TokenDialog(QDialog):
         # Jetzt: 0 heißt "am Boden", kein Strich wie bei "ohne TP".
         self.hp_box.setSpecialValueText("")
         self._had_hp = token.hp_max > 0
+        self.dc_box = dc_box(token.dc, DC_TOOLTIP)
+        self.perception_box = dc_box(token.perception, PERCEPTION_TOOLTIP)
         self.icon_box = QComboBox()
         for icon in TokenIcon:
             self.icon_box.addItem(icon.label, icon.value)
@@ -103,6 +127,9 @@ class TokenDialog(QDialog):
         # Bilder gibt es für Merkzeichen; Figuren und Monster tragen ihr Kürzel.
         if token.kind in {TokenKind.TRAP, TokenKind.PUZZLE}:
             form.addRow("Bild", self.icon_box)
+            form.addRow("SG Entdecken", self.dc_box)
+        else:
+            form.addRow("Passive Wahrnehmung", self.perception_box)
         form.addRow(self.buttons)
 
     def values(self) -> TokenValues:
@@ -116,6 +143,8 @@ class TokenDialog(QDialog):
             TokenIcon(str(self.icon_box.currentData())),
             self._current_hp(),
             self.hp_max_box.value(),
+            self.dc_box.value(),
+            self.perception_box.value(),
         )
 
     def _current_hp(self) -> int:

@@ -61,6 +61,7 @@ HIDE_SHORTCUT = "H"
 EDIT_SHORTCUT = "F2"
 CONDITIONS_SHORTCUT = "C"
 DAMAGE_SHORTCUT = "P"
+SEARCH_SHORTCUT = "I"  # R ist im Baukasten das Rechteck
 NO_HP_TEXT = chr(0x2013)  # Gedankenstrich: ohne TP
 HP_TOOLTIP = "Trefferpunkte; siehst nur du. 0 = ohne TP"
 NO_SELECTION_TEXT = "Nichts ausgewählt. Klicke ein Objekt auf der Karte an."
@@ -129,6 +130,7 @@ class TokenPanel(Card):
     conditions_requested = Signal()
     remove_requested = Signal()
     damage_requested = Signal()
+    search_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; Vorlagen kommen über :meth:`set_template_source`."""
@@ -254,6 +256,13 @@ class TokenPanel(Card):
             f"Schaden abziehen oder heilen; bei 0 TP tot bzw. bewusstlos (Taste {DAMAGE_SHORTCUT})"
         )
         self.damage_action.triggered.connect(self.damage_requested.emit)
+        self.search_action = QAction("Suchen …", self)
+        self.search_action.setShortcut(QKeySequence(SEARCH_SHORTCUT))
+        self.search_action.setToolTip(
+            f"Wurf eingeben: Welche versteckten Fallen und Rätsel in der Nähe "
+            f"findet die Figur? (Taste {SEARCH_SHORTCUT})"
+        )
+        self.search_action.triggered.connect(self.search_requested.emit)
         self.remove_action = QAction("Entfernen", self)
         self.remove_action.setShortcut(QKeySequence(REMOVE_SHORTCUT))
         self.remove_action.setToolTip("Von der Karte nehmen (Entf)")
@@ -265,7 +274,8 @@ class TokenPanel(Card):
         grid.addWidget(self.button_for(self.notes_action), 1, 1)
         grid.addWidget(self.button_for(self.conditions_action), 2, 0)
         grid.addWidget(self.button_for(self.remove_action), 2, 1)
-        grid.addWidget(self.button_for(self.damage_action), 3, 0, 1, 2)
+        grid.addWidget(self.button_for(self.damage_action), 3, 0)
+        grid.addWidget(self.button_for(self.search_action), 3, 1)
         self.body.addLayout(grid)
 
     # --- Vorlagen ----------------------------------------------------------------
@@ -347,9 +357,18 @@ class TokenPanel(Card):
                 light=self.light_box.value(),
                 icon=self._template_icon(),
                 hp_max=self.hp_box.value(),
+                dc=self._chosen_value("dc"),
+                perception=self._chosen_value("perception"),
             )
         except ValueError:
             return None
+
+    def _chosen_value(self, field: str) -> int:
+        """SG oder passive Wahrnehmung der gewählten Vorlage (die Fläche hat kein Feld dafür)."""
+        chosen = self._chosen_template()
+        if chosen is None or chosen.kind is not self.current_kind:
+            return 0
+        return int(getattr(chosen, field))
 
     def _template_icon(self) -> TokenIcon:
         """Bild der gewählten Vorlage; die Fläche selbst hat kein Feld dafür."""
@@ -389,6 +408,9 @@ class TokenPanel(Card):
         ):
             action.setEnabled(token is not None)
         self.damage_action.setEnabled(token is not None and token.hp_max > 0)
+        self.search_action.setEnabled(
+            token is not None and token.kind in {TokenKind.FIGURE, TokenKind.MONSTER}
+        )
         if token is None:
             self.selection_label.setText(NO_SELECTION_TEXT)
             return
@@ -396,6 +418,10 @@ class TokenPanel(Card):
         text = f"Ausgewählt: {token.name} ({token.kind.label}, {state})"
         if token.hp_max:
             text += f"\nTP {token.hp} / {token.hp_max}"
+        if token.dc:
+            text += f"\nSG {token.dc} zum Entdecken"
+        if token.perception:
+            text += f"\nPassive Wahrnehmung {token.perception}"
         if token.conditions:
             text += "\n" + ", ".join(condition.label for condition in token.conditions)
         if token.notes:

@@ -29,6 +29,7 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `G` `M` | Raster, echter Maßstab |
 | `H` `C` `F2` `Entf` | Ausgewählte Figur: verstecken, Zustände, ändern, entfernen |
 | `P` | Ausgewählte Figur: Schaden abziehen oder heilen (Trefferpunkte) |
+| `I` | Ausgewählte Figur sucht: Wurf eingeben, Fallen und Rätsel in der Nähe finden |
 | `W` `D` `E` | Wand ziehen, Tür ziehen, Wand löschen |
 | `T` `L` `S` | Tür auf/zu, Schloss, Geheimtür |
 | `A` `K` | Kampf: Messen, Kreis (blendet die Kampf-Werkzeuge ein) |
@@ -85,6 +86,15 @@ Ist kein zweiter Bildschirm da, öffnet sich die schwarze Fläche als kleineres 
 1. **Datei → Karte öffnen …** (`Strg+O`).
 2. Ein Kartenbild auswählen: PNG, JPG oder WEBP, bis etwa 16000 × 16000 Pixel. Fotos vom Handy werden richtig herum angezeigt.
 3. Die Karte erscheint am Laptop und, noch komplett im Nebel, auf dem Tisch.
+
+### Karten mit Wänden und Türen (Universal VTT)
+
+Viele fertige Karten gibt es auch als **Universal-VTT-Datei** (`.dd2vtt`, `.uvtt`, `.df2vtt`), z. B. aus Dungeondraft, DungeonFog oder von Kartenzeichnern. Darin stecken Bild, Feldgröße, Wände, Türen und Lichter.
+
+- Einfach über **Datei → Karte öffnen …** wählen. Raster, Wände und Türen sind sofort da, du musst nichts nachzeichnen.
+- Lichter werden zu versteckten Zeichen **Licht 1**, **Licht 2** … Sie leuchten erst, wenn es dunkel ist (siehe [Dunkelheit und Licht](#dunkelheit-und-licht)). Nicht gebraucht? Anklicken und `Entf`.
+- Das Bild legt MapCaster neben seinen Einstellungen im Ordner `importe` ab. Gespeicherte Szenen finden es dort wieder.
+- Geschlossene Türen halten die [Sicht der Figuren](#sicht-der-figuren-zuschaltbar) auf, bis du sie öffnest (`T`).
 
 **Zum Ausprobieren:** **Datei → Beispielkarte öffnen**. "Die versunkene Gruft" hat 25 × 18 Felder, samt Wänden, Türen und passendem Raster.
 
@@ -226,6 +236,21 @@ Gut zu wissen:
 - Ein mittelgroßes Objekt ist genau ein Feld groß.
 - Objekte werden mit der Szene gesichert. Eine neue Karte fängt ohne Objekte an.
 - Die Werte in den eingebauten Vorlagen (SG 15 usw.) sind Vorschläge. Pass sie an deine Gruppe an.
+
+### Fallen entdecken: Suchen und passive Wahrnehmung
+
+Fallen und Rätsel haben einen **SG zum Entdecken** (Vorlagen bringen ihn mit, z. B. Fallgrube 15, Fallendes Netz 10). Figuren haben eine **passive Wahrnehmung** (Vorlagen **Held** und **Gruppe**: 10). Beides änderst du unter **Ändern** (`F2`).
+
+**Suchen** (`I`):
+
+1. Figur anklicken, `I`.
+2. Den Wurf eintragen, z. B. `15`. Der **Radius** (Standard 3 Felder) gilt auch für die passive Wahrnehmung und bleibt gespeichert.
+3. MapCaster zeigt, was die Figur finden kann: versteckte Fallen und Rätsel im Radius, deren SG nicht höher ist. Wände und geschlossene Türen halten die Suche auf.
+4. Was abgehakt ist, wird mit **Aufdecken** den Spielern gezeigt. `Strg+Z` nimmt das zurück.
+
+**Passive Wahrnehmung:** Kommt eine Figur einer versteckten Falle nahe, deren SG nicht über ihrer passiven Wahrnehmung liegt, erscheint oben in der Seitenleiste die Fläche **Bemerkt**. Mit **Aufdecken** sehen die Spieler sie, mit **Ignorieren** bleibt sie versteckt. Jede Falle meldet sich je Karte nur einmal.
+
+MapCaster deckt **nie von selbst** auf. Auf dem Tisch erscheint erst etwas, wenn du es willst. Objekte ohne SG kann MapCaster nicht beurteilen; beim Suchen nennt es sie dir.
 
 ## Kampf-Werkzeuge (zuschaltbar)
 

@@ -5,6 +5,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Universal-VTT-Karten (`.dd2vtt`, `.uvtt`, `.df2vtt` aus Dungeondraft, DungeonFog & Co.) öffnen sich über *Karte öffnen* samt Raster, Wänden, Türen und Lichtern. Nichts mehr nachzeichnen.
+- Fallen und Rätsel haben einen SG zum Entdecken, Figuren eine passive Wahrnehmung (unter *Ändern*, `F2`; die Vorlagen bringen Werte mit).
+- Suchen (`I`): Wurf eintragen, MapCaster zeigt, welche versteckten Fallen und Rätsel die Figur im Radius findet. Wände und geschlossene Türen halten die Suche auf. Aufgedeckt wird nur, was du abhakst.
+- Passive Wahrnehmung: Kommt eine Figur einer passenden Falle nahe, erscheint am Laptop ein Hinweis mit *Aufdecken* oder *Ignorieren*. Am Tisch passiert nichts von selbst.
+
 ### Behoben
 
 - Ein totes Monster (0 TP) bekam beim Umbenennen unter *Ändern* (`F2`) wieder volle TP. Jetzt bleibt 0 eine 0, und das Feld zeigt "0" statt eines Strichs.

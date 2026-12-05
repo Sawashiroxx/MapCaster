@@ -39,7 +39,7 @@ KEYS = (
     Qt.Key.Key_U, Qt.Key.Key_B, Qt.Key.Key_G, Qt.Key.Key_M, Qt.Key.Key_H, Qt.Key.Key_W,
     Qt.Key.Key_D, Qt.Key.Key_E, Qt.Key.Key_T, Qt.Key.Key_L, Qt.Key.Key_S, Qt.Key.Key_A,
     Qt.Key.Key_K, Qt.Key.Key_N, Qt.Key.Key_BracketLeft, Qt.Key.Key_BracketRight,
-    Qt.Key.Key_Delete, Qt.Key.Key_P,
+    Qt.Key.Key_Delete, Qt.Key.Key_P, Qt.Key.Key_I,
 )  # fmt: skip
 
 
@@ -109,6 +109,10 @@ class Chaos:
             "ask_keystone": keystone,
             "ask_token_values": values,
             "ask_damage": lambda _token: rng.choice([None, 0, 3, 50, -10]),
+            "ask_search": lambda _name, radius: rng.choice(
+                [None, (rng.randint(1, 30), rng.choice([1, radius, 24]))]
+            ),
+            "ask_reveal": lambda _text, rows: rng.choice([None, (), tuple(i for i, _row in rows)]),
         }
         # Dialoge beantwortet der Zufall; ein echter Dialog würde den Test anhalten.
         for name, fake in fakes.items():
@@ -186,6 +190,16 @@ class Chaos:
             "ändern": (3, lambda: self.on_selected(dm.token_panel.edit_action)),
             "zustände": (2, lambda: self.on_selected(dm.token_panel.conditions_action)),
             "initiative": (6, self.fight),
+            "suchen": (3, lambda: self.on_selected(dm.token_panel.search_action)),
+            "hinweis": (
+                2,
+                lambda: self.pick(
+                    [
+                        dm.notice_panel.reveal_action,
+                        dm.notice_panel.dismiss_action,
+                    ]
+                ),
+            ),
             "kampf_ein_aus": (2, dm.combat_action.trigger),
             "kalibrieren": (2, dm.grid_panel.calibrate_action.trigger),
             "raster": (2, lambda: dm.grid_panel.cell_size.setValue(rng.choice([1, 30, 100, 300]))),
