@@ -201,7 +201,9 @@ def start_ui(
     connect_builder(
         dm_window, session, tools.walls, table, None if autosave is None else autosave.parent
     )
-    connect_world_builder(dm_window, session, table, tools.travel)
+    connect_world_builder(
+        dm_window, session, table, tools.travel, None if autosave is None else autosave.parent
+    )
     _connect_fog(dm_window, beamer_window, fog)
     tabletop = connect_table_display(dm_window, beamer_window, table, service)
     _connect_table(dm_window, beamer_window, table, tabletop)

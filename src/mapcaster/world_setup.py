@@ -11,6 +11,8 @@ auf" zeigt die ganze Karte, wenn die Spieler eine gefunden haben.
 import logging
 from pathlib import Path
 
+from PySide6.QtCore import QObject, QTimer
+
 from mapcaster.application.map_session import MapLoadError, MapSession
 from mapcaster.application.table_view import TableView
 from mapcaster.application.travel_board import TravelBoard
@@ -24,6 +26,76 @@ from mapcaster.ui.hex_renderer import render_hex_map
 from mapcaster.ui.world_window import WorldWindow
 
 logger = logging.getLogger(__name__)
+
+AUTOSAVE_NAME = "weltkarte.mcworld"
+PREVIOUS_NAME = "weltkarte-verworfen.mcworld"
+AUTOSAVE_DELAY_MS = 2000
+
+
+class WorldAutosave(QObject):
+    """Sichert die Weltkarte im Bau, damit ein Absturz nichts kostet.
+
+    Wie beim Karten-Baukasten: nur solange es Ungespeichertes gibt;
+    Verworfenes bleibt einmal als :data:`PREVIOUS_NAME` liegen.
+    """
+
+    def __init__(self, window: WorldWindow, builder: WorldBuilder, folder: Path) -> None:
+        """Verbindet Fenster und Baukasten; ``folder`` ist der Ordner der Sicherung."""
+        super().__init__(window)
+        self._window = window
+        self._builder = builder
+        self._file = folder / AUTOSAVE_NAME
+        self._previous = folder / PREVIOUS_NAME
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(AUTOSAVE_DELAY_MS)
+        self._timer.timeout.connect(self.save_now)
+        builder.add_listener(lambda _map: self._timer.start())
+        window.discarding.connect(lambda: self._save(self._previous))
+        window.settled.connect(self._clear)
+
+    def save_now(self) -> None:
+        """Sichert sofort, wenn es etwas Ungespeichertes gibt."""
+        self._timer.stop()
+        if self._window.is_dirty:
+            self._save(self._file)
+
+    def offer_restore(self) -> None:
+        """Fragt, ob eine gesicherte Weltkarte von letztem Mal weitergebaut werden soll."""
+        if not self._file.is_file():
+            return
+        try:
+            hex_map = load_world(self._file)
+        except WorldFileError:
+            logger.exception("Gesicherte Weltkarte ist nicht lesbar.")
+            self._set_aside()
+            return
+        if self._window.ask_yes_no(
+            "Letzte Weltkarte", "Die letzte Weltkarte wurde nicht gespeichert. Weiterbauen?"
+        ):
+            self._builder.load(hex_map)
+        else:
+            self._set_aside()
+
+    def _set_aside(self) -> None:
+        try:
+            self._file.replace(self._previous)
+        except OSError:
+            logger.exception("Gesicherte Weltkarte konnte nicht umbenannt werden.")
+
+    def _save(self, path: Path) -> None:
+        try:
+            save_world(path, self._builder.hex_map)
+        except WorldFileError:
+            logger.exception("Weltkarte konnte nicht gesichert werden.")
+
+    def _clear(self) -> None:
+        self._timer.stop()
+        try:
+            self._file.unlink(missing_ok=True)
+        except OSError:
+            logger.exception("Alte Sicherung der Weltkarte konnte nicht entfernt werden.")
+
 
 # Waben am Tisch: 48 px von der Mitte zur Spitze (gut 80 px breit).
 TABLE_HEX_SIZE = 48.0
@@ -130,18 +202,28 @@ def _put_on_table(  # noqa: PLR0913 - alles, was "Auf den Tisch" berührt
 
 
 def connect_world_builder(
-    dm_window: DmWindow, session: MapSession, table: TableView, travel: TravelBoard
+    dm_window: DmWindow,
+    session: MapSession,
+    table: TableView,
+    travel: TravelBoard,
+    autosave_folder: Path | None = None,
 ) -> None:
     """Öffnet den Welt-Baukasten über das Menü (ein Fenster, wird wiederverwendet)."""
     windows: list[WorldWindow] = []
 
     def open_world() -> None:
+        autosave: WorldAutosave | None = None
         if not windows:
-            windows.append(create_world_window(session, table, travel))
+            window = create_world_window(session, table, travel)
+            windows.append(window)
+            if autosave_folder is not None:
+                autosave = WorldAutosave(window, window.builder, autosave_folder)
         window = windows[0]
         window.show()
         window.raise_()
         window.activateWindow()
+        if autosave is not None:
+            autosave.offer_restore()
 
     def may_quit() -> bool:
         if not windows or not windows[0].isVisible():

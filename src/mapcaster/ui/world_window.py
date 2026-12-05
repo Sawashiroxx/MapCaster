@@ -79,12 +79,16 @@ class WorldWindow(QMainWindow):
         save_file_chosen: Weltkarte speichern (Pfad).
         export_file_chosen: Als Bild speichern (Pfad).
         show_on_table_requested: Karte im DM-Fenster und am Tisch öffnen.
+        discarding: Ungespeichertes wird gleich verworfen (Sicherung aufheben).
+        settled: Nichts Ungespeichertes mehr (Sicherung kann weg).
     """
 
     open_file_chosen = Signal(str)
     save_file_chosen = Signal(str)
     export_file_chosen = Signal(str)
     show_on_table_requested = Signal()
+    discarding = Signal()
+    settled = Signal()
 
     def __init__(self, builder: WorldBuilder, parent: QWidget | None = None) -> None:
         """Baut das Fenster auf und zeigt die Karte des Baukastens."""
@@ -92,6 +96,7 @@ class WorldWindow(QMainWindow):
         self.setWindowTitle(WINDOW_TITLE)
         self.resize(1300, 850)
         self._builder = builder
+        self.builder = builder
         self._dirty = False
         self._shown: tuple[HexMap, QImage, float] | None = None
         self._last_dir = str(Path.home())
@@ -254,6 +259,11 @@ class WorldWindow(QMainWindow):
         """Nach Speichern oder Öffnen: keine ungespeicherten Änderungen."""
         self._dirty = False
         self._update_title()
+        self.settled.emit()
+
+    def _announce_discard(self) -> None:
+        if self._dirty:
+            self.discarding.emit()
 
     def _choose_tool(self, tool: WorldTool) -> None:
         self._builder.tool = tool
@@ -343,6 +353,7 @@ class WorldWindow(QMainWindow):
     def _new_map(self) -> None:
         if not self._confirm_discard():
             return
+        self._announce_discard()
         try:
             self._builder.new_map(self.columns_box.value(), self.rows_box.value())
         except HexMapError as error:  # Spinboxen verhindern das, aber sicher ist sicher
@@ -358,6 +369,7 @@ class WorldWindow(QMainWindow):
         )
         if path:
             self._last_dir = str(Path(path).parent)
+            self._announce_discard()
             self.open_file_chosen.emit(path)
 
     def _choose_save_file(self) -> None:
@@ -390,6 +402,8 @@ class WorldWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Name von Qt
         """Fragt vor dem Schließen nach, wenn noch nicht gespeichert wurde."""
         if self._confirm_discard():
+            self._announce_discard()
+            self.settled.emit()
             event.accept()
         else:
             event.ignore()
