@@ -34,6 +34,7 @@ from mapcaster.domain.hex_map import (
     HexMapError,
     HexTerrain,
     Site,
+    Way,
 )
 from mapcaster.ui.card import Card
 from mapcaster.ui.hex_renderer import render_hex_map, update_hex_image
@@ -45,6 +46,7 @@ PROJECT_FILTER = "MapCaster-Weltkarte (*.mcworld)"
 IMAGE_FILTER = "PNG-Bild (*.png)"
 HINT_TEXT = (
     "Links malen, rechts radieren (wird Meer).\n"
+    "Straße/Fluss: über die Waben ziehen; rechts nimmt sie weg.\n"
     "Namen: Modus Namen, dann Wabe anklicken.\nStrg+Z macht rückgängig."
 )
 # Vorschau: so groß, dass die Karte etwa 1600 px breit wird.
@@ -130,6 +132,7 @@ class WorldWindow(QMainWindow):
         side_layout.addWidget(self._mode_card())
         side_layout.addWidget(self._tool_card("Gelände", tuple((t, t.label) for t in HexTerrain)))
         side_layout.addWidget(self._tool_card("Orte", tuple((s, s.label) for s in Site)))
+        side_layout.addWidget(self._tool_card("Wege", tuple((w, w.label) for w in Way)))
         side_layout.addWidget(self._map_card())
         hint = QLabel(HINT_TEXT)
         hint.setObjectName("cardHint")
@@ -370,6 +373,9 @@ def _changed_cells(old: HexMap, new: HexMap) -> list[tuple[int, int]]:
         for column in range(new.columns)
         if old.terrain(column, row) is not new.terrain(column, row)
     ]
+    for way in Way:
+        for first, second in old.ways(way) ^ new.ways(way):
+            cells.extend((first, second))
     for mapping_old, mapping_new in ((old.sites(), new.sites()), (old.labels(), new.labels())):
         cells.extend(
             cell

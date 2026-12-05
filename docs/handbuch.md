@@ -153,13 +153,14 @@ Für die große Übersicht: eine Weltkarte aus Waben (Hexfeldern), z. B. wenn di
 2. Links ein **Gelände** wählen (Ebene, Wald, Hügel, Berge, Sumpf, Wüste, Schnee, Meer) und mit der linken Maustaste malen. Die rechte Maustaste macht die Wabe wieder zu Meer. Küsten zeichnen sich selbst.
 3. **Füllen** (`F`): ein Klick füllt zusammenhängendes gleiches Gelände.
 4. **Orte**: Stadt, Dorf, Burg, Turm, Tempel, Ruine, Höhle, Hafen. Wählen und auf eine Wabe klicken; rechts klicken entfernt den Ort.
-5. **Namen**: Modus *Namen*, dann eine Wabe anklicken und den Namen eintippen (leer = keiner).
-6. **Speichern …** sichert die Weltkarte zum Weiterbauen (`.mcworld`), **Als Bild …** als PNG.
-7. **Auf den Tisch** (`Strg+Enter`): Die Weltkarte öffnet sich wie jede Karte, **komplett im Nebel und ohne Raster**. Du deckst auf, was die Gruppe kennt, oder alles mit **Alles auf**, wenn sie eine vollständige Karte gefunden hat. Die Gruppe setzt du als Figur und verschiebst sie.
+5. **Wege**: *Straße* oder *Fluss* wählen und mit gedrückter linker Maustaste über die Waben ziehen. Flüsse schlängeln sich, Straßen sind gestrichelt. Rechts über eine Wabe ziehen nimmt Straße bzw. Fluss dort weg.
+6. **Namen**: Modus *Namen*, dann eine Wabe anklicken und den Namen eintippen (leer = keiner).
+7. **Speichern …** sichert die Weltkarte zum Weiterbauen (`.mcworld`), **Als Bild …** als PNG.
+8. **Auf den Tisch** (`Strg+Enter`): Die Weltkarte öffnet sich wie jede Karte, **komplett im Nebel und ohne Raster**. Du deckst auf, was die Gruppe kennt, oder alles mit **Alles auf**, wenn sie eine vollständige Karte gefunden hat. Die Gruppe setzt du als Figur und verschiebst sie.
 
 `Strg+Z` nimmt im Welt-Baukasten den letzten Strich zurück. Mit der Szene gespeichert, bleibt der aufgedeckte Stand erhalten.
 
-**Geplant:** Straßen und Flüsse, ein Reiseweg mit Tagesmärschen und Orte, die per Klick ihre Szene öffnen.
+**Geplant:** ein Reiseweg mit Tagesmärschen und Orte, die per Klick ihre Szene öffnen.
 
 ## Was der Tisch zeigt
 
