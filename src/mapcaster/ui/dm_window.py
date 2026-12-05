@@ -88,6 +88,7 @@ MAP_FILE_FILTER = (
     f"Karten ({_IMAGES} {_VTT});;Kartenbilder ({_IMAGES});;"
     f"Universal VTT mit Wänden und Türen ({_VTT})"
 )
+HANDOUT_FILTER = f"Bilder ({_IMAGES})"
 NO_RECENT_TEXT = "Noch keine. Mit Szene speichern (Strg+S) legst du welche an."
 NO_HISTORY_TEXT = "Noch keine. Entstehen, wenn du ohne Speichern die Karte wechselst."
 
@@ -382,6 +383,11 @@ class DmWindow(QMainWindow):
             MAX_HP,
         )
         return value if accepted else None
+
+    def ask_handout_file(self) -> str | None:
+        """Fragt nach dem Bild für die Spieler. ``None``, wenn abgebrochen wurde."""
+        path, _filter = QFileDialog.getOpenFileName(self, "Handout zeigen", "", HANDOUT_FILTER)
+        return path or None
 
     def ask_effect(self, name: str) -> tuple[str, int] | None:
         """Fragt Name und Runden eines Effekts ab. ``None``, wenn abgebrochen wurde."""

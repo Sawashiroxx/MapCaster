@@ -524,6 +524,14 @@ class MapView(QWidget):
         self.update()
         self.resized.emit()
 
+    def copy_display_from(self, other: MapView) -> None:
+        """Übernimmt Drehung, Rand, Entzerrung und Helligkeit (z. B. für ein Handout)."""
+        self._rotation = other._rotation
+        self._margins = other._margins
+        self._keystone = other._keystone
+        self._brightness = other._brightness
+        self.update()
+
     def show_margin_frame(self, visible: bool) -> None:
         """Weißer Rahmen an der Innenkante des Rands (nur beim Einstellen)."""
         self._margin_frame = visible
