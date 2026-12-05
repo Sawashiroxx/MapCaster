@@ -29,7 +29,7 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `G` `M` | Raster, echter Maßstab |
 | `H` `C` `F2` `Entf` | Ausgewählte Figur: verstecken, Zustände, ändern, entfernen |
 | `P` | Ausgewählte Figur: Schaden abziehen oder heilen (Trefferpunkte) |
-| `R` | Ausgewählte Figur sucht: Wurf eingeben, Fallen und Rätsel in der Nähe finden |
+| `I` | Ausgewählte Figur sucht: Wurf eingeben, Fallen und Rätsel in der Nähe finden |
 | `W` `D` `E` | Wand ziehen, Tür ziehen, Wand löschen |
 | `T` `L` `S` | Tür auf/zu, Schloss, Geheimtür |
 | `A` `K` | Kampf: Messen, Kreis (blendet die Kampf-Werkzeuge ein) |
@@ -241,9 +241,9 @@ Gut zu wissen:
 
 Fallen und Rätsel haben einen **SG zum Entdecken** (Vorlagen bringen ihn mit, z. B. Fallgrube 15, Fallendes Netz 10). Figuren haben eine **passive Wahrnehmung** (Vorlagen **Held** und **Gruppe**: 10). Beides änderst du unter **Ändern** (`F2`).
 
-**Suchen** (`R`):
+**Suchen** (`I`):
 
-1. Figur anklicken, `R`.
+1. Figur anklicken, `I`.
 2. Den Wurf eintragen, z. B. `15`. Der **Radius** (Standard 3 Felder) gilt auch für die passive Wahrnehmung und bleibt gespeichert.
 3. MapCaster zeigt, was die Figur finden kann: versteckte Fallen und Rätsel im Radius, deren SG nicht höher ist. Wände und geschlossene Türen halten die Suche auf.
 4. Was abgehakt ist, wird mit **Aufdecken** den Spielern gezeigt. `Strg+Z` nimmt das zurück.

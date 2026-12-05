@@ -183,7 +183,7 @@ def test_search_with_a_roll_offers_what_can_be_found(
     rune = _place(tools, by_name["Feuerrune"], 150, 450)  # SG 15
     _place(tools, by_name["Hebelrätsel"], 250, 250)  # ohne SG
     goblin = _place(tools, TokenTemplate("Goblin 1", TokenKind.MONSTER), 150, 150)
-    assert panel.search_action.shortcut().toString() == "R"
+    assert panel.search_action.shortcut().toString() == "I"
     assert panel.search_action.isEnabled()
 
     asked: list[tuple[str, list[tuple[int, str]]]] = []

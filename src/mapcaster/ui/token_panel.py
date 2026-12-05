@@ -61,7 +61,7 @@ HIDE_SHORTCUT = "H"
 EDIT_SHORTCUT = "F2"
 CONDITIONS_SHORTCUT = "C"
 DAMAGE_SHORTCUT = "P"
-SEARCH_SHORTCUT = "R"
+SEARCH_SHORTCUT = "I"  # R ist im Baukasten das Rechteck
 NO_HP_TEXT = chr(0x2013)  # Gedankenstrich: ohne TP
 HP_TOOLTIP = "Trefferpunkte; siehst nur du. 0 = ohne TP"
 NO_SELECTION_TEXT = "Nichts ausgewählt. Klicke ein Objekt auf der Karte an."

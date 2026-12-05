@@ -54,7 +54,7 @@ class TokenValues:
     perception: int = 0
 
 
-DC_TOOLTIP = "SG zum Entdecken, z. B. 15. Beim Suchen (R) zählt er; leer = keiner"
+DC_TOOLTIP = "SG zum Entdecken, z. B. 15. Beim Suchen (I) zählt er; leer = keiner"
 PERCEPTION_TOOLTIP = (
     "Passive Wahrnehmung, z. B. 13. Kommt die Figur einer versteckten Falle nahe,\n"
     "deren SG nicht höher ist, bekommst du am Laptop einen Hinweis; leer = aus"

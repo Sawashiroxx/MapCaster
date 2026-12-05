@@ -1,6 +1,6 @@
 """Steckt Suchen und passive Wahrnehmung zusammen (Teil der Composition Root wie ``app.py``).
 
-- **Suchen** (`R`): Wurf der ausgewählten Figur eingeben; MapCaster zeigt, was
+- **Suchen** (`I`): Wurf der ausgewählten Figur eingeben; MapCaster zeigt, was
   sie in Reichweite finden kann, und du hakst ab, was aufgedeckt wird.
 - **Passive Wahrnehmung**: Kommt eine Figur einer versteckten Falle nahe,
   deren SG nicht über ihrer passiven Wahrnehmung liegt, erscheint am Laptop
