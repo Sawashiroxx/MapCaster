@@ -21,7 +21,10 @@ from mapcaster.application.updates import ReleaseInfo
 from mapcaster.domain.fog import FogLayer
 from mapcaster.domain.grid import GridSpec
 from mapcaster.domain.scene import Scene
+from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.domain.version import Version
+from mapcaster.domain.wall import Wall
 from mapcaster.persistence.scene_file import load_scene, save_scene
 from mapcaster.persistence.scene_history import MAX_ENTRIES
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
@@ -59,6 +62,7 @@ class Table:
         self.fog = FogEditor()
         self.table = TableView(40.0)
         self.session = MapSession(QtImageSizeReader())
+        self.tools = Workspace(fog=self.fog, table=self.table, autosave_file=autosave)
         service = SettingsService(
             AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
         )
@@ -67,7 +71,7 @@ class Table:
             service,
             self.session,
             _NoUpdates(),
-            Workspace(fog=self.fog, table=self.table, autosave_file=autosave),
+            self.tools,
         )
         qtbot.addWidget(self.dm)
         qtbot.addWidget(self.beamer)
@@ -597,3 +601,40 @@ def test_opening_the_oldest_state_does_not_throw_it_away(
     assert not messages.errors
     assert (folder / f"{start:stand-%Y%m%d-%H%M%S-%f}-bau0.mcscene").is_file()
     assert (folder / f"{start:stand-%Y%m%d-%H%M%S-%f}-bau0-karte.png").is_file()
+
+
+def test_autosave_keeps_figures_walls_and_darkness(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Nicht nur Nebel und Raster: auch Figuren, Wände und Dunkelheit überleben einen Absturz."""
+    Messages(monkeypatch)
+    autosave = tmp_path / "config" / "zuletzt.mcscene"
+    first = Table(qtbot, qapp, tmp_path, autosave)
+    _play(first, map_file)
+    qtbot.waitUntil(autosave.is_file, timeout=2000)
+
+    def saved() -> Scene:
+        return load_scene(autosave)
+
+    tokens = first.tools.tokens
+    ork = tokens.place(
+        TokenTemplate("Ork 1", TokenKind.MONSTER, hidden=True, hp_max=15, dc=12), 100, 80
+    )
+    tokens.damage(ork.token_id, 6)
+    qtbot.waitUntil(lambda: bool(saved().tokens) and saved().tokens[0].hp == 9, timeout=2000)
+    first.tools.walls.restore(
+        [Wall(10, 10, 200, 10), Wall(10, 10, 10, 150, door=True, secret=True)]
+    )
+    qtbot.waitUntil(lambda: len(saved().walls) == 2, timeout=2000)
+    first.table.set_darkness(70)
+    qtbot.waitUntil(lambda: saved().darkness == 70, timeout=2000)
+    before = (tokens.tokens, first.tools.walls.walls)
+
+    second = Table(qtbot, qapp, tmp_path, autosave)
+    qtbot.waitUntil(lambda: second.session.current_map is not None, timeout=2000)
+    assert (second.tools.tokens.tokens, second.tools.walls.walls) == before
+    assert second.table.state.darkness == 70

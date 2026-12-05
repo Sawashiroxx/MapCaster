@@ -25,7 +25,7 @@ def _quit_action(window: DmWindow) -> QAction:
     menus = window.menuBar().findChildren(QMenu)
     file_menus = [m for m in menus if m.title() == "&Datei"]
     assert len(file_menus) == 1, "Menü 'Datei' fehlt"
-    actions = [a for a in file_menus[0].actions() if a.text() == "&Beenden"]
+    actions = [a for a in file_menus[0].actions() if a.text() == "B&eenden"]
     assert len(actions) == 1, "Eintrag 'Beenden' fehlt"
     return actions[0]
 

@@ -239,3 +239,21 @@ def test_walls_count_after_loading_and_open_doors_count_at_once(
     tools.walls.toggle_door_near(250, 150, 10)
     assert dm.notice_panel.shown  # Tür auf: jetzt schon
     assert "Netz" in dm.notice_panel.text_label.text()
+
+
+def test_a_new_map_lets_every_trap_speak_again(
+    table: tuple[DmWindow, Workspace], tmp_path: Path
+) -> None:
+    dm, tools = table
+    net = TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10)
+    hero = TokenTemplate("Ayla", TokenKind.FIGURE, perception=12)
+    _place(tools, net, 350, 150)
+    _place(tools, hero, 150, 150)
+    assert dm.notice_panel.shown
+    dm.notice_panel.dismiss_action.trigger()
+
+    dm.map_file_chosen.emit(str(tmp_path / "k.png"))  # neue Karte, gleiche Lage
+    assert not dm.notice_panel.shown
+    _place(tools, net, 350, 150)
+    _place(tools, hero, 150, 150)
+    assert dm.notice_panel.shown
