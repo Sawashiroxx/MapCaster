@@ -131,6 +131,8 @@ class SceneController:
         # Zuletzt beiseitegelegt, damit nichts doppelt landet.
         self._kept: Scene | None = None
         self._opening = False
+        # Datei, die gerade geöffnet wird: Das Aufräumen alter Stände lässt sie stehen.
+        self._opening_file: Path | None = None
         self._warned = False
         self._timer = QTimer(dm_window)
         self._timer.setSingleShot(True)
@@ -200,7 +202,7 @@ class SceneController:
             logger.exception("Stand nicht beiseitegelegt.")
             return error
         self._kept = scene
-        self._history.prune(scene.map_path)
+        self._history.prune(scene.map_path, self._opening_file)
         self._show_history()
         return None
 
@@ -263,6 +265,7 @@ class SceneController:
     def open_file(self, path: Path) -> bool:
         """Öffnet eine Szene; bei Fehlern bleibt alles, wie es war."""
         self._opening = True
+        self._opening_file = path
         try:
             scene = load_scene(path)
             fog_restored = self._keeper.apply(scene)
@@ -272,6 +275,7 @@ class SceneController:
             return False
         finally:
             self._opening = False
+            self._opening_file = None
         if not fog_restored:
             self._window.show_info(
                 "Die Karte hat sich seit dem Speichern verändert.\n"

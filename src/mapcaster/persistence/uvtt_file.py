@@ -89,13 +89,14 @@ def read_uvtt(path: Path) -> UvttMap:
         if path.stat().st_size > MAX_FILE_BYTES:
             msg = f"'{path.name}' ist größer als {MAX_FILE_BYTES // (1024 * 1024)} MB."
             raise UvttError(msg)
-        data = json.loads(path.read_text(encoding="utf-8"))
+        # utf-8-sig: Manche Windows-Programme schreiben ein BOM an den Anfang.
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         msg = f"'{path.name}' lässt sich nicht lesen: {error}"
         raise UvttError(msg) from error
     try:
         uvtt = _from_dict(data)
-    except (KeyError, TypeError, ValueError, OverflowError, binascii.Error) as error:
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError, binascii.Error) as error:
         msg = f"'{path.name}' ist keine gültige Universal-VTT-Karte ({error})."
         raise UvttError(msg) from error
     logger.info(
@@ -141,6 +142,18 @@ def _image(encoded: object) -> tuple[bytes, str]:
     raise ValueError(msg)
 
 
+# So nah (Anteil eines Felds) an einer Tür liegt eine Wand "unter" ihr.
+DOOR_TOLERANCE_SHARE = 0.05
+
+
+def _under(wall: Wall, door: Wall, tolerance: float) -> bool:
+    """Ob die Wand ganz auf der Türstrecke liegt."""
+    return (
+        door.distance_to(wall.x0, wall.y0) <= tolerance
+        and door.distance_to(wall.x1, wall.y1) <= tolerance
+    )
+
+
 def _from_dict(data: Any) -> UvttMap:
     if not isinstance(data, dict) or "resolution" not in data:
         msg = "Es fehlt die Angabe zur Auflösung."
@@ -165,12 +178,20 @@ def _from_dict(data: Any) -> UvttMap:
                 for start, end in itertools.pairwise(corners)
                 if math.dist(start, end) >= MIN_WALL_LENGTH
             )
+    doors: list[Wall] = []
     for portal in _list(data.get("portals", []), "Türen"):
         bounds = _list(portal["bounds"], "Türgrenzen")
+        if len(bounds) < 2:  # noqa: PLR2004 - Anfang und Ende
+            continue
         start, end = point(bounds[0]), point(bounds[-1])
         if math.dist(start, end) >= MIN_WALL_LENGTH:
             closed = portal.get("closed", True)
-            walls.append(Wall(*start, *end, door=True, open=closed is False))
+            doors.append(Wall(*start, *end, door=True, open=closed is False))
+    # Manche Programme legen unter jede Tür noch eine Wand: Die hielte die
+    # Sicht auch bei offener Tür auf.
+    tolerance = cell * DOOR_TOLERANCE_SHARE
+    walls = [wall for wall in walls if not any(_under(wall, door, tolerance) for door in doors)]
+    walls.extend(doors)
     if len(walls) > MAX_WALLS:
         msg = f"Mehr als {MAX_WALLS} Wände."
         raise ValueError(msg)

@@ -128,9 +128,13 @@ def test_undo_never_reveals_anything_new(table: Table) -> None:
     fog = table.tools.fog.fog
     assert fog is not None
     last = fog.revealed_fraction()
+    cells = fog.cells
     for _n in range(5):  # zwei Züge, zweimal Aufdecken, Einschalten
         table.dm.undo_requested.emit()
-        assert fog.revealed_fraction() <= last
+        # Keine Zelle darf aufgehen, die vorher zu war (nicht nur die Menge zählt).
+        now = fog.cells
+        assert all(after >= before for before, after in zip(cells, now, strict=True))
+        cells = now
         last = fog.revealed_fraction()
 
     assert last == 0.0

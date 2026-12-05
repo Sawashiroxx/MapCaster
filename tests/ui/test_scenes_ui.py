@@ -1,6 +1,8 @@
 """UI-Tests für Szenen: Speichern, Öffnen, Auto-Speichern, Fortsetzen nach Neustart."""
 
 import os
+import shutil
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,8 +18,15 @@ from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableView
 from mapcaster.application.updates import ReleaseInfo
+from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.scene import Scene
+from mapcaster.domain.token import TokenKind
+from mapcaster.domain.token_template import TokenTemplate
 from mapcaster.domain.version import Version
-from mapcaster.persistence.scene_file import load_scene
+from mapcaster.domain.wall import Wall
+from mapcaster.persistence.scene_file import load_scene, save_scene
+from mapcaster.persistence.scene_history import MAX_ENTRIES
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.builder_window import BuilderWindow
 from mapcaster.ui.dm_window import NO_HISTORY_TEXT, NO_RECENT_TEXT, DmWindow
@@ -53,6 +62,7 @@ class Table:
         self.fog = FogEditor()
         self.table = TableView(40.0)
         self.session = MapSession(QtImageSizeReader())
+        self.tools = Workspace(fog=self.fog, table=self.table, autosave_file=autosave)
         service = SettingsService(
             AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
         )
@@ -61,7 +71,7 @@ class Table:
             service,
             self.session,
             _NoUpdates(),
-            Workspace(fog=self.fog, table=self.table, autosave_file=autosave),
+            self.tools,
         )
         qtbot.addWidget(self.dm)
         qtbot.addWidget(self.beamer)
@@ -549,3 +559,82 @@ def test_empty_history_explains_itself_and_declined_sessions_show_up(
     qtbot.waitUntil(lambda: len(messages.questions) == 1)
 
     qtbot.waitUntil(lambda: _titles(second) == ["gruft"])
+
+
+def test_opening_the_oldest_state_does_not_throw_it_away(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Der älteste Stand wird beim Öffnen nicht als "zu alt" weggeräumt."""
+    messages = Messages(monkeypatch)
+    autosave = tmp_path / "cfg" / "zuletzt.mcscene"
+    folder = scene_setup.history_folder(autosave)
+    folder.mkdir(parents=True)
+    start = datetime(2026, 1, 1, tzinfo=UTC).replace(tzinfo=None)
+    for number in range(MAX_ENTRIES):
+        stem = f"stand-{(start + timedelta(minutes=number)):%Y%m%d-%H%M%S-%f}-bau{number}"
+        copy = folder / f"{stem}-karte.png"
+        shutil.copy(map_file, copy)
+        fog = FogLayer(300, 200)
+        save_scene(
+            folder / f"{stem}.mcscene",
+            Scene(
+                map_path=copy,
+                map_size=(300, 200),
+                grid=GridSpec(50),
+                show_grid=False,
+                true_scale=False,
+                center=(150, 100),
+                fog=fog.snapshot(),
+                tokens=(),
+                walls=(),
+            ),
+        )
+    table = Table(qtbot, qapp, tmp_path, autosave)
+    table.dm.map_file_chosen.emit(str(_other_map(tmp_path)))
+    table.fog.brush_at(150, 100)  # ungesichert: wird beim Wechsel ein neuer Stand
+    oldest = [a for a in table.dm.history_menu.actions() if a.isEnabled()][-1]
+    oldest.trigger()
+    assert not messages.errors
+    assert (folder / f"{start:stand-%Y%m%d-%H%M%S-%f}-bau0.mcscene").is_file()
+    assert (folder / f"{start:stand-%Y%m%d-%H%M%S-%f}-bau0-karte.png").is_file()
+
+
+def test_autosave_keeps_figures_walls_and_darkness(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Nicht nur Nebel und Raster: auch Figuren, Wände und Dunkelheit überleben einen Absturz."""
+    Messages(monkeypatch)
+    autosave = tmp_path / "config" / "zuletzt.mcscene"
+    first = Table(qtbot, qapp, tmp_path, autosave)
+    _play(first, map_file)
+    qtbot.waitUntil(autosave.is_file, timeout=2000)
+
+    def saved() -> Scene:
+        return load_scene(autosave)
+
+    tokens = first.tools.tokens
+    ork = tokens.place(
+        TokenTemplate("Ork 1", TokenKind.MONSTER, hidden=True, hp_max=15, dc=12), 100, 80
+    )
+    tokens.damage(ork.token_id, 6)
+    qtbot.waitUntil(lambda: bool(saved().tokens) and saved().tokens[0].hp == 9, timeout=2000)
+    first.tools.walls.restore(
+        [Wall(10, 10, 200, 10), Wall(10, 10, 10, 150, door=True, secret=True)]
+    )
+    qtbot.waitUntil(lambda: len(saved().walls) == 2, timeout=2000)
+    first.table.set_darkness(70)
+    qtbot.waitUntil(lambda: saved().darkness == 70, timeout=2000)
+    before = (tokens.tokens, first.tools.walls.walls)
+
+    second = Table(qtbot, qapp, tmp_path, autosave)
+    qtbot.waitUntil(lambda: second.session.current_map is not None, timeout=2000)
+    assert (second.tools.tokens.tokens, second.tools.walls.walls) == before
+    assert second.table.state.darkness == 70

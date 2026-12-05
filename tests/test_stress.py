@@ -33,6 +33,8 @@ from mapcaster.ui.sample_map import sample_map_path
 from mapcaster.ui.token_dialog import TokenValues
 
 SEEDS = (7, 2024, 31)
+# So oft wird das ganze Tischbild verglichen (teuer, deshalb nicht jeden Schritt).
+IMAGE_CHECK_EVERY = 40
 STEPS = 600
 KEYS = (
     Qt.Key.Key_1, Qt.Key.Key_2, Qt.Key.Key_3, Qt.Key.Key_4, Qt.Key.Key_5, Qt.Key.Key_F,
@@ -226,6 +228,19 @@ class Chaos:
             "tisch_auf": (1, dm.beamer_show_requested.emit),
         }
 
+    def hidden_on_the_table(self) -> list[str]:
+        """Zeigt der Tisch etwas anders, wenn die versteckten Objekte gar nicht da wären?"""
+        view = self.beamer.map_view
+        if not view.isVisible():
+            return []
+        tokens = self.tools.tokens.tokens
+        grid = self.tools.table.state.grid
+        shown = view.grab().toImage()
+        view.set_tokens(tuple(t for t in tokens if not t.hidden), grid)
+        clean = view.grab().toImage()
+        view.set_tokens(tokens, grid)
+        return [] if shown == clean else ["Tischbild verrät versteckte Objekte"]
+
     def spoilers(self) -> Iterator[str]:
         """Was der Tisch zeigt, obwohl die Spieler es nicht sehen dürfen."""
         fog = self.tools.fog.fog
@@ -269,6 +284,8 @@ def test_random_play_never_crashes_or_spoils(
         if step % 20 == 0:
             qapp.processEvents()
         problems = list(chaos.spoilers())
+        if step % IMAGE_CHECK_EVERY == 0:
+            problems += chaos.hidden_on_the_table()
         where = f"Schritt {step}, zuletzt: {' > '.join(chaos.trail[-10:])}"
         assert not caught, f"{where}\n{caught[0]}"
         assert not problems, f"{where}: {problems}"

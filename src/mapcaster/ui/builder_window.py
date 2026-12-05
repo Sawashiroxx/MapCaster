@@ -207,6 +207,8 @@ class BuilderWindow(QMainWindow):
         form.addRow("Spalten", self.columns_box)
         form.addRow("Zeilen", self.rows_box)
         self.anchor_box = QComboBox()
+        # Ohne Tastaturfokus: P, R, F schalten sonst das Malen um statt zu blättern.
+        self.anchor_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         for anchor in Anchor:
             self.anchor_box.addItem(anchor.value, anchor)
         self.anchor_box.setToolTip("Wo Felder dazukommen oder wegfallen")
@@ -253,6 +255,8 @@ class BuilderWindow(QMainWindow):
         action.setToolTip(tooltip)
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
+            key = shortcut.replace("Ctrl", "Strg").replace("Return", "Enter")
+            action.setToolTip(f"{tooltip} ({key})")
         return action
 
     @staticmethod

@@ -155,3 +155,40 @@ def test_opening_a_uvtt_map_brings_grid_walls_doors_and_lights(
     dm.map_file_chosen.emit(str(_write(tmp_path / "kaputt.uvtt", {"format": 1})))
     assert "keine gültige Universal-VTT-Karte" in errors[-1]
     assert len(tools.walls.walls) == 5
+
+
+def test_tolerates_bom_short_portals_and_walls_under_doors(tmp_path: Path) -> None:
+    data = _uvtt(
+        portals=[
+            {"bounds": [{"x": 5, "y": 2}, {"x": 5, "y": 3}], "closed": False},
+            {"bounds": []},
+            {"bounds": [{"x": 2, "y": 2}]},
+        ],
+        line_of_sight=[[{"x": 5, "y": 1}, {"x": 5, "y": 2}, {"x": 5, "y": 3}]],
+        objects_line_of_sight=[],
+    )
+    path = tmp_path / "bom.dd2vtt"
+    path.write_text("\ufeff" + json.dumps(data), encoding="utf-8")
+    uvtt = read_uvtt(path)
+    assert [(w.y0, w.y1, w.door) for w in uvtt.walls] == [(0, 50, False), (50, 100, True)]
+
+
+def test_imported_map_starts_in_fog_and_survives_a_scene(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path
+) -> None:
+    tools = Workspace(autosave_file=tmp_path / "config" / "zuletzt.mcscene")
+    service = SettingsService(
+        AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
+    )
+    dm, beamer = start_ui(qapp, service, MapSession(QtImageSizeReader()), _NoUpdates(), tools)
+    qtbot.addWidget(dm)
+    qtbot.addWidget(beamer)
+    dm.map_file_chosen.emit(str(_write(tmp_path / "Gruft.dd2vtt", _uvtt())))
+    assert tools.fog.fog is not None
+    assert tools.fog.fog.revealed_fraction() == 0.0  # Spieler sehen erst mal nichts
+    before = (tools.walls.walls, tools.tokens.tokens, tools.table.state.grid)
+
+    dm.scene_save_chosen.emit(str(tmp_path / "gruft.mcscene"))
+    dm.map_file_chosen.emit(str(_write(tmp_path / "Leer.uvtt", _uvtt(lights=[], portals=[]))))
+    dm.scene_open_chosen.emit(str(tmp_path / "gruft.mcscene"))
+    assert (tools.walls.walls, tools.tokens.tokens, tools.table.state.grid) == before

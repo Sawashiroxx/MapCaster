@@ -165,3 +165,22 @@ def test_marked_row_survives_moving_a_figure(table: Table) -> None:
     table.tools.tokens.move(ayla, 300, 300)
     item = table.panel.order_list.currentItem()
     assert item is not None and "Ayla" in item.text()
+
+
+def test_monsters_in_the_dark_stay_off_the_bar(table: Table) -> None:
+    ayla = table.join("Ayla", 10)
+    ork = table.join("Ork 1", 18)
+    tokens = table.tools.tokens
+    hero = next(t for t in tokens.tokens if t.token_id == ayla)
+    tokens.edit(ayla, name="Ayla", size=1.0, color=hero.color, light=2)  # Fackel, 2 Felder
+    tokens.move(ork, 900, 700)
+    table.tools.table.set_darkness(50)  # Dämmerung: am Tisch noch zu sehen
+    assert table.bar()[0] == ("Ork 1", "Ayla")
+
+    table.tools.table.set_darkness(100)  # Nacht: nur, wer im Licht steht
+    assert table.bar() == (("Ayla",), 1, False)
+    assert table.ring() is None
+
+    tokens.move(ork, 150, 100)  # tritt in den Fackelschein
+    assert table.bar() == (("Ork 1", "Ayla"), 1, True)
+    assert table.ring() == ork

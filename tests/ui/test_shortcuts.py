@@ -2,8 +2,10 @@
 
 from collections import Counter
 
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QPixmap
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QMenu, QWidget
 from pytestqt.qtbot import QtBot
 
 from mapcaster.application.map_builder import MapBuilder
@@ -49,3 +51,65 @@ def test_no_new_key_means_something_else_in_the_builder(qtbot: QtBot) -> None:
     single = {key for key in both if "+" not in key}
     assert single == KNOWN_IN_BOTH
     assert "I" in _keys(dm)
+
+
+def _menu_marks(menu_actions: list[QAction]) -> list[str]:
+    marks = []
+    for action in menu_actions:
+        text = action.text().replace("&&", "")
+        if "&" in text:
+            marks.append(text[text.index("&") + 1].lower())
+    return marks
+
+
+def test_alt_letters_are_unique_in_every_menu(qtbot: QtBot) -> None:
+    window = DmWindow(THEMES, THEMES[0].theme_id)
+    qtbot.addWidget(window)
+    bar = window.menuBar().actions()
+    submenus = [a.menu() for a in bar]
+    menus = [bar] + [menu.actions() for menu in submenus if isinstance(menu, QMenu)]
+    assert len(menus) == len(bar) + 1
+    for actions in menus:
+        marks = _menu_marks(actions)
+        assert len(marks) == len(set(marks)), marks
+
+
+def test_delete_in_the_initiative_list_removes_only_the_entry(qtbot: QtBot) -> None:
+    window = DmWindow(THEMES, THEMES[0].theme_id)
+    qtbot.addWidget(window)
+    window.show()
+    panel = window.initiative_panel
+    panel.setVisible(True)
+    panel.setEnabled(True)
+    panel.show_order(((7, "15  Goblin"),), 0, 1)
+    removed_entries: list[int] = []
+    removed_tokens: list[bool] = []
+    panel.remove_requested.connect(removed_entries.append)
+    window.token_panel.remove_requested.connect(lambda: removed_tokens.append(True))
+    window.token_panel.remove_action.setEnabled(True)
+    panel.order_list.setCurrentRow(0)
+    panel.order_list.setFocus()
+    QTest.keyClick(panel.order_list, Qt.Key.Key_Delete)
+    assert removed_entries == [7]
+    assert removed_tokens == []
+
+
+def test_dropdowns_and_hit_points_do_not_swallow_the_keys(qtbot: QtBot) -> None:
+    window = DmWindow(THEMES, THEMES[0].theme_id)
+    builder = BuilderWindow(MapBuilder())
+    qtbot.addWidget(window)
+    qtbot.addWidget(builder)
+    panel = window.token_panel
+    for box in (panel.kind_box, panel.template_box, panel.size_box, panel.color_box):
+        assert box.focusPolicy() == Qt.FocusPolicy.NoFocus
+    assert builder.anchor_box.focusPolicy() == Qt.FocusPolicy.NoFocus
+    assert panel.hp_box.focusPolicy() == Qt.FocusPolicy.ClickFocus
+
+
+def test_combat_keys_wait_for_a_map(qtbot: QtBot) -> None:
+    window = DmWindow(THEMES, THEMES[0].theme_id)
+    qtbot.addWidget(window)
+    actions = window.combat_panel.tool_actions.values()
+    assert not any(action.isEnabled() for action in actions)
+    window.show_map(QPixmap(10, 10))
+    assert all(action.isEnabled() for action in actions)

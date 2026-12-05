@@ -59,6 +59,8 @@ class PerceptionController(QObject):
         dm_window.notice_panel.reveal_requested.connect(self.reveal_noticed)
         dm_window.notice_panel.dismissed.connect(lambda: self._offer(()))
         tools.tokens.add_listener(self._on_tokens)
+        # Eine Tür geht auf: Dahinter kann jetzt etwas zu bemerken sein.
+        tools.walls.add_listener(lambda _walls: self._on_tokens(tools.tokens.state))
 
     def start_new_map(self, _battle_map: BattleMap) -> None:
         """Neue Karte: alles darf sich wieder melden."""

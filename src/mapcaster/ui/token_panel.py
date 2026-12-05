@@ -180,6 +180,10 @@ class TokenPanel(Card):
         for text, color in TOKEN_COLOR_CHOICES:
             self.color_box.addItem(color_icon(color), text, color)
         form.addRow("Farbe", self.color_box)
+        # Auswahllisten ohne Tastaturfokus: Buchstaben gehen immer an die Tastenkürzel,
+        # statt nach dem Wählen unbemerkt in der Liste zu blättern.
+        for box in (self.kind_box, self.template_box, self.size_box, self.color_box):
+            box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self.sight_box = ReachBox(0, Units.METRIC, SIGHT_TOOLTIP)
         self.sight_box.setObjectName("token_sight")
@@ -437,4 +441,7 @@ def hp_box(value: int) -> QSpinBox:
     box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
     box.setToolTip(HP_TOOLTIP)
     box.setValue(value)
+    # Nur per Klick und nach Enter wieder frei: Sonst bleiben alle Tastenkürzel stumm.
+    box.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+    box.editingFinished.connect(box.clearFocus)
     return box

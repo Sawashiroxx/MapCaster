@@ -901,9 +901,44 @@ class MapView(QWidget):
             )
 
     def _paint(self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap) -> None:
+        if self._interactive or self._rotation in (0, 180):
+            self._paint_surface(painter, transform, pixmap, self._rotation_transform())
+        else:
+            self._paint_turned(painter, transform, pixmap)
+        painter.resetTransform()
+        self._paint_dimming(painter)
+
+    def _paint_turned(self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap) -> None:
+        """Tisch bei 90 und 270 Grad: erst ungedreht in ein Bild, dann pixelgenau drehen.
+
+        Gedreht gezeichnet lagen die Ränder bei Windows-Skalierung (z. B. 150 %)
+        zwischen zwei Bildschirmpixeln. Dort deckte der Nebel die Karte nicht
+        ganz ab, und am Kartenrand schien ein feiner Streifen durch.
+        """
+        ratio = painter.device().devicePixelRatioF()
+        area = self._area()
+        image = QImage(
+            math.ceil(area.width * ratio),
+            math.ceil(area.height * ratio),
+            QImage.Format.Format_RGB32,
+        )
+        image.setDevicePixelRatio(ratio)
+        image.fill(QColor("black"))
+        surface = QPainter(image)
+        self._paint_surface(surface, transform, pixmap, QTransform())
+        surface.end()
+        # Vielfache von 90 Grad dreht Qt Pixel für Pixel, ohne neu abzutasten.
+        turned = image.transformed(QTransform().rotate(self._rotation))
+        turned.setDevicePixelRatio(ratio)
+        painter.resetTransform()
+        painter.drawImage(QPointF(0, 0), turned)
+
+    def _paint_surface(
+        self, painter: QPainter, transform: ViewTransform, pixmap: QPixmap, rotation: QTransform
+    ) -> None:
+        """Karte, Nebel, Figuren und Leisten auf die Fläche (gedreht um ``rotation``)."""
         # Glatte Skalierung: Karte wird nicht pixelig, Nebelkanten werden weich.
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, on=True)
-        rotation = self._rotation_transform()
         painter.setTransform(rotation)
         if not self._interactive:
             painter.setClipRect(self._player_clip(transform))
@@ -947,8 +982,6 @@ class MapView(QWidget):
             self._paint_preview(painter, transform)
         else:
             self._paint_initiative(painter)
-        painter.resetTransform()
-        self._paint_dimming(painter)
 
     def _paint_darkness(self, painter: QPainter, opacity: float) -> None:
         if self._darkness is not None:

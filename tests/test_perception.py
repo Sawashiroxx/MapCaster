@@ -217,3 +217,43 @@ def test_search_with_a_roll_offers_what_can_be_found(
     monkeypatch.setattr(dm, "ask_search", lambda _name, _radius: None)
     panel.search_action.trigger()  # abgebrochen
     assert len(asked) == 1
+
+
+def test_walls_count_after_loading_and_open_doors_count_at_once(
+    table: tuple[DmWindow, Workspace], tmp_path: Path
+) -> None:
+    dm, tools = table
+    sharp = TokenTemplate("Ayla", TokenKind.FIGURE, perception=20)
+    _place(tools, TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10), 350, 150)
+    _place(tools, sharp, 150, 150)
+    assert dm.notice_panel.shown  # ohne Wand: bemerkt
+    dm.notice_panel.dismiss_action.trigger()
+
+    tools.walls.restore([Wall(250, 0, 250, 300, door=True)])
+    dm.scene_save_chosen.emit(str(tmp_path / "gang.mcscene"))
+    dm.map_file_chosen.emit(str(tmp_path / "k.png"))
+    dm.scene_open_chosen.emit(str(tmp_path / "gang.mcscene"))
+    assert len(tools.walls.walls) == 1
+    assert not dm.notice_panel.shown  # geschlossene Tür: nichts zu bemerken
+
+    tools.walls.toggle_door_near(250, 150, 10)
+    assert dm.notice_panel.shown  # Tür auf: jetzt schon
+    assert "Netz" in dm.notice_panel.text_label.text()
+
+
+def test_a_new_map_lets_every_trap_speak_again(
+    table: tuple[DmWindow, Workspace], tmp_path: Path
+) -> None:
+    dm, tools = table
+    net = TokenTemplate("Netz", TokenKind.TRAP, hidden=True, dc=10)
+    hero = TokenTemplate("Ayla", TokenKind.FIGURE, perception=12)
+    _place(tools, net, 350, 150)
+    _place(tools, hero, 150, 150)
+    assert dm.notice_panel.shown
+    dm.notice_panel.dismiss_action.trigger()
+
+    dm.map_file_chosen.emit(str(tmp_path / "k.png"))  # neue Karte, gleiche Lage
+    assert not dm.notice_panel.shown
+    _place(tools, net, 350, 150)
+    _place(tools, hero, 150, 150)
+    assert dm.notice_panel.shown
