@@ -5,6 +5,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Behoben
+
+- Ein totes Monster (0 TP) bekam beim Umbenennen unter *Ändern* (`F2`) wieder volle TP. Jetzt bleibt 0 eine 0, und das Feld zeigt "0" statt eines Strichs.
+- Weiterer Schaden machte aus einem toten Helden einen bewusstlosen. Wer schon am Boden liegt, behält den Zustand, den du gesetzt hast.
+- Tests liefen auf Laptops mit Windows-Skalierung (z. B. 125 %) teils rot, obwohl alles stimmte.
+
 ## [0.20.0] - 2026-12-04
 
 ### Hinzugefügt

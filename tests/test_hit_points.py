@@ -92,7 +92,29 @@ def test_dialog_keeps_current_hit_points_below_the_maximum(qtbot: QtBot) -> None
     assert (dialog.values().hp, dialog.values().hp_max) == (6, 6)
     dialog.hp_box.setValue(0)
     dialog.hp_max_box.setValue(20)
-    assert dialog.values().hp == 20  # neuer Höchstwert ohne Angabe: voll
+    assert dialog.values().hp == 0  # wer TP hatte und am Boden liegt, bleibt dort
+
+    fresh = TokenDialog(replace(ORK, hp=0, hp_max=0))
+    qtbot.addWidget(fresh)
+    fresh.hp_max_box.setValue(20)
+    assert fresh.values().hp == 20  # erstmals TP ohne Angabe: voll
+
+
+def test_renaming_a_dead_monster_keeps_it_dead(qtbot: QtBot) -> None:
+    dead = ORK.damaged(99)
+    dialog = TokenDialog(dead)
+    qtbot.addWidget(dialog)
+    assert dialog.hp_box.text() == "0"
+    dialog.name_edit.setText("Ork-Anführer")
+    assert (dialog.values().hp, dialog.values().hp_max) == (0, 15)
+
+
+def test_a_dead_hero_stays_dead_when_hit_again() -> None:
+    hero = Token(2, "Ayla", 0, 0, hp=0, hp_max=8, conditions=(Condition.DEAD,))
+    assert hero.damaged(4).conditions == (Condition.DEAD,)
+    down = Token(3, "Brom", 0, 0, hp=0, hp_max=8, conditions=(Condition.UNCONSCIOUS,))
+    assert down.damaged(4).conditions == (Condition.UNCONSCIOUS,)
+    assert down.damaged(-2).conditions == ()
 
 
 def test_players_never_see_the_hit_point_bar(qtbot: QtBot) -> None:
