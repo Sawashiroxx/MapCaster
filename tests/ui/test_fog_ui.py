@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
-from PySide6.QtGui import QAction, QColor, QImage, QMouseEvent, QPixmap
+from PySide6.QtGui import QAction, QColor, QImage, QMouseEvent, QPalette, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSlider
 from pytestqt.qtbot import QtBot
@@ -455,3 +455,36 @@ def test_fog_can_be_painted_over_a_hidden_big_trap(
     # Auf der Fläche der Falle (nicht am Zeichen) malt der Pinsel, statt die Falle zu greifen.
     assert fog.revealed_fraction() > 0.0
     assert tools.tokens.tokens[0].x == trap_x
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+@pytest.mark.parametrize("ratio", [1.25, 1.5, 1.75])
+def test_turned_table_hides_the_map_edge_at_any_scaling(
+    qtbot: QtBot, rotation: int, ratio: float
+) -> None:
+    """Windows-Skalierung und gedrehtes Bild: auch am Kartenrand kein Lichtstreif."""
+    view = MapView()
+    qtbot.addWidget(view)
+    view.resize(1536, 864)
+    # Wie am Tisch: schwarzer Hintergrund neben der Karte.
+    palette = view.palette()
+    palette.setColor(QPalette.ColorRole.Window, QColor("black"))
+    view.setPalette(palette)
+    view.setAutoFillBackground(True)
+    white = QPixmap(1000, 700)
+    white.fill(QColor("white"))
+    view.set_pixmap(white)
+    fog = FogLayer(1000, 700)
+    view.set_fog(fog_to_image(fog), fog.cell_size)
+    view.set_rotation(rotation)
+    image = QImage(round(1536 * ratio), round(864 * ratio), QImage.Format.Format_RGB32)
+    image.setDevicePixelRatio(ratio)
+    image.fill(QColor("black"))
+    view.render(image)
+    gray = image.convertToFormat(QImage.Format.Format_Grayscale8)
+    brightest = max(
+        gray.pixelColor(x, y).red()
+        for y in range(0, gray.height(), 1)
+        for x in range(0, gray.width(), 3)
+    )
+    assert brightest <= 3

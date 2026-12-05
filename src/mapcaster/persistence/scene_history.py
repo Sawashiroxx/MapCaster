@@ -63,13 +63,17 @@ class SceneHistory:
             found.append(HistoryEntry(path, match[2], saved_at))
         return sorted(found, key=lambda entry: entry.saved_at, reverse=True)
 
-    def prune(self, in_use: Path | None) -> None:
+    def prune(self, in_use: Path | None, opening: Path | None = None) -> None:
         """Entfernt die ältesten Stände über :data:`MAX_ENTRIES` samt Kartenkopie.
 
         Args:
             in_use: Karte, die gerade offen ist. Ihr Stand bleibt.
+            opening: Stand, der gerade geöffnet wird. Er bleibt samt Kartenkopie,
+                sonst wäre er weg, während er noch geladen wird.
         """
         for entry in self.entries()[MAX_ENTRIES:]:
+            if opening is not None and entry.path.resolve() == opening.resolve():
+                continue
             copies = list(self.folder.glob(f"{_escape(entry.path.stem)}-karte.*"))
             if in_use is not None and in_use.resolve() in [copy.resolve() for copy in copies]:
                 continue

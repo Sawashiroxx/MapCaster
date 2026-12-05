@@ -14,6 +14,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Spoiler: Bei um 90° oder 270° gedrehtem Tischbild und Windows-Skalierung (z. B. 125 % oder 150 %) schien am Kartenrand ein feiner Streifen der Karte durch den Nebel. Das gedrehte Bild entsteht jetzt pixelgenau.
+- Datenverlust: Wer unter *Datei → Frühere Stände* den ältesten Eintrag öffnete, verlor ihn. Er wurde beim Öffnen als „zu alt“ weggeräumt, samt Kartenkopie.
 - `Entf` in der Initiative-Liste löschte die ausgewählte Figur von der Karte. Jetzt nimmt es nur den Eintrag aus der Reihenfolge.
 - Nach dem Klick in eine Auswahlliste (Art, Vorlage, Größe, Farbe) lösten Buchstaben falsche Tastenkürzel aus, etwa `B` das Schwarzbild. Die Listen nehmen jetzt keine Tasten mehr an. Das TP-Feld gibt die Tasten nach Enter wieder frei.
 - `Alt`+`B` öffnete nie das Menü *Beamer* (jetzt `Alt`+`E`), ähnlich bei *Beenden* und *Verkleinern*.

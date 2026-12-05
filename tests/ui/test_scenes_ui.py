@@ -1,6 +1,8 @@
 """UI-Tests für Szenen: Speichern, Öffnen, Auto-Speichern, Fortsetzen nach Neustart."""
 
 import os
+import shutil
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,8 +18,12 @@ from mapcaster.application.settings import AppSettings
 from mapcaster.application.settings_service import SettingsService
 from mapcaster.application.table_view import TableView
 from mapcaster.application.updates import ReleaseInfo
+from mapcaster.domain.fog import FogLayer
+from mapcaster.domain.grid import GridSpec
+from mapcaster.domain.scene import Scene
 from mapcaster.domain.version import Version
-from mapcaster.persistence.scene_file import load_scene
+from mapcaster.persistence.scene_file import load_scene, save_scene
+from mapcaster.persistence.scene_history import MAX_ENTRIES
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.ui.builder_window import BuilderWindow
 from mapcaster.ui.dm_window import NO_HISTORY_TEXT, NO_RECENT_TEXT, DmWindow
@@ -549,3 +555,45 @@ def test_empty_history_explains_itself_and_declined_sessions_show_up(
     qtbot.waitUntil(lambda: len(messages.questions) == 1)
 
     qtbot.waitUntil(lambda: _titles(second) == ["gruft"])
+
+
+def test_opening_the_oldest_state_does_not_throw_it_away(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Der älteste Stand wird beim Öffnen nicht als "zu alt" weggeräumt."""
+    messages = Messages(monkeypatch)
+    autosave = tmp_path / "cfg" / "zuletzt.mcscene"
+    folder = scene_setup.history_folder(autosave)
+    folder.mkdir(parents=True)
+    start = datetime(2026, 1, 1, tzinfo=UTC).replace(tzinfo=None)
+    for number in range(MAX_ENTRIES):
+        stem = f"stand-{(start + timedelta(minutes=number)):%Y%m%d-%H%M%S-%f}-bau{number}"
+        copy = folder / f"{stem}-karte.png"
+        shutil.copy(map_file, copy)
+        fog = FogLayer(300, 200)
+        save_scene(
+            folder / f"{stem}.mcscene",
+            Scene(
+                map_path=copy,
+                map_size=(300, 200),
+                grid=GridSpec(50),
+                show_grid=False,
+                true_scale=False,
+                center=(150, 100),
+                fog=fog.snapshot(),
+                tokens=(),
+                walls=(),
+            ),
+        )
+    table = Table(qtbot, qapp, tmp_path, autosave)
+    table.dm.map_file_chosen.emit(str(_other_map(tmp_path)))
+    table.fog.brush_at(150, 100)  # ungesichert: wird beim Wechsel ein neuer Stand
+    oldest = [a for a in table.dm.history_menu.actions() if a.isEnabled()][-1]
+    oldest.trigger()
+    assert not messages.errors
+    assert (folder / f"{start:stand-%Y%m%d-%H%M%S-%f}-bau0.mcscene").is_file()
+    assert (folder / f"{start:stand-%Y%m%d-%H%M%S-%f}-bau0-karte.png").is_file()
