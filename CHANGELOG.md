@@ -5,6 +5,23 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Orte auf der Weltkarte öffnen ihre Szene: im Welt-Baukasten mit Modus *Szene* verknüpfen, am Tisch mit *Ort öffnen* hineingehen und mit *Zurück zur Weltkarte* zurück (Nebel und Reiseweg bleiben).
+- Welt-Baukasten sichert automatisch und bietet nach einem Absturz das Weiterbauen an.
+- Rundenzähler in der Initiative: *Effekt …* hängt „Gift, 3 Runden“ an eine Figur; zählt mit den Runden herunter und meldet, wenn er abläuft. Mit der Szene gespeichert.
+- Fallen mit eigener Länge (z. B. 2 × 4 Felder für einen Gang).
+- Handout zeigen (Fläche *Tisch*): ein Bild groß am Tisch, gedreht und mit Rand wie die Karte.
+
+### Behoben
+
+- Ein Reiseweg am rechten Kartenrand konnte über die Karte hinauslaufen; danach ließen sich Szene und Autosave nicht mehr öffnen. Ein kaputter Zusatz (Kampf, Reise, Meldungen) kostet jetzt nur sich selbst, nicht die ganze Szene.
+- Die Beschriftung des Reisewegs konnte am Tisch neben dem Nebel verraten, dass dort ein Weg endet.
+- Der Nebel-Pinsel schaltete „Weg einzeichnen“ nicht ab; „Reise löschen“ fragt jetzt nach.
+- Nach dem Neuladen meldete die passive Wahrnehmung eine neue Falle manchmal nicht (geerbte Nummer).
+- Flüsse kippten beim Verlängern ihre Bögen; lange Namen wurden in der Vorschau angeschnitten.
+- Nach der Weltkarte blieb das Raster auch bei der nächsten Karte aus. Große Weltkarten zeigen beim Vorbereiten die Sanduhr.
+
 ## [0.22.0] - 2026-12-05
 
 ### Hinzugefügt
