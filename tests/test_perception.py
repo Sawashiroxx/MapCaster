@@ -23,6 +23,7 @@ from mapcaster.domain.wall import Wall
 from mapcaster.persistence.scene_file import load_scene
 from mapcaster.persistence.settings_repository import JsonSettingsRepository
 from mapcaster.persistence.template_file import JsonTemplateRepository
+from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.qt_images import QtImageSizeReader
 from mapcaster.ui.token_dialog import TokenDialog
 
@@ -118,7 +119,7 @@ class _NoUpdates:
 
 
 @pytest.fixture
-def table(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> tuple[object, Workspace]:
+def table(qtbot: QtBot, qapp: QApplication, tmp_path: Path) -> tuple[DmWindow, Workspace]:
     image = QImage(1000, 1000, QImage.Format.Format_RGB32)
     image.fill(QColor("white"))
     assert image.save(str(tmp_path / "k.png"))
@@ -138,46 +139,45 @@ def _place(tools: Workspace, template: TokenTemplate, x: float, y: float) -> Tok
 
 
 def test_passive_perception_hints_on_the_laptop_only(
-    table: tuple[object, Workspace], tmp_path: Path
+    table: tuple[DmWindow, Workspace], tmp_path: Path
 ) -> None:
     dm, tools = table
-    panel = dm.token_panel  # type: ignore[attr-defined]
     by_name = {t.name: t for t in BUILTIN_TEMPLATES}
     net = _place(tools, by_name["Fallendes Netz"], 450, 150)  # SG 10
     pit = _place(tools, by_name["Fallgrube"], 450, 250)  # SG 15
-    assert not panel.notice_shown
+    assert not dm.notice_panel.shown
     hero = _place(tools, by_name["Held 1"], 150, 150)  # passiv 10, 3 Felder
     tools.tokens.move(hero.token_id, 250, 150)
-    assert panel.notice_shown
-    assert "Fallendes Netz" in panel.notice_label.text()
-    assert "Fallgrube" not in panel.notice_label.text()
+    assert dm.notice_panel.shown
+    assert "Fallendes Netz" in dm.notice_panel.text_label.text()
+    assert "Fallgrube" not in dm.notice_panel.text_label.text()
     assert all(t.hidden for t in tools.tokens.tokens if t.kind is TokenKind.TRAP)
 
     # Weitergehen meldet dieselbe Falle nicht noch einmal.
-    panel.notice_dismiss_action.trigger()
+    dm.notice_panel.dismiss_action.trigger()
     tools.tokens.move(hero.token_id, 260, 160)
-    assert not panel.notice_shown
+    assert not dm.notice_panel.shown
 
     tools.tokens.edit(hero.token_id, name="Ayla", size=1.0, color=hero.color, perception=16)
-    assert "Fallgrube" in panel.notice_label.text()
-    panel.notice_reveal_action.trigger()
+    assert "Fallgrube" in dm.notice_panel.text_label.text()
+    dm.notice_panel.reveal_action.trigger()
     shown = {t.token_id: not t.hidden for t in tools.tokens.tokens}
     assert shown[pit.token_id]
     assert not shown[net.token_id]  # ignoriert: bleibt versteckt
-    assert not panel.notice_shown
+    assert not dm.notice_panel.shown
     assert tools.tokens.undo()  # Aufdecken ist ein Schritt
     assert all(t.hidden for t in tools.tokens.tokens if t.kind is TokenKind.TRAP)
 
-    dm.scene_save_chosen.emit(str(tmp_path / "a.mcscene"))  # type: ignore[attr-defined]
+    dm.scene_save_chosen.emit(str(tmp_path / "a.mcscene"))
     loaded = {t.name: t for t in load_scene(tmp_path / "a.mcscene").tokens}
     assert (loaded["Fallgrube"].dc, loaded["Ayla"].perception) == (15, 16)
 
 
 def test_search_with_a_roll_offers_what_can_be_found(
-    table: tuple[object, Workspace], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    table: tuple[DmWindow, Workspace], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     dm, tools = table
-    panel = dm.token_panel  # type: ignore[attr-defined]
+    panel = dm.token_panel
     by_name = {t.name: t for t in BUILTIN_TEMPLATES}
     pit = _place(tools, by_name["Fallgrube"], 450, 150)  # SG 15
     rune = _place(tools, by_name["Feuerrune"], 150, 450)  # SG 15

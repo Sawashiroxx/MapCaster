@@ -194,7 +194,10 @@ class Chaos:
             "hinweis": (
                 2,
                 lambda: self.pick(
-                    [dm.token_panel.notice_reveal_action, dm.token_panel.notice_dismiss_action]
+                    [
+                        dm.notice_panel.reveal_action,
+                        dm.notice_panel.dismiss_action,
+                    ]
                 ),
             ),
             "kampf_ein_aus": (2, dm.combat_action.trigger),

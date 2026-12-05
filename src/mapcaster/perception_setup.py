@@ -56,8 +56,8 @@ class PerceptionController(QObject):
         self._offered: tuple[int, ...] = ()
         panel = dm_window.token_panel
         panel.search_requested.connect(self.search_selected)
-        panel.notice_reveal_requested.connect(self.reveal_noticed)
-        panel.notice_dismiss_action.triggered.connect(lambda: self._offer(()))
+        dm_window.notice_panel.reveal_requested.connect(self.reveal_noticed)
+        dm_window.notice_panel.dismissed.connect(lambda: self._offer(()))
         tools.tokens.add_listener(self._on_tokens)
 
     def start_new_map(self, _battle_map: BattleMap) -> None:
@@ -126,11 +126,11 @@ class PerceptionController(QObject):
     def _offer(self, token_ids: tuple[int, ...]) -> None:
         self._offered = token_ids
         if not token_ids:
-            self._dm.token_panel.show_notice(None)
+            self._dm.show_notice(None)
             return
         tokens = {t.token_id: t for t in self._tools.tokens.tokens}
         rows = ", ".join(_row(tokens[i]) for i in token_ids if i in tokens)
-        self._dm.token_panel.show_notice(f"Passive Wahrnehmung: bemerkt vielleicht {rows}.")
+        self._dm.show_notice(f"Passive Wahrnehmung: bemerkt vielleicht {rows}.")
 
     def reveal_noticed(self) -> None:
         """Zeigt den Spielern, was die passive Wahrnehmung bemerkt hat."""

@@ -44,6 +44,7 @@ from mapcaster.ui.grid_panel import GridPanel
 from mapcaster.ui.initiative_panel import InitiativePanel
 from mapcaster.ui.keystone_dialog import KeystoneDialog
 from mapcaster.ui.map_view import MapView
+from mapcaster.ui.notice_panel import NoticePanel
 from mapcaster.ui.sample_map import sample_map_path
 from mapcaster.ui.search_dialog import RevealDialog, SearchDialog
 from mapcaster.ui.table_panel import TablePanel
@@ -179,6 +180,7 @@ class DmWindow(QMainWindow):
         self.combat_panel.setVisible(False)
         self.initiative_panel = InitiativePanel()
         self.initiative_panel.setVisible(False)
+        self.notice_panel = NoticePanel()
         self._connect_fog_panel()
         self._connect_wall_panel()
         # Ohne Karte gibt es keinen Nebel, keine Figuren und keine Wände zu bearbeiten.
@@ -208,6 +210,8 @@ class DmWindow(QMainWindow):
         side_layout = QVBoxLayout(cards)
         side_layout.setContentsMargins(0, 0, 0, 0)
         side_layout.setSpacing(12)
+        # Ganz oben: Ein Hinweis soll nicht unten in der Leiste untergehen.
+        side_layout.addWidget(self.notice_panel)
         side_layout.addWidget(self.table_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
@@ -224,7 +228,14 @@ class DmWindow(QMainWindow):
         sidebar.setFrameShape(QFrame.Shape.NoFrame)
         sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         sidebar.setFixedWidth(SIDEBAR_WIDTH)
+        self._sidebar = sidebar
         return sidebar
+
+    def show_notice(self, text: str | None) -> None:
+        """Zeigt oben in der Seitenleiste einen Hinweis (``None`` blendet ihn aus)."""
+        self.notice_panel.show_notice(text)
+        if text is not None:
+            self._sidebar.verticalScrollBar().setValue(0)
 
     def show_map(self, pixmap: QPixmap) -> None:
         """Zeigt eine Karte an Stelle des Hinweistexts und schaltet die Nebel-Werkzeuge frei.

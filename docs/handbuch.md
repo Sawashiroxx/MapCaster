@@ -248,7 +248,7 @@ Fallen und Rätsel haben einen **SG zum Entdecken** (Vorlagen bringen ihn mit, z
 3. MapCaster zeigt, was die Figur finden kann: versteckte Fallen und Rätsel im Radius, deren SG nicht höher ist. Wände und geschlossene Türen halten die Suche auf.
 4. Was abgehakt ist, wird mit **Aufdecken** den Spielern gezeigt. `Strg+Z` nimmt das zurück.
 
-**Passive Wahrnehmung:** Kommt eine Figur einer versteckten Falle nahe, deren SG nicht über ihrer passiven Wahrnehmung liegt, erscheint bei **Figuren & Objekte** ein Hinweis. Mit **Aufdecken** sehen die Spieler sie, mit **Ignorieren** bleibt sie versteckt. Jede Falle meldet sich je Karte nur einmal.
+**Passive Wahrnehmung:** Kommt eine Figur einer versteckten Falle nahe, deren SG nicht über ihrer passiven Wahrnehmung liegt, erscheint oben in der Seitenleiste die Fläche **Bemerkt**. Mit **Aufdecken** sehen die Spieler sie, mit **Ignorieren** bleibt sie versteckt. Jede Falle meldet sich je Karte nur einmal.
 
 MapCaster deckt **nie von selbst** auf. Auf dem Tisch erscheint erst etwas, wenn du es willst. Objekte ohne SG kann MapCaster nicht beurteilen; beim Suchen nennt es sie dir.
 

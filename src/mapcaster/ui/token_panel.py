@@ -131,7 +131,6 @@ class TokenPanel(Card):
     remove_requested = Signal()
     damage_requested = Signal()
     search_requested = Signal()
-    notice_reveal_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Baut die Fläche auf; Vorlagen kommen über :meth:`set_template_source`."""
@@ -278,30 +277,6 @@ class TokenPanel(Card):
         grid.addWidget(self.button_for(self.damage_action), 3, 0)
         grid.addWidget(self.button_for(self.search_action), 3, 1)
         self.body.addLayout(grid)
-        self._create_notice()
-
-    def _create_notice(self) -> None:
-        """Hinweis der passiven Wahrnehmung: nur am Laptop, aufdecken entscheidest du."""
-        self.notice_label = QLabel()
-        self.notice_label.setObjectName("cardHint")
-        self.notice_label.setWordWrap(True)
-        self.notice_reveal_action = QAction("Aufdecken", self)
-        self.notice_reveal_action.setToolTip("Die bemerkten Objekte den Spielern zeigen")
-        self.notice_reveal_action.triggered.connect(self.notice_reveal_requested.emit)
-        self.notice_dismiss_action = QAction("Ignorieren", self)
-        self.notice_dismiss_action.setToolTip("Hinweis ausblenden, nichts aufdecken")
-        self.notice_dismiss_action.triggered.connect(lambda: self.show_notice(None))
-        notice_row = QGridLayout()
-        notice_row.setSpacing(6)
-        self._notice_buttons = (
-            self.button_for(self.notice_reveal_action),
-            self.button_for(self.notice_dismiss_action),
-        )
-        notice_row.addWidget(self._notice_buttons[0], 0, 0)
-        notice_row.addWidget(self._notice_buttons[1], 0, 1)
-        self.body.addWidget(self.notice_label)
-        self.body.addLayout(notice_row)
-        self.show_notice(None)
 
     # --- Vorlagen ----------------------------------------------------------------
 
@@ -417,20 +392,6 @@ class TokenPanel(Card):
 
     # --- Auswahl -----------------------------------------------------------------
 
-    def show_notice(self, text: str | None) -> None:
-        """Zeigt einen Hinweis der passiven Wahrnehmung oder blendet ihn aus."""
-        shown = text is not None
-        self.notice_label.setText(text or "")
-        self.notice_label.setVisible(shown)
-        _set_shown(self._notice_buttons, shown)
-        self.notice_reveal_action.setEnabled(shown)
-        self.notice_dismiss_action.setEnabled(shown)
-
-    @property
-    def notice_shown(self) -> bool:
-        """Ob gerade ein Hinweis zu sehen ist."""
-        return self.notice_reveal_action.isEnabled()
-
     def show_selection(self, token: Token | None) -> None:
         """Zeigt das ausgewählte Objekt, ohne dabei Signale auszulösen."""
         self.hide_action.blockSignals(True)
@@ -466,11 +427,6 @@ class TokenPanel(Card):
         if token.notes:
             text += f"\n{token.notes}"
         self.selection_label.setText(text)
-
-
-def _set_shown(widgets: tuple[QWidget, ...], shown: bool) -> None:
-    for widget in widgets:
-        widget.setVisible(shown)
 
 
 def hp_box(value: int) -> QSpinBox:
