@@ -58,6 +58,7 @@ class TokenTemplate:
     hp_max: int = 0
     dc: int = 0
     perception: int = 0
+    length: float = 0.0
 
     def __post_init__(self) -> None:
         """Prüft die Werte mit denselben Regeln wie ein Token.
@@ -86,6 +87,7 @@ class TokenTemplate:
             hp_max=self.hp_max,
             dc=self.dc,
             perception=self.perception,
+            length=self.length,
         )
 
 

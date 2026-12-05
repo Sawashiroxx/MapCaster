@@ -145,6 +145,7 @@ def _to_dict(scene: Scene, base_dir: Path) -> dict[str, Any]:
                 **({"hp": token.hp, "hp_max": token.hp_max} if token.hp_max else {}),
                 **({"dc": token.dc} if token.dc else {}),
                 **({"perception": token.perception} if token.perception else {}),
+                **({"length": token.length} if token.length else {}),
             }
             for token in scene.tokens
         ],
@@ -242,6 +243,8 @@ def _tokens(data: object) -> tuple[Token, ...]:
             # Seit 0.21.0.
             dc=_integer(item.get("dc", 0)),
             perception=_integer(item.get("perception", 0)),
+            # Seit 0.23.0.
+            length=_number(item.get("length", 0.0)),
         )
         for item in data
     )

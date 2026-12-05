@@ -201,7 +201,9 @@ class TokenBoard:
         if token is None or self._map_size is None:
             return
         if grid is not None:
-            x, y = snap_to_grid(*self._clamp(x, y, self._map_size), token.size, grid)
+            x, y = snap_to_grid(
+                *self._clamp(x, y, self._map_size), token.size, grid, token.area_length
+            )
             # Am Rand kann das nächste Feld außerhalb liegen: dann das Feld davor.
             x = _into_range(x, self._map_size[0], grid.cell_px)
             y = _into_range(y, self._map_size[1], grid.cell_px)
@@ -232,6 +234,7 @@ class TokenBoard:
         hp_max: int | None = None,
         dc: int | None = None,
         perception: int | None = None,
+        length: float | None = None,
     ) -> None:
         """Ändert Name, Größe, Farbe und (wenn angegeben) Sicht, Licht und Bild.
 
@@ -254,6 +257,7 @@ class TokenBoard:
                 hp_max=token.hp_max if hp_max is None else hp_max,
                 dc=token.dc if dc is None else dc,
                 perception=token.perception if perception is None else perception,
+                length=token.length if length is None else length,
             )
         except ValueError as error:
             raise TokenError(str(error)) from error

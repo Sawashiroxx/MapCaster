@@ -1332,7 +1332,9 @@ def _paint_trap_area(
     So sehen die Spieler nach dem Entdecken, welche Felder gefährlich sind,
     nicht nur, dass dort irgendwo etwas ist.
     """
-    rect = QRectF(token.x - half, token.y - half, 2 * half, 2 * half)
+    # Breite nach der Größe, Länge eigens: z. B. 2 x 4 Felder für einen Gang.
+    half_y = token.area_length * cell / 2
+    rect = QRectF(token.x - half, token.y - half_y, 2 * half, 2 * half_y)
     color = QColor(token.color)
     fill = QColor(color)
     fill.setAlpha(TRAP_FILL_ALPHA)
@@ -1343,11 +1345,12 @@ def _paint_trap_area(
     painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
     painter.setPen(QPen(color.darker(150), max(1.0, cell * TRAP_HATCH_STEP * 0.2)))
     step = max(1.0, cell * TRAP_HATCH_STEP)
-    offset = -2 * half
-    while offset < 2 * half:
+    reach = 2 * max(half, half_y)
+    offset = -reach
+    while offset < reach:
         painter.drawLine(
             QPointF(rect.left() + offset, rect.bottom()),
-            QPointF(rect.left() + offset + 2 * half, rect.top()),
+            QPointF(rect.left() + offset + rect.height(), rect.top()),
         )
         offset += step
     painter.restore()

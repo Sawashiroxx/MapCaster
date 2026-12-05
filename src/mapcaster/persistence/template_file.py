@@ -66,6 +66,7 @@ class JsonTemplateRepository:
                     **({"hp_max": t.hp_max} if t.hp_max else {}),
                     **({"dc": t.dc} if t.dc else {}),
                     **({"perception": t.perception} if t.perception else {}),
+                    **({"length": t.length} if t.length else {}),
                 }
                 for t in templates
             ],
@@ -142,6 +143,7 @@ def _from_dict(data: Any) -> tuple[TokenTemplate, ...]:
             # Seit 0.21.0.
             dc=_typed(item.get("dc", 0), int, "SG"),
             perception=_typed(item.get("perception", 0), int, "Passive Wahrnehmung"),
+            length=_typed(item.get("length", 0.0), float, "Länge"),
         )
         for item in items
     )

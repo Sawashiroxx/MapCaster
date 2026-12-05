@@ -23,6 +23,8 @@ TOKEN_SIZES: tuple[float, ...] = (0.5, 1.0, 2.0, 3.0, 4.0)
 MAX_NOTES_LENGTH = 500
 # Sicht- und Leuchtweite in Feldern: 24 Felder sind 120 Fuß, mehr kommt kaum vor.
 MAX_SIGHT = 24
+# Länge einer Fallenfläche in Feldern; 0 = so lang wie breit (quadratisch).
+TRAP_LENGTHS: tuple[float, ...] = (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0)
 # Trefferpunkte: ein alter Drache hat gut 500, mehr kommt kaum vor.
 MAX_HP = 9999
 # Schwierigkeitsgrad (SG) und passive Wahrnehmung: In D&D reicht 30 ("nahezu unmöglich").
@@ -179,6 +181,7 @@ class Token:
         hp_max: Höchste Trefferpunkte; 0 = ohne TP.
         dc: SG zum Entdecken (Fallen, Rätsel); 0 = keiner angegeben.
         perception: Passive Wahrnehmung (Figuren); 0 = nicht angegeben.
+        length: Länge der Fallenfläche in Feldern (senkrecht); 0 = wie ``size``.
     """
 
     token_id: int
@@ -198,6 +201,7 @@ class Token:
     hp_max: int = 0
     dc: int = 0
     perception: int = 0
+    length: float = 0.0
 
     def __post_init__(self) -> None:
         """Prüft die Werte.
@@ -217,6 +221,9 @@ class Token:
         _check_hp(self.hp, self.hp_max)
         _check_dc("SG", self.dc)
         _check_dc("Passive Wahrnehmung", self.perception)
+        if self.length not in TRAP_LENGTHS:
+            msg = f"Unbekannte Länge {self.length} einer Fallenfläche."
+            raise ValueError(msg)
         if len(self.notes) > MAX_NOTES_LENGTH:
             msg = f"Notizen dürfen höchstens {MAX_NOTES_LENGTH} Zeichen haben."
             raise ValueError(msg)
@@ -260,6 +267,11 @@ class Token:
             # Noch auf den Beinen: Zustände bleiben, wie der DM sie gesetzt hat.
             conditions = self.conditions
         return dataclasses.replace(self, hp=hp, conditions=conditions)
+
+    @property
+    def area_length(self) -> float:
+        """Länge der Fläche in Feldern (senkrecht); quadratisch, wenn nicht angegeben."""
+        return self.length or self.size
 
     def radius(self, grid: GridSpec) -> float:
         """Radius in Kartenpixeln bei diesem Raster."""
@@ -319,21 +331,25 @@ def next_name(name: str) -> str:
     return candidate if len(candidate) <= MAX_NAME_LENGTH else stripped
 
 
-def snap_to_grid(x: float, y: float, size: float, grid: GridSpec) -> tuple[float, float]:
+def snap_to_grid(
+    x: float, y: float, size: float, grid: GridSpec, length: float | None = None
+) -> tuple[float, float]:
     """Rastet eine Token-Mitte auf dem Raster ein.
 
     Bei 1 oder 3 Feldern liegt die Mitte in einer Feldmitte, bei 2 oder 4
     Feldern auf einer Kreuzung der Linien. Kleine Token (½ Feld) rasten in
     der Feldmitte ein.
 
+    Mit ``length`` (Fallenfläche) rastet die Senkrechte nach der Länge ein.
+
     Returns:
         Die eingerastete Mitte in Kartenpixeln.
     """
     cell = grid.cell_px
-    on_line = size >= 2 and int(size) % 2 == 0  # noqa: PLR2004 - 2 = kleinste gerade Größe
-    shift = 0.0 if on_line else cell / 2
 
-    def snap(value: float, offset: float) -> float:
+    def snap(value: float, offset: float, fields: float) -> float:
+        on_line = fields >= 2 and int(fields) % 2 == 0  # noqa: PLR2004 - kleinste gerade Größe
+        shift = 0.0 if on_line else cell / 2
         return round((value - offset - shift) / cell) * cell + offset + shift
 
-    return snap(x, grid.offset_x), snap(y, grid.offset_y)
+    return snap(x, grid.offset_x, size), snap(y, grid.offset_y, length or size)

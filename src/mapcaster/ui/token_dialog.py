@@ -12,7 +12,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from mapcaster.domain.token import MAX_DC, MAX_NAME_LENGTH, Token, TokenIcon, TokenKind
+from mapcaster.domain.token import (
+    MAX_DC,
+    MAX_NAME_LENGTH,
+    TRAP_LENGTHS,
+    Token,
+    TokenIcon,
+    TokenKind,
+)
 from mapcaster.domain.units import Units
 from mapcaster.ui.token_panel import (
     LIGHT_TOOLTIP,
@@ -40,6 +47,7 @@ class TokenValues:
         hp_max: Höchste Trefferpunkte; 0 = ohne TP.
         dc: SG zum Entdecken; 0 = keiner.
         perception: Passive Wahrnehmung; 0 = keine.
+        length: Länge der Fallenfläche in Feldern; 0 = wie die Größe.
     """
 
     name: str
@@ -52,6 +60,7 @@ class TokenValues:
     hp_max: int = 0
     dc: int = 0
     perception: int = 0
+    length: float = 0.0
 
 
 DC_TOOLTIP = "SG zum Entdecken, z. B. 15. Beim Suchen (I) zählt er; leer = keiner"
@@ -68,6 +77,16 @@ def dc_box(value: int, tooltip: str) -> QSpinBox:
     box.setSpecialValueText(chr(0x2013))
     box.setToolTip(tooltip)
     box.setValue(value)
+    return box
+
+
+def length_box(value: float) -> QComboBox:
+    """Auswahl der Länge einer Fallenfläche ("wie die Größe" oder Felder)."""
+    box = QComboBox()
+    for length in TRAP_LENGTHS:
+        box.addItem("wie die Größe" if not length else f"{length:g} Felder", length)
+    box.setCurrentIndex(box.findData(value))
+    box.setToolTip("Für Gänge: z. B. Größe 2 Felder, Länge 4 Felder")
     return box
 
 
@@ -104,6 +123,7 @@ class TokenDialog(QDialog):
         self._had_hp = token.hp_max > 0
         self.dc_box = dc_box(token.dc, DC_TOOLTIP)
         self.perception_box = dc_box(token.perception, PERCEPTION_TOOLTIP)
+        self.length_box = length_box(token.length)
         self.icon_box = QComboBox()
         for icon in TokenIcon:
             self.icon_box.addItem(icon.label, icon.value)
@@ -128,6 +148,8 @@ class TokenDialog(QDialog):
         if token.kind in {TokenKind.TRAP, TokenKind.PUZZLE}:
             form.addRow("Bild", self.icon_box)
             form.addRow("SG Entdecken", self.dc_box)
+        if token.kind is TokenKind.TRAP:
+            form.addRow("Länge", self.length_box)
         else:
             form.addRow("Passive Wahrnehmung", self.perception_box)
         form.addRow(self.buttons)
@@ -145,6 +167,7 @@ class TokenDialog(QDialog):
             self.hp_max_box.value(),
             self.dc_box.value(),
             self.perception_box.value(),
+            float(self.length_box.currentData()),
         )
 
     def _current_hp(self) -> int:
