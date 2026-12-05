@@ -15,6 +15,7 @@ from PySide6.QtCore import QObject
 from mapcaster.application.map_session import MapSession
 from mapcaster.domain.hex_map import hex_at, hex_center
 from mapcaster.domain.travel import Route, WorldGrid, days_text
+from mapcaster.scene_setup import RETURN_FILE_NAME
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 
@@ -54,6 +55,8 @@ class TravelController(QObject):
         self._come_back: Callable[[Path], bool] | None = None
         self._return_file = return_file
         dm_window.world_return_panel.return_requested.connect(self.return_to_world)
+        # Nach einem Absturz mitten im Ort: Der Weg zurück zur Weltkarte bleibt.
+        dm_window.world_return_panel.setVisible(return_file.is_file())
         panel.speed_changed.connect(board.set_speed)
         panel.step_back_requested.connect(board.step_back)
         panel.clear_requested.connect(self._confirm_clear)
@@ -102,6 +105,8 @@ class TravelController(QObject):
             return
         if self._come_back(self._return_file):
             self._dm.world_return_panel.setVisible(False)
+            # Erledigt: Beim nächsten Start soll kein Rückweg mehr angeboten werden.
+            self._return_file.unlink(missing_ok=True)
 
     def _other_tool(self, tool: str) -> None:
         """Ein Wand- oder Kampf-Werkzeug wurde gewählt: Einzeichnen aus."""
@@ -146,9 +151,6 @@ def connect_travel(
     """
     session.add_listener(tools.travel.start_new_map)
     return TravelController(dm_window, beamer_window, tools, world_return_file(tools))
-
-
-RETURN_FILE_NAME = "weltkarte-rueckweg.mcscene"
 
 
 def world_return_file(tools: Workspace) -> Path:

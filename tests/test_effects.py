@@ -54,3 +54,26 @@ def test_restore_keeps_only_fighters() -> None:
     _initiative, effects, _expired = _fight()
     effects.restore([Effect(1, "Segen", 5), Effect(9, "Gift", 5)])
     assert [e.token_id for e in effects.effects] == [1]
+
+
+def test_going_back_brings_effects_back_and_fighters_keep_theirs() -> None:
+    initiative, effects, expired = _fight()
+    effects.add(2, "Gift", 1)
+    initiative.next_turn()
+    initiative.next_turn()  # Runde 2: abgelaufen
+    assert not effects.effects
+    assert len(expired) == 1
+    initiative.previous_turn()  # vertan: zurück in Runde 1
+    assert [e.name for e in effects.effects] == ["Gift"]
+    assert len(expired) == 1  # Zurückgehen meldet nichts als abgelaufen
+    initiative.next_turn()
+    assert len(expired) == 2  # vorwärts wieder: wieder gemeldet
+
+    effects.add(1, "Segen", 5)
+    initiative.remove((1,))  # Ayla kurz raus (z. B. vertan) ...
+    assert [e.name for e in effects.effects] == []
+    initiative.set_score(1, 15)  # ... und wieder dazu: Segen läuft weiter
+    assert [e.name for e in effects.effects] == ["Segen"]
+    initiative.clear()  # Kampf vorbei: alles weg, auch im Hintergrund
+    initiative.set_score(1, 15)
+    assert not effects.effects

@@ -18,18 +18,25 @@ class EffectError(Exception):
 
 
 class EffectBoard:
-    """Hält die Effekte und wirft sie hinaus, wenn ihre Runde kommt."""
+    """Hält die Effekte und meldet, wenn ihre Runde kommt.
+
+    Abgelaufene Effekte und die von Figuren, die gerade nicht in der Initiative
+    sind, bleiben bis zum Kampfende im Hintergrund: Geht der DM eine Runde
+    zurück oder kommt eine Figur wieder dazu, laufen sie weiter.
+    """
 
     def __init__(self, initiative: InitiativeBoard) -> None:
         """Hört auf die Initiative: neue Runde, wer weg ist, Kampf vorbei."""
         self._initiative = initiative
+        self._kept: tuple[Effect, ...] = ()
         self._effects: tuple[Effect, ...] = ()
+        self._round = initiative.state.round
         self._listeners: list[EffectListener] = []
         initiative.add_listener(self._on_initiative)
 
     @property
     def effects(self) -> tuple[Effect, ...]:
-        """Alle laufenden Effekte."""
+        """Alle laufenden Effekte (Figur im Kampf, Runde noch nicht erreicht)."""
         return self._effects
 
     def add_listener(self, listener: EffectListener) -> None:
@@ -56,25 +63,43 @@ class EffectBoard:
             effect = Effect(token_id, name.strip(), state.round + rounds)
         except ValueError as error:
             raise EffectError(str(error)) from error
-        self._set((*self._effects, effect), ())
+        # Platz schaffen: Was im Hintergrund liegt, fliegt zuerst raus.
+        background = tuple(e for e in self._kept if e not in self._effects)
+        room = MAX_EFFECTS - len(self._effects) - 1
+        kept = background[len(background) - room :] if room > 0 else ()
+        self._update((*kept, *self._effects, effect), ())
 
     def remove(self, effect: Effect) -> None:
         """Nimmt einen Effekt vorzeitig weg."""
-        self._set(tuple(e for e in self._effects if e != effect), ())
+        self._update(tuple(e for e in self._kept if e != effect), ())
 
     def restore(self, effects: Iterable[Effect]) -> None:
         """Übernimmt die Effekte einer Szene (nur für Figuren im Kampf)."""
         present = {e.token_id for e in self._initiative.state.entries}
+        self._round = self._initiative.state.round
         kept = tuple(e for e in effects if e.token_id in present)[:MAX_EFFECTS]
-        self._set(kept, ())
+        self._update(kept, ())
 
     def _on_initiative(self, state: Initiative) -> None:
-        present = {e.token_id for e in state.entries}
-        kept = tuple(e for e in self._effects if e.token_id in present)
-        expired = tuple(e for e in kept if e.remaining(state.round) == 0)
-        self._set(tuple(e for e in kept if e not in expired), expired)
+        before, self._round = self._round, state.round
+        if not state.entries:
+            # Kampf vorbei: Nichts muss mehr zurückkommen.
+            self._update((), ())
+            return
+        expired: tuple[Effect, ...] = ()
+        if state.round > before:
+            expired = tuple(
+                e
+                for e in self._effects
+                if e.remaining(before) > 0 and e.remaining(state.round) == 0
+            )
+        self._update(self._kept, expired)
 
-    def _set(self, effects: tuple[Effect, ...], expired: tuple[Effect, ...]) -> None:
+    def _update(self, kept: tuple[Effect, ...], expired: tuple[Effect, ...]) -> None:
+        state = self._initiative.state
+        present = {e.token_id for e in state.entries}
+        effects = tuple(e for e in kept if e.token_id in present and e.remaining(state.round) > 0)
+        self._kept = kept
         if effects == self._effects and not expired:
             return
         self._effects = effects

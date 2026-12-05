@@ -276,6 +276,7 @@ class MapView(QWidget):
     area_drawn = Signal(float, float, float, float)
     area_cancelled = Signal()
     route_clicked = Signal(float, float)
+    display_changed = Signal()
 
     def __init__(  # noqa: PLR0915 - hält den ganzen Anzeigezustand
         self, parent: QWidget | None = None, *, interactive: bool = False
@@ -514,6 +515,7 @@ class MapView(QWidget):
         """Dreht das Bild im Uhrzeigersinn (0, 90, 180 oder 270 Grad). Nur für den Tisch."""
         self._rotation = degrees
         self.update()
+        self.display_changed.emit()
 
     def set_margins(self, top: int, right: int, bottom: int, left: int) -> None:
         """Rand je Seite in Fensterpixeln; dort bleibt der Tisch schwarz. Nur für den Tisch.
@@ -523,9 +525,11 @@ class MapView(QWidget):
         self._margins = (max(0, top), max(0, right), max(0, bottom), max(0, left))
         self.update()
         self.resized.emit()
+        self.display_changed.emit()
 
     def copy_display_from(self, other: MapView) -> None:
-        """Übernimmt Drehung, Rand, Entzerrung und Helligkeit (z. B. für ein Handout)."""
+        """Übernimmt Drehung, Rand(-rahmen), Entzerrung und Helligkeit (z. B. fürs Handout)."""
+        self._margin_frame = other._margin_frame
         self._rotation = other._rotation
         self._margins = other._margins
         self._keystone = other._keystone
@@ -536,6 +540,7 @@ class MapView(QWidget):
         """Weißer Rahmen an der Innenkante des Rands (nur beim Einstellen)."""
         self._margin_frame = visible
         self.update()
+        self.display_changed.emit()
 
     def _paint_margin_frame(self, painter: QPainter) -> None:
         if not self._margin_frame:
@@ -565,11 +570,13 @@ class MapView(QWidget):
         """Dunkelt das Bild ab (100 = volle Helligkeit)."""
         self._brightness = percent
         self.update()
+        self.display_changed.emit()
 
     def set_keystone(self, keystone: Keystone) -> None:
         """Entzerrt das fertige Bild. Nur für den Tisch."""
         self._keystone = keystone
         self.update()
+        self.display_changed.emit()
 
     def section_area(self) -> Rect | None:
         """Ausschnitt der Karte im eingestellten Maßstab, auch während des Überblicks.

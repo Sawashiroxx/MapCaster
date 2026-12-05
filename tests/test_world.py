@@ -362,3 +362,43 @@ def test_world_builder_autosaves_and_offers_to_continue(
 
     second.mark_saved()  # gespeichert: Sicherung kann weg
     assert not file.exists()
+
+
+def test_copies_keep_their_links() -> None:
+    world = HexMap(6, 6)
+    world.set_link(3, 3, "gruft.mcscene")
+    assert world.copy().links() == {(3, 3): "gruft.mcscene"}
+
+
+def test_world_autosave_keeps_what_was_discarded_or_declined(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = MapSession(QtImageSizeReader())
+    window = world_setup.create_world_window(session, TableView(), TravelBoard())
+    qtbot.addWidget(window)
+    # Beim Schließen am Testende nicht nach Ungespeichertem fragen.
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_args: True)
+    autosave = world_setup.WorldAutosave(window, window.builder, tmp_path)
+    window.builder.tool = HexTerrain.FOREST
+    window.builder.paint(2, 2)
+    window.discarding.emit()  # verworfen: einmal beiseite
+    previous = tmp_path / world_setup.PREVIOUS_NAME
+    assert load_world(previous).terrain(2, 2) is HexTerrain.FOREST
+
+    # Abgelehnt: Die Sicherung wandert beiseite, der Baukasten bleibt leer.
+    autosave.save_now()
+    file = tmp_path / world_setup.AUTOSAVE_NAME
+    assert file.is_file()
+    fresh = world_setup.create_world_window(session, TableView(), TravelBoard())
+    qtbot.addWidget(fresh)
+    monkeypatch.setattr(fresh, "ask_yes_no", lambda *_args: False)
+    world_setup.WorldAutosave(fresh, fresh.builder, tmp_path).offer_restore()
+    assert not file.exists()
+    assert load_world(previous).terrain(2, 2) is HexTerrain.FOREST
+    assert fresh.builder.hex_map.terrain(2, 2) is not HexTerrain.FOREST
+
+    # Kaputte Sicherung: beiseite, kein Absturz, keine Frage.
+    file.write_text("{kaputt", encoding="utf-8")
+    monkeypatch.setattr(fresh, "ask_yes_no", lambda *_args: pytest.fail("keine Frage"))
+    world_setup.WorldAutosave(fresh, fresh.builder, tmp_path).offer_restore()
+    assert not file.exists()

@@ -130,3 +130,13 @@ def test_icon_is_kept_and_unknown_icons_drop_out(tmp_path: Path) -> None:
     data["templates"][0]["icon"] = "neu-in-spaeterer-version"
     (tmp_path / "vorlagen.json").write_text(json.dumps(data), encoding="utf-8")
     assert repository.load()[0].icon is TokenIcon.NONE
+
+
+def test_trap_length_survives_and_is_written_only_when_set(tmp_path: Path) -> None:
+    path = tmp_path / "vorlagen.json"
+    corridor = TokenTemplate("Gang", TokenKind.TRAP, 1.0, "#d4a017", hidden=True, length=4.0)
+    JsonTemplateRepository(path).save((corridor, GIANT))
+    assert JsonTemplateRepository(path).load()[0].length == 4.0
+    saved = json.loads(path.read_text(encoding="utf-8"))["templates"]
+    assert saved[0]["length"] == 4.0
+    assert "length" not in saved[1]

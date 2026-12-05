@@ -1,6 +1,6 @@
 # MapCaster – Benutzerhandbuch
 
-> Stand: Version 0.22.0.
+> Stand: Version 0.23.0.
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Tasten](#alle-tasten-auf-einen-blick) · [Aufbau](#aufbau-am-tisch) · [Karten](#karte-öffnen) · [Baukasten](#eigene-karten-bauen-baukasten) · [Weltkarte](#weltkarte-bauen-welt-baukasten) · [Tisch](#was-der-tisch-zeigt) · [Nebel](#fog-of-war-nebel) · [Figuren](#figuren-monster-fallen-und-rätsel) · [Kampf](#kampf-werkzeuge-zuschaltbar) · [Wände und Türen](#wände-und-türen) · [Raster und Maßstab](#raster-und-echter-maßstab) · [Szenen](#szenen-speichern-und-weitermachen) · [Aussehen und Einheiten](#aussehen-und-maßeinheiten) · [Updates](#updates) · [Probleme](#wenn-etwas-nicht-klappt)
 
@@ -179,7 +179,7 @@ Liegt eine Weltkarte aus dem Welt-Baukasten auf dem Tisch, erscheint links die F
 
 Am Tisch liegt der Weg **unter dem Nebel**: Die Spieler sehen nur, was du schon aufgedeckt hast. Weg und Tempo werden mit der Szene gespeichert.
 
-**Ort öffnen:** In der Fläche **Reise** auf **Ort öffnen** klicken, dann die verknüpfte Wabe anklicken. MapCaster sichert die Weltkarte samt Nebel und Reiseweg und öffnet die Szene. Oben in der Seitenleiste steht dann **Weltkarte → Zurück zur Weltkarte**: Ein Klick, und die Weltkarte ist wieder da, genau wie vorher.
+**Ort öffnen:** In der Fläche **Reise** auf **Ort öffnen** klicken, dann die verknüpfte Wabe anklicken. MapCaster sichert die Weltkarte samt Nebel und Reiseweg und öffnet die Szene. Oben in der Seitenleiste steht dann **Weltkarte → Zurück zur Weltkarte**: Ein Klick, und die Weltkarte ist wieder da, genau wie vorher. Hat sich im Ort etwas getan (Nebel aufgedeckt, Monster besiegt), fragt MapCaster vorher, ob das in die Szene des Ortes soll; dann ist beim nächsten Besuch alles so, wie die Gruppe es verlassen hat. Verknüpfte Orte werden relativ zur Weltkarte gespeichert: Leg Weltkarte und Szenen in einen Kampagnenordner, dann darf der Ordner umziehen.
 
 ## Was der Tisch zeigt
 

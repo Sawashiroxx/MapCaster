@@ -45,6 +45,8 @@ AUTOSAVE_DELAY_MS = 2000
 RESTORE_QUESTION_DELAY_MS = 300
 # Beim Start abgelehnte Sitzung, liegt neben der automatischen Sicherung.
 PREVIOUS_FILE_NAME = "abgelehnt.mcscene"
+# Gesicherte Weltkarte, während ein Ort von ihr offen ist.
+RETURN_FILE_NAME = "weltkarte-rueckweg.mcscene"
 HISTORY_FOLDER_NAME = "fruehere-staende"
 # Endung für eine Sicherung, die sich nicht lesen ließ.
 BROKEN_SUFFIX = ".kaputt"
@@ -64,10 +66,18 @@ def _map_copy_path(scene_path: Path, suffix: str) -> Path:
 
 
 def _is_own_copy(source: Path, autosave_file: Path | None) -> bool:
-    """Ob die Karte eine Kopie der automatischen Sicherung oder der abgelehnten Sitzung ist."""
+    """Ob die Karte eine Kopie ist, die MapCaster später selbst überschreibt.
+
+    Das sind die Kopien der automatischen Sicherung, der abgelehnten Sitzung
+    und der gesicherten Weltkarte.
+    """
     if autosave_file is None:
         return False
-    scene_files = (autosave_file, autosave_file.with_name(PREVIOUS_FILE_NAME))
+    scene_files = (
+        autosave_file,
+        autosave_file.with_name(PREVIOUS_FILE_NAME),
+        autosave_file.with_name(RETURN_FILE_NAME),
+    )
     if source.parent == history_folder(autosave_file).resolve():
         return True
     return any(source == _map_copy_path(f, source.suffix).resolve() for f in scene_files)
@@ -128,6 +138,8 @@ class SceneController:
         )
         # Stand, der schon in einer Datei des DM steht oder unberührt ist.
         self._safe: Scene | None = None
+        # Ort der Weltkarte, der gerade offen ist.
+        self._visited: Path | None = None
         # Zuletzt beiseitegelegt, damit nichts doppelt landet.
         self._kept: Scene | None = None
         self._opening = False
@@ -209,6 +221,7 @@ class SceneController:
     def on_map_changed(self, *_map: object) -> None:
         """Nach einem Kartenwechsel: Eine frisch geöffnete Karte ist noch unberührt."""
         if not self._opening:
+            self._visited = None
             self._mark_safe()
 
     def _mark_safe(self) -> None:
@@ -244,6 +257,7 @@ class SceneController:
         """Öffnet eine Szene, die der DM gewählt hat, und merkt sie sich."""
         opened = self.open_file(path)
         if opened:
+            self._visited = None
             self._mark_safe()
             self._remember(path)
         elif not path.is_file():
@@ -270,7 +284,37 @@ class SceneController:
             return False
         # Gesichert: Vor dem Kartenwechsel muss nichts mehr beiseitegelegt werden.
         self._safe = scene
-        return self.open_chosen(target)
+        opened = self.open_chosen(target)
+        if opened:
+            self._visited = target
+        return opened
+
+    def come_back(self, return_file: Path) -> bool:
+        """Zurück zur gesicherten Weltkarte.
+
+        Hat sich im Ort etwas getan (Nebel, Figuren ...), fragt MapCaster, ob es
+        in die Szene des Ortes soll. Sonst öffnet der nächste Besuch wieder den
+        alten Stand; der neue liegt dann nur unter den früheren Ständen.
+        """
+        visited = self._visited
+        scene = self._keeper.capture()
+        if (
+            visited is not None
+            and scene is not None
+            and scene != self._safe
+            and self._window.ask_yes_no(
+                "Ort speichern",
+                f"Was sich in „{visited.stem}“ getan hat (Nebel, Figuren …), in dessen "
+                "Szene speichern?\n\nNein: Beim nächsten Besuch ist alles wie vorher; "
+                "der jetzige Stand liegt dann nur unter „Frühere Stände“.",
+            )
+            and not self.save_to(visited)
+        ):
+            return False
+        opened = self.open_unsaved(return_file)
+        if opened:
+            self._visited = None
+        return opened
 
     def _remember(self, path: Path) -> None:
         self._service.add_recent_scene(str(path.absolute()))

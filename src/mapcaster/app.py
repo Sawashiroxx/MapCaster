@@ -227,7 +227,7 @@ def start_ui(
     _connect_undo(dm_window, tools)
     scenes = connect_scenes(dm_window, session, tools, service)
     # Orte auf der Weltkarte öffnen ihre Szene und kommen zurück.
-    travel.set_scene_access(scenes.visit, scenes.open_unsaved)
+    travel.set_scene_access(scenes.visit, scenes.come_back)
 
     # Schließt der DM sein Fenster, ist das Spiel vorbei: Beamer zu, Anwendung beenden.
     dm_window.closed.connect(beamer_window.close)

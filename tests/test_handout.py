@@ -88,3 +88,23 @@ def test_cancel_or_broken_file_leaves_the_map(
     assert errors
     assert not action.isChecked()
     assert not beamer.is_showing_handout
+
+
+def test_handout_follows_margins_brightness_and_frame_while_shown(
+    desk: tuple[DmWindow, BeamerWindow], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dm, beamer = desk
+    monkeypatch.setattr(dm, "ask_handout_file", lambda: _letter(tmp_path))
+    dm.table_panel.handout_action.trigger()
+    assert beamer.grab().toImage().pixelColor(400, 60) == RED
+
+    # Erst jetzt den Rand und die Helligkeit ändern: Das Handout zieht mit.
+    beamer.map_view.set_margins(120, 0, 0, 0)
+    assert beamer.grab().toImage().pixelColor(400, 60) == QColor("black")
+    beamer.map_view.set_brightness(50)
+    dimmed = beamer.grab().toImage().pixelColor(400, 250)
+    assert dimmed.red() < RED.red() - 50
+    beamer.map_view.show_margin_frame(True)  # Rand einstellen: Rahmen auch übers Handout
+    assert beamer.grab().toImage().pixelColor(400, 121) == QColor("white")
+    beamer.map_view.set_rotation(180)
+    assert beamer.handout_view._rotation == 180

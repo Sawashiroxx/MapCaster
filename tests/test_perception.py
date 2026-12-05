@@ -296,3 +296,37 @@ def test_a_new_trap_with_a_reused_number_still_speaks(
     assert new.token_id == old.token_id  # die Nummer wird wieder vergeben
     assert dm.notice_panel.shown  # trotzdem gemeldet
     assert hero.token_id in {t.token_id for t in tools.tokens.tokens}
+
+
+def test_long_traps_are_found_from_their_far_end() -> None:
+    # Falle 1 x 8 Felder, senkrecht: Die Mitte ist 4 Felder entfernt, das Ende nur 1.
+    trap = Token(2, "Gang", 150, 650, kind=TokenKind.TRAP, hidden=True, dc=10, length=8)
+    result = search(HERO, [HERO, trap], (), GRID, roll=20, radius_fields=1)
+    assert [t.name for t in result.found] == ["Gang"]
+    # Gegenprobe: dieselbe Falle, nur ein Feld lang, liegt außer Reichweite.
+    short = replace(trap, length=1)
+    assert not search(HERO, [HERO, short], (), GRID, roll=20, radius_fields=1).found
+    # Eine Wand vor dem nahen Ende hält die Suche auf.
+    wall = Wall(0, 280, 400, 280)
+    assert not search(HERO, [HERO, trap], (wall,), GRID, roll=20, radius_fields=1).found
+
+
+def test_notices_of_removed_traps_are_neither_saved_nor_loaded(
+    table: tuple[DmWindow, Workspace], tmp_path: Path
+) -> None:
+    dm, tools = table
+    net = next(t for t in BUILTIN_TEMPLATES if t.name == "Fallendes Netz")
+    kept = _place(tools, net, 200, 200)
+    gone = _place(tools, net, 600, 600)
+    tools.notices.restore({kept.token_id, gone.token_id})
+    tools.tokens.remove(gone.token_id)
+    file = tmp_path / "szene.mcscene"
+    dm.scene_save_chosen.emit(str(file))
+    assert load_scene(file).noticed == (kept.token_id,)
+
+    # Eine Datei mit einer Meldung zu einer fehlenden Falle: wird nicht übernommen.
+    data = json.loads(file.read_text(encoding="utf-8"))
+    data["noticed"] = [kept.token_id, 999]
+    file.write_text(json.dumps(data), encoding="utf-8")
+    dm.scene_open_chosen.emit(str(file))
+    assert tools.notices.noticed == {kept.token_id}
