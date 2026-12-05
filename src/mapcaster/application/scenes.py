@@ -84,8 +84,9 @@ class SceneKeeper:
         )
         self._table.set_darkness(scene.darkness)
         try:
-            self._tokens.restore(scene.tokens)
+            # Wände zuerst: Wer auf neue Figuren hört (Sicht, Wahrnehmung), rechnet mit ihnen.
             self._walls.restore(scene.walls)
+            self._tokens.restore(scene.tokens)
         except (TokenError, WallError) as error:
             msg = f"Figuren oder Wände der Szene sind ungültig: {error}"
             raise SceneError(msg) from error

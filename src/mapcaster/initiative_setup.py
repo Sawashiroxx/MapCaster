@@ -9,15 +9,20 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject
 
 from mapcaster.application.initiative_board import InitiativeError
+from mapcaster.application.lighting import Light, LightPlan
 from mapcaster.application.map_session import MapSession
 from mapcaster.application.token_board import TokenState
 from mapcaster.domain.initiative import Initiative
 from mapcaster.domain.token import Token
+from mapcaster.domain.visibility import polygon_contains
 from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 
 if TYPE_CHECKING:
     from mapcaster.app import Workspace
+
+# Ab so viel Dunkelheit (Prozent) ist am Tisch nur zu sehen, was im Licht steht.
+DARK_ENOUGH = 90
 
 
 class InitiativeController(QObject):
@@ -31,6 +36,9 @@ class InitiativeController(QObject):
         self._tokens = tools.tokens
         self._board = tools.initiative
         self._fog = tools.fog
+        self._table = tools.table
+        self._walls = tools.walls
+        self._light_plan = LightPlan()
         self._table_shown = dm_window.combat_action.isChecked()
         panel = dm_window.initiative_panel
         panel.add_requested.connect(self.add_selected)
@@ -42,6 +50,9 @@ class InitiativeController(QObject):
         self._tokens.add_listener(self._on_tokens)
         # Aufgedeckter Nebel kann jemanden in der Leiste sichtbar machen.
         self._fog.add_listener(lambda _fog: self._show(self._board.state))
+        # Dunkelheit, Licht und Wände entscheiden mit, wer am Tisch zu sehen ist.
+        self._table.add_listener(lambda _state: self._show(self._board.state))
+        self._walls.add_listener(lambda _walls: self._show(self._board.state))
         dm_window.combat_toggled.connect(self._on_combat_toggled)
 
     def add_selected(self) -> None:
@@ -64,10 +75,21 @@ class InitiativeController(QObject):
         self._table_shown = visible
         self._show(self._board.state)
 
-    def _seen(self, token: Token) -> bool:
-        """Ob die Spieler das Token sehen: nicht versteckt und nicht im Nebel."""
+    def _lights(self) -> tuple[Light, ...] | None:
+        """Lichter, wenn es am Tisch so dunkel ist, dass nur Beleuchtetes zu sehen ist."""
+        state = self._table.state
+        if state.darkness < DARK_ENOUGH:
+            return None
+        return self._light_plan.lights(self._tokens.tokens, self._walls.walls, state.grid)
+
+    def _seen(self, token: Token, lights: tuple[Light, ...] | None) -> bool:
+        """Ob die Spieler das Token sehen: nicht versteckt, nicht im Nebel, nicht im Dunkeln."""
         fog = self._fog.fog
-        return not token.hidden and not (fog is not None and fog.is_fogged(token.x, token.y))
+        if token.hidden or (fog is not None and fog.is_fogged(token.x, token.y)):
+            return False
+        return lights is None or any(
+            polygon_contains(light.outline, token.x, token.y) for light in lights
+        )
 
     def _on_tokens(self, state: TokenState) -> None:
         # Von der Karte genommen: auch aus dem Kampf. Sonst nur neu zeigen (Name, versteckt).
@@ -84,7 +106,8 @@ class InitiativeController(QObject):
 
         # Tisch: ab dem, der dran ist, und nur, wer zu sehen ist.
         order = entries[state.turn :] + entries[: state.turn] if entries else []
-        visible = [e for e in order if self._seen(tokens[e.token_id])]
+        lights = self._lights()
+        visible = [e for e in order if self._seen(tokens[e.token_id], lights)]
         if not self._table_shown:
             visible = []
         current_visible = bool(visible) and visible[0].token_id == state.current

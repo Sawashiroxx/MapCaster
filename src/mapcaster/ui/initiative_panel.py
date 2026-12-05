@@ -4,8 +4,8 @@ Erscheint mit den Kampf-Werkzeugen. Die Fläche entscheidet nichts selbst,
 sie meldet per Signal.
 """
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtGui import QAction, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QGridLayout, QLabel, QListWidget, QListWidgetItem, QWidget
 
 from mapcaster.ui.card import Card
@@ -42,6 +42,8 @@ class InitiativePanel(Card):
         self.body.addWidget(self.round_label)
         self.order_list = QListWidget()
         self.order_list.setMaximumHeight(LIST_ROWS * ROW_HEIGHT)
+        # Entf in der Liste nimmt den Eintrag heraus, nicht die Figur von der Karte.
+        self.order_list.installEventFilter(self)
         self.body.addWidget(self.order_list)
 
         self.add_action = QAction("Dazu …", self)
@@ -106,6 +108,19 @@ class InitiativePanel(Card):
         for action in (self.remove_action, self.next_action, self.previous_action):
             action.setEnabled(fighting)
         self.clear_action.setEnabled(fighting)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Name von Qt
+        """Fängt Entf in der Liste ab, bevor das Fenster-Kürzel "Entfernen" greift."""
+        if watched is self.order_list and isinstance(event, QKeyEvent):
+            plain = event.modifiers() == Qt.KeyboardModifier.NoModifier
+            if event.key() == Qt.Key.Key_Delete and plain:
+                if event.type() == QEvent.Type.ShortcutOverride:
+                    event.accept()
+                    return True
+                if event.type() == QEvent.Type.KeyPress:
+                    self._remove_marked()
+                    return True
+        return super().eventFilter(watched, event)
 
     def _remove_marked(self) -> None:
         item = self.order_list.currentItem()

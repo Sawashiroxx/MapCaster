@@ -33,13 +33,22 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | `W` `D` `E` | Wand ziehen, Tür ziehen, Wand löschen |
 | `T` `L` `S` | Tür auf/zu, Schloss, Geheimtür |
 | `A` `K` | Kampf: Messen, Kreis (blendet die Kampf-Werkzeuge ein) |
-| `N` / `Umschalt`+`N` | Initiative: der Nächste / der Vorige ist dran |
+| `N` / `Umschalt`+`N` | Initiative: der Nächste / der Vorige ist dran (bei eingeblendeten Kampf-Werkzeugen) |
 | Mausrad, `Strg` `+` / `-` / `0` | Ansicht am Laptop: größer, kleiner, ganze Karte |
 | `Strg+Z` | Die letzte Aktion zurücknehmen |
 | `Strg+O` | Karte öffnen |
 | `Strg+S`, `Strg+Umschalt+O` | Szene speichern, öffnen |
 | `Strg+B` | Karten-Baukasten |
 | `Strg+Q` | Beenden |
+
+**Im Baukasten:**
+
+| Taste | Was passiert |
+|---|---|
+| `P` `R` `F` | Pinsel, Rechteck, Füllen |
+| `Strg+Z` | Rückgängig |
+| `Strg+O`, `Strg+S` | Baukasten-Karte öffnen, speichern |
+| `Strg+Enter` | Auf den Tisch |
 
 `Strg+Z` nimmt immer die letzte Aktion zurück, egal ob Nebel, Figur, Wand, Tür oder Fläche. Je Bereich gehen etwa 30 Schritte (Flächen: 20). Eine neue Karte oder geladene Szene ist ein neuer Anfang.
 

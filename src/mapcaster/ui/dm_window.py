@@ -247,6 +247,8 @@ class DmWindow(QMainWindow):
         self._pages.setCurrentWidget(self.map_view)
         for panel in self._map_panels:
             panel.setEnabled(True)
+        for action in self.combat_panel.tool_actions.values():
+            action.setEnabled(True)
 
     @property
     def _map_panels(self) -> tuple[QWidget, ...]:
@@ -450,7 +452,7 @@ class DmWindow(QMainWindow):
         previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
         previous_action.triggered.connect(self.restore_previous_requested.emit)
 
-        quit_action = QAction("&Beenden", self)
+        quit_action = QAction("B&eenden", self)
         # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
         quit_action.setShortcut(QKeySequence(QUIT_SHORTCUT))
         quit_action.triggered.connect(self.close)
@@ -548,7 +550,7 @@ class DmWindow(QMainWindow):
         zoom_in = QAction("&Vergrößern", self)
         zoom_in.setShortcuts([QKeySequence(keys) for keys in ZOOM_IN_SHORTCUTS])
         zoom_in.triggered.connect(self.map_view.zoom_in)
-        zoom_out = QAction("Ver&kleinern", self)
+        zoom_out = QAction("Verklei&nern", self)
         zoom_out.setShortcut(QKeySequence(ZOOM_OUT_SHORTCUT))
         zoom_out.triggered.connect(self.map_view.zoom_out)
         zoom_reset = QAction("&Ganze Karte", self)
@@ -564,10 +566,12 @@ class DmWindow(QMainWindow):
         self.combat_action.toggled.connect(self.initiative_panel.setVisible)
         self.combat_action.toggled.connect(self.combat_toggled.emit)
         view_menu.addAction(self.combat_action)
-        # Kürzel wirken auch bei ausgeblendeter Fläche und blenden sie dann ein.
+        # Kürzel wirken auch bei ausgeblendeter Fläche und blenden sie dann ein,
+        # aber erst mit Karte (wie alle Kartenwerkzeuge).
         for action in self.combat_panel.tool_actions.values():
             if not action.shortcut().isEmpty():
                 self.addAction(action)
+            action.setEnabled(self._pages.currentWidget() is self.map_view)
             action.triggered.connect(lambda: self.combat_action.setChecked(True))
         units_menu = view_menu.addMenu("&Maßeinheiten")
         self._units_group = QActionGroup(self)
@@ -591,7 +595,7 @@ class DmWindow(QMainWindow):
         show_action.setShortcut(QKeySequence(SHOW_BEAMER_SHORTCUT))
         show_action.setToolTip("Holt das Beamer-Fenster zurück, z. B. nach Alt+F4")
         show_action.triggered.connect(self.beamer_show_requested.emit)
-        menu = self.menuBar().addMenu("&Beamer")
+        menu = self.menuBar().addMenu("B&eamer")
         menu.addAction(show_action)
         self.display_menu = menu.addMenu("&Bildschirm")
         self._display_group = QActionGroup(self)

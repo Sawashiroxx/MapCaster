@@ -155,3 +155,19 @@ def test_opening_a_uvtt_map_brings_grid_walls_doors_and_lights(
     dm.map_file_chosen.emit(str(_write(tmp_path / "kaputt.uvtt", {"format": 1})))
     assert "keine gültige Universal-VTT-Karte" in errors[-1]
     assert len(tools.walls.walls) == 5
+
+
+def test_tolerates_bom_short_portals_and_walls_under_doors(tmp_path: Path) -> None:
+    data = _uvtt(
+        portals=[
+            {"bounds": [{"x": 5, "y": 2}, {"x": 5, "y": 3}], "closed": False},
+            {"bounds": []},
+            {"bounds": [{"x": 2, "y": 2}]},
+        ],
+        line_of_sight=[[{"x": 5, "y": 1}, {"x": 5, "y": 2}, {"x": 5, "y": 3}]],
+        objects_line_of_sight=[],
+    )
+    path = tmp_path / "bom.dd2vtt"
+    path.write_text("\ufeff" + json.dumps(data), encoding="utf-8")
+    uvtt = read_uvtt(path)
+    assert [(w.y0, w.y1, w.door) for w in uvtt.walls] == [(0, 50, False), (50, 100, True)]
