@@ -75,7 +75,7 @@ class WallPanel(Card):
         )
         self._group.triggered.connect(self._on_tool)
 
-        self.undo_action = QAction("Rückgängig", self)
+        self.undo_action = QAction("Wand zurück", self)
         # Strg+Z im Menü "Bearbeiten" nimmt die letzte Aktion überhaupt zurück.
         self.undo_action.setToolTip("Letzte Wand- oder Türänderung zurücknehmen")
         self.undo_action.triggered.connect(self.undo_requested.emit)

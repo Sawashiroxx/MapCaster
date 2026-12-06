@@ -37,7 +37,8 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 | Mausrad, `Strg` `+` / `-` / `0` | Ansicht am Laptop: größer, kleiner, ganze Karte |
 | `Strg+Z` | Die letzte Aktion zurücknehmen |
 | `Strg+O` | Karte öffnen |
-| `Strg+S`, `Strg+Umschalt+O` | Szene speichern, öffnen |
+| `Strg+S` | Szene speichern (in die offene Szene; beim ersten Mal fragt MapCaster nach dem Namen) |
+| `Strg+Umschalt+S`, `Strg+Umschalt+O` | Szene speichern unter, Szene öffnen |
 | `Strg+B` | Karten-Baukasten |
 | `Strg+Umschalt+B` | Welt-Baukasten |
 | `Strg+Q` | Beenden |
@@ -83,9 +84,9 @@ Danach siehst du:
 
 Ist kein zweiter Bildschirm da, öffnet sich die schwarze Fläche als kleineres Fenster am Laptop. So kannst du zu Hause vorbereiten.
 
-**Anstecken im laufenden Spiel** geht: Das Bild zieht von selbst auf den neuen Bildschirm um. Ist es weg (z. B. nach Alt+F4), holt **Beamer → Beamer-Fenster zeigen** (`F9`) es zurück.
+**Anstecken im laufenden Spiel** geht: Das Bild zieht von selbst auf den neuen Bildschirm um. Ist es weg (z. B. nach Alt+F4), holt **Tisch → Tisch-Fenster zeigen** (`F9`) es zurück.
 
-**Falscher Bildschirm?** MapCaster nimmt automatisch den, der nicht dein Hauptbildschirm ist. Einen anderen wählst du unter **Beamer → Bildschirm**. Die Wahl wird gespeichert, **Automatisch** hebt sie auf. Ist der gewählte gerade nicht angeschlossen, nimmt MapCaster wieder automatisch einen.
+**Falscher Bildschirm?** MapCaster nimmt automatisch den, der nicht dein Hauptbildschirm ist. Einen anderen wählst du unter **Tisch → Bildschirm**. Die Wahl wird gespeichert, **Automatisch** hebt sie auf. Ist der gewählte gerade nicht angeschlossen, nimmt MapCaster wieder automatisch einen.
 
 **Bleibt wach:** Solange MapCaster läuft, schaltet Windows die Bildschirme nicht wegen Untätigkeit ab (unter Linux mit KDE Plasma oder GNOME ebenso). Zuklappen des Laptops und der Energiesparmodus des Beamers oder Fernsehers selbst gehen weiter.
 
@@ -210,11 +211,11 @@ Wände und geschlossene Türen werfen Schatten. Licht deckt keinen Nebel auf: Wa
 
 ### Drehen und Geräte
 
-**Bild drehen:** Sitzt die Gruppe auf der anderen Seite, dreht **Beamer → Bild drehen** das Bild um 90, 180 oder 270 Grad. Praktisch beim Fernseher im Tisch.
+**Bild drehen:** Sitzt die Gruppe auf der anderen Seite, dreht **Tisch → Bild drehen** das Bild um 90, 180 oder 270 Grad. Praktisch beim Fernseher im Tisch.
 
 **Schräg stehender Beamer:** Ist das Bild auf dem Tisch ein Trapez, rücke es gerade:
 
-1. **Beamer → Ecken anpassen …** Auf dem Tisch erscheint ein Gitter.
+1. **Tisch → Ecken anpassen …** Auf dem Tisch erscheint ein Gitter.
 2. Im Dialog eine Ecke wählen und mit den **Pfeiltasten** schieben, mit `Umschalt` schneller. Die Ecken gehen nur nach innen.
 3. Wiederholen, bis das Gitter auf dem Tisch rechteckig ist, dann OK. **Zurücksetzen** hebt die Entzerrung auf.
 4. Den Tisch [neu kalibrieren](#1-tisch-kalibrieren-einmal-je-gerät): Die alte Messung gilt nicht mehr.
@@ -226,7 +227,7 @@ Beim Fernseher brauchst du das nicht.
 Liegt ein Rahmen über dem Fernseher oder strahlt der Beamer über die Tischkante, stellst du einen schwarzen **Rand** ein:
 
 1. Erst den Tisch [kalibrieren](#1-tisch-kalibrieren-einmal-je-gerät): Der Rand wird in cm (bzw. Zoll) eingegeben.
-2. **Beamer → Rand …** Auf dem Tisch zeigt ein weißer Rahmen, wo das Bild endet.
+2. **Tisch → Rand …** Auf dem Tisch zeigt ein weißer Rahmen, wo das Bild endet.
 3. Je Seite den Rand eintragen, bis der Rahmen genau an der sichtbaren Kante liegt. **Kein Rand** setzt alles auf 0.
 
 Das Bild wird nur beschnitten, nicht gestaucht: Die Kalibrierung bleibt gültig, eine Miniatur passt weiter auf ein Feld. Was im Rand läge, siehst du mit Überblick (`U`) oder durch Verschieben. Änderst du die Ecken, gilt der Rand erst nach dem neuen Kalibrieren wieder.
@@ -243,7 +244,7 @@ Eine neu geöffnete Karte ist für die Spieler **komplett verdeckt**. Du siehst 
 | Pinsel zu | `2` | Genauso, legt den Nebel wieder drüber |
 | Rechteck auf | `3` | Ein Rechteck aufziehen, beim Loslassen wird es aufgedeckt |
 | Rechteck zu | `4` | Genauso, verdeckt das Rechteck |
-| Nur Figuren | `5` | Pinsel aus: Die Maus zieht nur Figuren und ändert den Nebel nicht. Gut zusammen mit **Sicht der Figuren** |
+| Pinsel aus | `5` | Kein Nebel-Werkzeug: Die Maus zieht nur Figuren und ändert den Nebel nicht. Gut zusammen mit **Sicht der Figuren** |
 
 - **Pinselgröße**: mit dem Regler oder `[` und `]`. Der gestrichelte Kreis unter der Maus zeigt, wie groß der Pinsel ist.
 - **Alles auf / Alles zu**: fragt vorher nach, damit du die Karte nicht aus Versehen verrätst. Wollen die Spieler nur wissen, wo sie sind, nimm lieber **Überblick**.
@@ -317,7 +318,7 @@ MapCaster deckt **nie von selbst** auf. Auf dem Tisch erscheint erst etwas, wenn
 **Ansicht → Kampf-Werkzeuge** (oder einfach `A` bzw. `K`) blendet die Fläche **Kampf** ein:
 
 - **Messen** (`A`): von Feld zu Feld ziehen. Die Entfernung steht in Feldern und in deinen [Maßeinheiten](#aussehen-und-maßeinheiten) da, auch auf dem Tisch. Schräg zählt wie gerade (übliche D&D-5e-Regel).
-- **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte weg**, **Alle weg** oder `Strg+Z`). **Alle weg** lässt sich nicht zurücknehmen.
+- **Kreis** (`K`), **Kegel**, **Linie**, **Würfel**: vom Ursprung aus ziehen. Die Fläche bleibt liegen, bis du sie wegnimmst (**Letzte löschen**, **Alle löschen** oder `Strg+Z`). **Alle löschen** lässt sich nicht zurücknehmen.
 
 Flächen liegen auf dem Tisch unter dem Nebel und verraten nichts. Sie werden nicht mit der Szene gesichert. Blendest du die Werkzeuge aus, sind auch die Flächen weg.
 
@@ -335,10 +336,10 @@ Monster aus den Vorlagen bringen ihre Trefferpunkte mit (Durchschnitt aus dem D&
 
 Erscheint mit den Kampf-Werkzeugen (**Ansicht → Kampf-Werkzeuge**) als Fläche **Initiative**.
 
-1. Figur oder Monster auf der Karte anklicken, dann **Dazu …** und den Wurf eintragen. So für alle Beteiligten.
+1. Figur oder Monster auf der Karte anklicken, dann **Aufnehmen …** und den Wurf eintragen. So für alle Beteiligten.
 2. Der höchste Wurf ist zuerst dran. Bei Gleichstand bleibt vorne, wer zuerst eingetragen wurde.
 3. **Weiter** (`N`): Der Nächste ist dran. Nach dem Letzten beginnt die nächste Runde. **Zurück** (`Umschalt`+`N`) bei einem Versehen.
-4. **Raus** (oder `Entf` in der Liste) nimmt den markierten Eintrag heraus. Wer von der Karte genommen wird, fliegt auch aus der Reihenfolge.
+4. **Entfernen** (oder `Entf` in der Liste) nimmt den markierten Eintrag aus der Reihenfolge; die Figur bleibt auf der Karte. Wer von der Karte genommen wird, fliegt auch aus der Reihenfolge.
 5. **Kampf vorbei** leert alles. Eine andere Karte beendet den Kampf ebenso.
 
 **Am Tisch** steht oben eine Leiste: Runde, dann wer dran ist (gold), dann die Übrigen. Um die Figur, die dran ist, liegt ein goldener Ring.
@@ -360,7 +361,7 @@ Wandlinien siehst nur du (pink). Sie halten die Sicht der Figuren auf.
   1. **Wand ziehen** (`W`): mit gedrückter linker Maustaste eine Linie ziehen. Ist das Raster eingeblendet, rasten die Enden ein.
   2. **Tür ziehen** (`D`): entlang der Wand ziehen. Die Tür rastet ein, die Wand bekommt dort eine Lücke. Eine Tür auf einer Tür ersetzt die alte.
   3. **Wand löschen** (`E`): anklicken entfernt sie.
-  4. **Rückgängig** (Knopf): nimmt die letzte Änderung an Wänden und Türen zurück, auch wenn du danach etwas anderes gemacht hast.
+  4. **Wand zurück** (Knopf): nimmt die letzte Änderung an Wänden und Türen zurück, auch wenn du danach etwas anderes gemacht hast.
 - **Tür auf/zu** (`T`): anklicken öffnet, nochmal klicken schließt. Eine verschlossene Tür wird dabei aufgeschlossen.
 - **Schloss** (`L`): anklicken verschließt, nochmal klicken schließt auf.
 - **Geheimtür** (`S`): anklicken macht sie geheim, nochmal klicken wieder normal. Die Spieler sehen sie erst, wenn du sie mit **Tür auf/zu** öffnest. Am besten auf Bildkarten mit gemalter Wand: Auf Baukasten-Karten ist der Durchgang im Bild zu sehen.
@@ -374,7 +375,7 @@ Damit eine Miniatur genau auf ein Feld passt, muss ein Feld auf dem Tisch 1 Zoll
 ### 1. Tisch kalibrieren (einmal je Gerät)
 
 1. Beamer so hinstellen, wie er beim Spielen steht, und scharf stellen. Beim Fernseher entfällt das.
-2. In der Fläche **Raster** auf **Beamer kalibrieren …** klicken. Der Tisch zeigt eine weiße Linie mit zwei Endstrichen.
+2. **Tisch → Tisch kalibrieren …** wählen (oder in der Fläche **Raster** auf den gleichnamigen Knopf klicken). Der Tisch zeigt eine weiße Linie mit zwei Endstrichen.
 3. Die Linie mit einem Lineal oder Maßband **von Endstrich zu Endstrich** messen.
 4. Die Länge eintragen, je nach [Maßeinheiten](#aussehen-und-maßeinheiten) in Zentimetern oder Zoll, und mit OK bestätigen.
 
@@ -402,9 +403,9 @@ Zum Prüfen: eine Miniatur auf ein Feld stellen. Passt sie nicht, nachmessen und
 Eine **Szene** ist der Stand am Tisch: Karte, Nebel, Figuren, Wände, Raster und Ausschnitt.
 
 - **Automatisch gesichert:** ein paar Sekunden nach jeder Änderung und beim Beenden.
-- **Weitermachen:** Beim Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Nein** hebt MapCaster sie auf: **Datei → Abgelehnte Sitzung öffnen**. Aufgehoben wird immer nur die zuletzt abgelehnte. **Datei → Letzte Sitzung fortsetzen** geht jederzeit.
-- **Frühere Stände:** Öffnest du eine andere Karte oder Szene, ohne zu speichern, legt MapCaster den bisherigen Stand beiseite. **Datei → Frühere Stände** holt ihn zurück (die letzten acht). Auch eine beim Start abgelehnte Sitzung steht dort.
-- **Eigene Szenen:** **Datei → Szene speichern …** (`Strg+S`) legt eine `.mcscene`-Datei an, z. B. eine pro Begegnung. **Datei → Szene öffnen …** (`Strg+Umschalt+O`) lädt sie. Die letzten acht stehen unter **Datei → Zuletzt benutzte Szenen**.
+- **Weitermachen:** Beim Start fragt MapCaster: *Mit der letzten Sitzung weitermachen?* Bei **Nein** hebt MapCaster sie auf: **Datei → Wiederherstellen → Abgelehnte Sitzung öffnen**. Aufgehoben wird immer nur die zuletzt abgelehnte. **Datei → Wiederherstellen → Letzte Sitzung fortsetzen** geht jederzeit.
+- **Frühere Stände:** Öffnest du eine andere Karte oder Szene, ohne zu speichern, legt MapCaster den bisherigen Stand beiseite. **Datei → Wiederherstellen → Frühere Stände** holt ihn zurück (die letzten acht). Auch eine beim Start abgelehnte Sitzung steht dort.
+- **Eigene Szenen:** **Datei → Szene speichern** (`Strg+S`) legt beim ersten Mal eine `.mcscene`-Datei an, z. B. eine pro Begegnung. Danach speichert `Strg+S` ohne Rückfrage in dieselbe Datei; ihr Name steht im Fenstertitel. **Datei → Szene speichern unter …** (`Strg+Umschalt+S`) legt eine neue Datei an. Nach einer neuen Karte oder einem wiederhergestellten Stand fragt `Strg+S` wieder nach dem Namen. **Datei → Szene öffnen …** (`Strg+Umschalt+O`) lädt sie. Die letzten acht stehen unter **Datei → Zuletzt benutzte Szenen**.
 
 Gut zu wissen:
 
@@ -460,13 +461,13 @@ Läuft MapCaster noch, bricht der Befehl mit Exit-Code 3 ab.
 
 | Problem | Lösung |
 |---|---|
-| Kein Bild auf dem Tisch | `F9`, oder unter **Beamer → Bildschirm** den richtigen wählen. Ist **Schwarz** (`B`) an? |
+| Kein Bild auf dem Tisch | `F9`, oder unter **Tisch → Bildschirm** den richtigen wählen. Ist **Schwarz** (`B`) an? |
 | Tisch bleibt schwarz, Karte ist offen | Der Nebel ist noch zu: mit dem Pinsel (`1`) aufdecken |
 | "Echter Maßstab" ist grau | Dieses Gerät ist noch nicht kalibriert |
 | Miniatur passt nicht aufs Feld | Feldgröße der Karte prüfen, dann neu kalibrieren |
 | Pinsel malt nicht | Ist ein Wand- oder Kampf-Werkzeug gewählt? Nochmal darauf klicken |
-| Bild steht auf dem Kopf | **Beamer → Bild drehen** |
-| Bild ist ein Trapez | **Beamer → Ecken anpassen …**, danach neu kalibrieren |
+| Bild steht auf dem Kopf | **Tisch → Bild drehen** |
+| Bild ist ein Trapez | **Tisch → Ecken anpassen …**, danach neu kalibrieren |
 | "MapCaster läuft schon, antwortet aber nicht" | Altes MapCaster im Task-Manager beenden |
 
 **Kaputte Dateien:** Sind `settings.json` oder `vorlagen.json` unlesbar, startet MapCaster trotzdem und hebt die alte Datei als `.kaputt` im selben Ordner auf (Windows: `%LOCALAPPDATA%\MapCaster`). Unerwartete Fehler stehen in `Logs\mapcaster.log` im selben Ordner.

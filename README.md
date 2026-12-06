@@ -102,7 +102,7 @@ Beispiel:
 | Feld | Standard | Bedeutung |
 |---|---|---|
 | `log_level` | `"INFO"` | `DEBUG`, `INFO`, `WARNING`, `ERROR` oder `CRITICAL` |
-| `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Einfacher über *Beamer → Bildschirm*. |
+| `beamer_display_name` | `null` | Name des Beamer-Bildschirms. `null` = automatisch wählen. Einfacher über *Tisch → Bildschirm*. |
 | `check_for_updates` | `true` | Beim Start nach einer neuen Version suchen. Auch über *Hilfe → Beim Start nach Updates suchen*. |
 | `beamer_pixels_per_inch` | `null` | Kalibrierung aus der Zeit vor den Geräteprofilen. Das erste Gerät im Vollbild übernimmt sie, danach steht hier `null`. |
 | `display_profiles` | `{}` | Kalibrierung, Drehung, Helligkeit und Ecken je Gerät. Trägt MapCaster selbst ein. |

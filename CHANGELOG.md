@@ -5,6 +5,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+### Geändert
+
+- `Strg+S` speichert in die offene Szene, ohne jedes Mal nach dem Namen zu fragen; der Name steht im Fenstertitel. Neu: *Datei → Szene speichern unter …* (`Strg+Umschalt+S`). Nach einer neuen Karte oder einem wiederhergestellten Stand fragt `Strg+S` wieder.
+- Menü *Datei* aufgeräumt: *Letzte Sitzung fortsetzen*, *Abgelehnte Sitzung öffnen* und *Frühere Stände* stehen unter *Datei → Wiederherstellen*.
+- Das Menü *Beamer* heißt *Tisch* (gilt auch für den Fernseher im Tisch) und enthält jetzt auch *Tisch kalibrieren …*.
+- Menü *Ansicht*: Zoom und Kampf-Werkzeuge oben, Theme und Maßeinheiten unten.
+- Seitenleiste: Die Fläche *Reise* steht auf der Weltkarte gleich unter *Tisch*.
+- Einheitliche Knöpfe: *Letzte löschen* / *Alle löschen* (Kampf), *Pinsel aus* (Nebel, Taste `5`), *Aufnehmen …* / *Entfernen* (Initiative), *Wand zurück* (Wände).
+
 ## [0.23.0] - 2026-12-05
 
 ### Hinzugefügt

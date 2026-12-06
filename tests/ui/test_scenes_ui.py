@@ -197,6 +197,112 @@ def test_save_and_open_scene_via_menu_signals(
     assert table.table.state.grid.cell_px == 60
 
 
+class SaveDialog:
+    """Ersetzt den Dateidialog von *Speichern unter*; zählt, wie oft er kam."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, answer: Path | None) -> None:
+        self.asked = 0
+        self.answer = answer
+
+        def ask(_window: DmWindow) -> str | None:
+            self.asked += 1
+            return None if self.answer is None else str(self.answer)
+
+        monkeypatch.setattr(DmWindow, "ask_scene_save_path", ask)
+
+
+def test_ctrl_s_asks_once_then_saves_into_the_same_scene(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    scene_path = tmp_path / "abend.mcscene"
+    dialog = SaveDialog(monkeypatch, scene_path)
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+    _play(table, map_file)
+
+    table.dm.scene_save_requested.emit()
+    assert dialog.asked == 1
+    assert load_scene(scene_path).grid.cell_px == 60
+    assert table.dm.windowTitle().endswith("abend")
+
+    table.table.set_grid(80, 0, 0)
+    table.dm.scene_save_requested.emit()
+
+    assert dialog.asked == 1
+    assert load_scene(scene_path).grid.cell_px == 80
+
+
+def test_ctrl_s_saves_into_an_opened_scene_without_asking(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    dialog = SaveDialog(monkeypatch, None)
+    first = tmp_path / "erste.mcscene"
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+    _play(table, map_file)
+    table.dm.scene_save_chosen.emit(str(first))
+    table.dm.map_file_chosen.emit(str(map_file))
+    table.dm.scene_open_chosen.emit(str(first))
+
+    table.table.set_grid(90, 0, 0)
+    table.dm.scene_save_requested.emit()
+
+    assert dialog.asked == 0
+    assert load_scene(first).grid.cell_px == 90
+
+
+def test_ctrl_s_asks_again_after_a_new_map_or_a_restore(
+    qtbot: QtBot,
+    qapp: QApplication,
+    tmp_path: Path,
+    map_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Messages(monkeypatch)
+    dialog = SaveDialog(monkeypatch, None)
+    autosave = tmp_path / "zuletzt.mcscene"
+    scene_path = tmp_path / "abend.mcscene"
+    table = Table(qtbot, qapp, tmp_path, autosave)
+    _play(table, map_file)
+    table.dm.scene_save_chosen.emit(str(scene_path))
+    saved = scene_path.read_bytes()
+
+    # Neue Karte: Strg+S darf die alte Szene nicht überschreiben.
+    table.dm.map_file_chosen.emit(str(map_file))
+    table.dm.scene_save_requested.emit()
+    assert dialog.asked == 1
+    assert scene_path.read_bytes() == saved
+    assert not table.dm.windowTitle().endswith("abend")
+
+    # Abgebrochen: nichts gespeichert, kein Fehler.
+    table.dm.scene_open_chosen.emit(str(scene_path))
+    table.dm.closed.emit()
+    table.dm.restore_last_requested.emit()
+    table.dm.scene_save_requested.emit()
+    assert dialog.asked == 2
+
+
+def test_ctrl_s_without_map_reports_instead_of_asking(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    messages = Messages(monkeypatch)
+    dialog = SaveDialog(monkeypatch, tmp_path / "leer.mcscene")
+    table = Table(qtbot, qapp, tmp_path, tmp_path / "zuletzt.mcscene")
+
+    table.dm.scene_save_requested.emit()
+
+    assert dialog.asked == 0
+    assert "keine Karte" in messages.errors[-1]
+
+
 def test_errors_are_shown_not_raised(
     qtbot: QtBot,
     qapp: QApplication,

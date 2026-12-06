@@ -65,7 +65,7 @@ class InitiativeController(QObject):
         """Fragt den Wurf des ausgewählten Tokens ab und nimmt es auf."""
         token = self._tokens.selected
         if token is None:
-            self._dm.show_info("Erst eine Figur auf der Karte anklicken, dann „Dazu …“.")
+            self._dm.show_info("Erst eine Figur auf der Karte anklicken, dann „Aufnehmen …“.")
             return
         known = {e.token_id: e.score for e in self._board.state.entries}
         score = self._dm.ask_initiative(token.name, known.get(token.token_id, 10))

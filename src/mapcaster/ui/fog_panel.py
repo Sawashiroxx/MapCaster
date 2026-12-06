@@ -23,7 +23,7 @@ FOG_TOOLS: tuple[tuple[FogTool, str, str, str], ...] = (
     (FogTool.HIDE_BRUSH, "Pinsel zu", "Mit dem Pinsel verdecken", "2"),
     (FogTool.REVEAL_RECT, "Rechteck auf", "Rechteck aufziehen und aufdecken", "3"),
     (FogTool.HIDE_RECT, "Rechteck zu", "Rechteck aufziehen und verdecken", "4"),
-    (FogTool.OFF, "Nur Figuren", "Pinsel aus: Die Maus zieht nur Figuren", "5"),
+    (FogTool.OFF, "Pinsel aus", "Kein Nebel-Werkzeug: Die Maus zieht nur Figuren", "5"),
 )
 # [ und ] ändern den Pinsel um diesen Faktor.
 BRUSH_STEP = 1.25

@@ -1,10 +1,11 @@
 """Steckt Szenen zusammen (Teil der Composition Root wie ``app.py``).
 
-- *Datei → Szene speichern/öffnen*: ``.mcscene``-Dateien.
+- *Datei → Szene speichern/öffnen*: ``.mcscene``-Dateien. Strg+S schreibt in die
+  offene Szene, *Speichern unter* fragt nach einer neuen Datei.
 - Auto-Speichern: Nach jeder Änderung wird der Stand kurz verzögert in
   ``zuletzt.mcscene`` gesichert, beim Schließen sofort.
 - Vor jedem Kartenwechsel geht ein Stand, der sonst verloren wäre, in den
-  Ordner ``fruehere-staende`` (*Datei → Frühere Stände*).
+  Ordner ``fruehere-staende`` (*Datei → Wiederherstellen → Frühere Stände*).
 - Beim Start: Gibt es eine gesicherte Sitzung, fragt MapCaster, ob sie
   fortgesetzt werden soll.
 
@@ -146,10 +147,13 @@ class SceneController:
         # Datei, die gerade geöffnet wird: Das Aufräumen alter Stände lässt sie stehen.
         self._opening_file: Path | None = None
         self._warned = False
+        # Szenendatei des DM, in die Strg+S speichert; ``None``: erst fragen.
+        self._file: Path | None = None
         self._timer = QTimer(dm_window)
         self._timer.setSingleShot(True)
         self._timer.setInterval(AUTOSAVE_DELAY_MS)
         self._timer.timeout.connect(self.autosave_now)
+        dm_window.scene_save_requested.connect(self.save_current)
         dm_window.scene_save_chosen.connect(lambda path: self.save_to(Path(path)))
         dm_window.scene_open_chosen.connect(lambda path: self.open_chosen(Path(path)))
         dm_window.restore_last_requested.connect(self.restore_last)
@@ -222,6 +226,8 @@ class SceneController:
         """Nach einem Kartenwechsel: Eine frisch geöffnete Karte ist noch unberührt."""
         if not self._opening:
             self._visited = None
+            # Neue Karte: Strg+S darf keine fremde Szene überschreiben.
+            self._set_file(None)
             self._mark_safe()
 
     def _mark_safe(self) -> None:
@@ -235,6 +241,23 @@ class SceneController:
                     for entry in self._history.entries()
                 ]
             )
+
+    def _set_file(self, path: Path | None) -> None:
+        self._file = path
+        self._window.show_scene_file(None if path is None else str(path))
+
+    def save_current(self) -> bool:
+        """Strg+S: in die offene Szene speichern; ohne Szenendatei erst fragen."""
+        if self._keeper.capture() is None:
+            self._window.show_error("Es ist keine Karte geöffnet, die gespeichert werden kann.")
+            return False
+        path = self._file
+        if path is None:
+            chosen = self._window.ask_scene_save_path()
+            if chosen is None:
+                return False
+            path = Path(chosen)
+        return self.save_to(path)
 
     def save_to(self, path: Path) -> bool:
         """Speichert die Szene in eine Datei, die der DM gewählt hat."""
@@ -250,6 +273,7 @@ class SceneController:
             return False
         logger.info("Szene gespeichert: %s", path)
         self._safe = scene
+        self._set_file(path)
         self._remember(path)
         return True
 
@@ -259,6 +283,7 @@ class SceneController:
         if opened:
             self._visited = None
             self._mark_safe()
+            self._set_file(path)
             self._remember(path)
         elif not path.is_file():
             self._service.forget_recent_scene(str(path.absolute()))
@@ -325,6 +350,8 @@ class SceneController:
         opened = self.open_file(path)
         if opened:
             self._safe = None
+            # Sicherungen sind keine Datei des DM: Strg+S fragt nach einer.
+            self._set_file(None)
         return opened
 
     def open_file(self, path: Path) -> bool:
@@ -436,12 +463,13 @@ def connect_scenes(
         effects=tools.effects,
     )
     controller = SceneController(dm_window, keeper, service, tools.autosave_file)
+    # Nach den Zuhörern, die Nebel, Figuren und Wände der neuen Karte setzen.
+    # Auch ohne Auto-Speichern: Eine neue Karte löst Strg+S von der alten Szene.
+    session.add_listener(controller.on_map_changed)
+    session.add_ready_listener(controller.on_map_changed)
     if tools.autosave_file is None:
         return controller
     session.add_before_change(controller.keep_before_change)
-    # Nach den Zuhörern, die Nebel, Figuren und Wände der neuen Karte setzen.
-    session.add_listener(controller.on_map_changed)
-    session.add_ready_listener(controller.on_map_changed)
     session.add_listener(controller.schedule_autosave)
     tools.fog.add_listener(controller.schedule_autosave)
     tools.table.add_listener(controller.schedule_autosave)

@@ -166,7 +166,7 @@ Für Licht kommt dieselbe Berechnung zum Einsatz: `LightPlan` (Anwendung) rechne
 
 ### Auswahl des Beamer-Bildschirms (`domain/display.py`)
 
-1. Bildschirm aus `beamer_display_name` in den Einstellungen (Menü *Beamer → Bildschirm*), falls vorhanden.
+1. Bildschirm aus `beamer_display_name` in den Einstellungen (Menü *Tisch → Bildschirm*), falls vorhanden.
 2. Sonst der erste Bildschirm, der nicht der Hauptbildschirm ist → Vollbild.
 3. Nur ein Bildschirm → Fenstermodus, damit das DM-Fenster nicht verdeckt wird.
 
