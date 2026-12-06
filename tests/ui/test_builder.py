@@ -473,12 +473,12 @@ def test_ctrl_s_asks_once_then_saves_into_the_same_file(
 
     window.save_action.trigger()
     builder.paint(1, 0)
-    assert window.windowTitle() == "Karten-Baukasten – gruft *"
+    assert window.windowTitle() == "Karten-Baukasten \u2013 gruft *"
     window.save_action.trigger()
 
     assert len(asked) == 1
     assert seen == [str(tmp_path / "gruft.mcmap")] * 2
-    assert window.windowTitle() == "Karten-Baukasten – gruft"
+    assert window.windowTitle() == "Karten-Baukasten \u2013 gruft"
 
     # Speichern unter fragt immer, Neu löst die Datei.
     window.save_as_action.trigger()

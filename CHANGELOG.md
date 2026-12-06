@@ -16,6 +16,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Karten- und Welt-Baukasten: `Strg+S` speichert in die geöffnete Datei und fragt nur beim ersten Mal; neu *Speichern unter …* (`Strg+Umschalt+S`). Der Dateiname steht im Fenstertitel. Die Beispielkarte wird nie überschrieben.
 - Baukästen: Die Fläche *Datei* (mit *Auf den Tisch*) steht oben, die Größe in einer eigenen Fläche unten. *Rückgängig* hat einen Knopf.
 
+### Behoben
+
+- Weltkarte in der Weltkarte: Wer in einem Ort, der selbst eine Weltkarte ist, noch einen Ort öffnete, überschrieb ohne Rückfrage den Rückweg zur vorigen Weltkarte; deren Nebel und Reiseweg waren weg. MapCaster fragt jetzt nach und legt den alten Rückweg unter *Frühere Stände*.
+
 ## [0.23.0] - 2026-12-05
 
 ### Hinzugefügt

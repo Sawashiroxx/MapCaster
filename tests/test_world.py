@@ -428,7 +428,7 @@ def test_world_ctrl_s_asks_once_then_saves_into_the_same_file(
 
     assert len(asked) == 1
     assert seen == [str(tmp_path / "welt.mcworld")] * 2
-    assert window.windowTitle() == "Welt-Baukasten – welt"
+    assert window.windowTitle() == "Welt-Baukasten \u2013 welt"
     window.save_as_action.trigger()
     assert len(asked) == 2
     window.new_action.trigger()

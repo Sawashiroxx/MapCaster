@@ -94,6 +94,15 @@ class TravelController(QObject):
         if not target:
             self._dm.show_info("Mit dieser Wabe ist keine Szene verknüpft (Welt-Baukasten, Szene).")
             return
+        # Schon in einem Ort (Weltkarte in der Weltkarte): Es gibt nur einen Rückweg.
+        if self._return_file.is_file() and not self._dm.ask_yes_no(
+            "Ort öffnen",
+            "Der Rückweg zur vorigen Weltkarte ist noch offen. Öffnest du jetzt einen "
+            "Ort, führt „Zurück zur Weltkarte“ hierher, nicht mehr dorthin; Nebel und "
+            "Reiseweg der vorigen Weltkarte stehen dann nur noch unter „Frühere Stände“.\n\n"
+            "Trotzdem öffnen?",
+        ):
+            return
         self._dm.travel_panel.release_tool()
         if self._visit(Path(target), self._return_file):
             self._dm.world_return_panel.setVisible(True)
