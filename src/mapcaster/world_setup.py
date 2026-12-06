@@ -131,7 +131,7 @@ def create_world_window(session: MapSession, table: TableView, travel: TravelBoa
             window.show_error(str(error))
             return
         builder.load(hex_map)
-        window.mark_saved()
+        window.mark_saved(path)
 
     def on_save(path: str) -> None:
         try:
@@ -139,7 +139,7 @@ def create_world_window(session: MapSession, table: TableView, travel: TravelBoa
         except WorldFileError as error:
             window.show_error(str(error))
             return
-        window.mark_saved()
+        window.mark_saved(path)
 
     def on_export(path: str) -> None:
         with busy():

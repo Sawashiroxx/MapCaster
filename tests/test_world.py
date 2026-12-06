@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QInputDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog
 from pytestqt.qtbot import QtBot
 
 from mapcaster import world_setup
@@ -402,3 +402,34 @@ def test_world_autosave_keeps_what_was_discarded_or_declined(
     monkeypatch.setattr(fresh, "ask_yes_no", lambda *_args: pytest.fail("keine Frage"))
     world_setup.WorldAutosave(fresh, fresh.builder, tmp_path).offer_restore()
     assert not file.exists()
+
+
+def test_world_ctrl_s_asks_once_then_saves_into_the_same_file(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    builder = WorldBuilder(6, 5)
+    window = WorldWindow(builder)
+    qtbot.addWidget(window)
+    monkeypatch.setattr(window, "ask_yes_no", lambda *_args: True)
+    asked: list[int] = []
+
+    def dialog(*_a: object) -> tuple[str, str]:
+        asked.append(1)
+        return str(tmp_path / "welt"), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", dialog)
+    seen: list[str] = []
+    window.save_file_chosen.connect(seen.append)
+    window.save_file_chosen.connect(window.mark_saved)
+    builder.paint(1, 1)
+
+    window.save_action.trigger()
+    window.save_action.trigger()
+
+    assert len(asked) == 1
+    assert seen == [str(tmp_path / "welt.mcworld")] * 2
+    assert window.windowTitle() == "Welt-Baukasten – welt"
+    window.save_as_action.trigger()
+    assert len(asked) == 2
+    window.new_action.trigger()
+    assert window.windowTitle() == "Welt-Baukasten"

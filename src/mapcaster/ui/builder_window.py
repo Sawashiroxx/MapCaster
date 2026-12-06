@@ -45,7 +45,7 @@ WINDOW_TITLE = "Karten-Baukasten"
 SIDEBAR_WIDTH = 280  # mit Platz für den Bildlauf
 PROJECT_FILTER = "MapCaster-Baukasten (*.mcmap)"
 IMAGE_FILTER = "PNG-Bild (*.png)"
-HINT_TEXT = "Links malen, rechts radieren.\nStrg+Z macht rückgängig."
+HINT_TEXT = "Links malen, rechts radieren."
 # Vorschau: so viele Pixel pro Feld, dass die Karte etwa 1600 px groß wird.
 PREVIEW_TARGET_PX = 1600
 PREVIEW_MIN_CELL = 8
@@ -104,6 +104,8 @@ class BuilderWindow(QMainWindow):
         self.resize(1300, 850)
         self._builder = builder
         self._dirty = False
+        # Datei, in die Strg+S speichert; ``None``: erst fragen.
+        self._file: Path | None = None
         # Zuletzt gezeichnete Karte samt Bild.
         self._shown: tuple[TileMap, QImage] | None = None
         self._last_dir = str(Path.home())
@@ -148,10 +150,12 @@ class BuilderWindow(QMainWindow):
         self._tool_group = QActionGroup(self)
         self._tool_group.setExclusive(True)
         self.tool_actions: dict[Tool, QAction] = {}
+        # Datei oben: Speichern und "Auf den Tisch" ohne Bildlauf erreichbar.
+        side_layout.addWidget(self._file_card())
         side_layout.addWidget(self._mode_card())
         side_layout.addWidget(self._tool_card("Untergrund", TERRAIN_TOOLS))
         side_layout.addWidget(self._tool_card("Objekte", PROP_TOOLS))
-        side_layout.addWidget(self._map_card())
+        side_layout.addWidget(self._size_card())
         hint = QLabel(HINT_TEXT)
         hint.setObjectName("cardHint")
         side_layout.addWidget(hint)
@@ -183,6 +187,9 @@ class BuilderWindow(QMainWindow):
             row.addWidget(card.button_for(action))
         self.mode_actions[PaintMode.BRUSH].setChecked(True)
         card.body.addLayout(row)
+        self.undo_action = self._card_action("Rückgängig", "Letzten Schritt zurücknehmen", "Ctrl+Z")
+        self.undo_action.triggered.connect(self._builder.undo)
+        card.body.addWidget(card.button_for(self.undo_action))
         return card
 
     def _tool_card(self, title: str, tools: tuple[tuple[Tool, str], ...]) -> Card:
@@ -199,8 +206,8 @@ class BuilderWindow(QMainWindow):
         card.body.addLayout(grid)
         return card
 
-    def _map_card(self) -> Card:
-        card = Card("Karte")
+    def _size_card(self) -> Card:
+        card = Card("Größe")
         form = QFormLayout()
         self.columns_box = self._size_box(self._builder.tile_map.columns)
         self.rows_box = self._size_box(self._builder.tile_map.rows)
@@ -219,34 +226,47 @@ class BuilderWindow(QMainWindow):
         )
         self.resize_action.triggered.connect(self._resize_map)
         card.body.addWidget(card.button_for(self.resize_action))
+        return card
 
-        self.new_action = self._card_action("Neu (leer)", "Neue leere Karte in dieser Größe")
+    def _file_card(self) -> Card:
+        card = Card("Datei")
+        self.new_action = self._card_action(
+            "Neu (leer)", "Neue leere Karte; Größe unten einstellen"
+        )
         self.new_action.triggered.connect(self._new_map)
         self.open_action = self._card_action("Öffnen …", "Gespeicherte Karte öffnen", "Ctrl+O")
         self.open_action.triggered.connect(self._choose_open_file)
         self.sample_action = self._card_action("Beispiel", "Die versunkene Gruft weiterbauen")
         self.sample_action.triggered.connect(self._open_sample)
-        self.save_action = self._card_action("Speichern …", "Zum Weiterbauen speichern", "Ctrl+S")
-        self.save_action.triggered.connect(self._choose_save_file)
+        self.save_action = self._card_action(
+            "Speichern", "Zum Weiterbauen speichern; fragt nur beim ersten Mal", "Ctrl+S"
+        )
+        self.save_action.triggered.connect(self._save)
+        self.save_as_action = self._card_action(
+            "Speichern unter …", "In eine neue Datei speichern", "Ctrl+Shift+S"
+        )
+        self.save_as_action.triggered.connect(self._choose_save_file)
         self.export_action = self._card_action("Als Bild …", "Als PNG-Bild speichern")
         self.export_action.triggered.connect(self._choose_export_file)
         self.table_action = self._card_action(
             "Auf den Tisch", "In MapCaster öffnen: DM-Fenster und Beamer", "Ctrl+Return"
         )
         self.table_action.triggered.connect(self.show_on_table_requested.emit)
-        self.undo_action = QAction("Rückgängig", self)
-        self.undo_action.setShortcut(QKeySequence(QKeySequence.StandardKey.Undo))
-        self.undo_action.triggered.connect(self._builder.undo)
-        card.addAction(self.undo_action)
 
         grid = QGridLayout()
         grid.setSpacing(6)
         for index, action in enumerate(
-            (self.new_action, self.sample_action, self.open_action, self.save_action)
+            (
+                self.new_action,
+                self.sample_action,
+                self.open_action,
+                self.export_action,
+                self.save_action,
+                self.save_as_action,
+            )
         ):
             grid.addWidget(card.button_for(action), index // 2, index % 2)
         card.body.addLayout(grid)
-        card.body.addWidget(card.button_for(self.export_action))
         card.body.addWidget(card.button_for(self.table_action))
         return card
 
@@ -255,7 +275,11 @@ class BuilderWindow(QMainWindow):
         action.setToolTip(tooltip)
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
-            key = shortcut.replace("Ctrl", "Strg").replace("Return", "Enter")
+            key = (
+                shortcut.replace("Ctrl", "Strg")
+                .replace("Shift", "Umschalt")
+                .replace("Return", "Enter")
+            )
             action.setToolTip(f"{tooltip} ({key})")
         return action
 
@@ -274,8 +298,16 @@ class BuilderWindow(QMainWindow):
         """Ob es ungespeicherte Änderungen gibt."""
         return self._dirty
 
-    def mark_saved(self) -> None:
-        """Nach erfolgreichem Speichern oder Öffnen: keine ungespeicherten Änderungen."""
+    def mark_saved(self, file: str | None = None) -> None:
+        """Nach erfolgreichem Speichern oder Öffnen: keine ungespeicherten Änderungen.
+
+        Args:
+            file: Gespeicherte oder geöffnete Datei; dorthin speichert Strg+S
+                künftig. Die mitgelieferte Beispielkarte bleibt unberührt.
+        """
+        if file is not None:
+            path = Path(file)
+            self._file = None if path == sample_project_path() else path
         self._dirty = False
         self._update_title()
         self.settled.emit()
@@ -327,7 +359,7 @@ class BuilderWindow(QMainWindow):
         self.rows_box.setValue(tile_map.rows)
 
     def _update_title(self) -> None:
-        self.setWindowTitle(f"{WINDOW_TITLE} *" if self._dirty else WINDOW_TITLE)
+        self.setWindowTitle(_title(WINDOW_TITLE, self._file, dirty=self._dirty))
 
     # --- Aktionen -------------------------------------------------------------
 
@@ -352,6 +384,7 @@ class BuilderWindow(QMainWindow):
         except TileMapError as error:  # Spinboxen verhindern das, aber sicher ist sicher
             self.show_error(str(error))
             return
+        self._file = None
         self.mark_saved()
 
     def _open_sample(self) -> None:
@@ -369,6 +402,12 @@ class BuilderWindow(QMainWindow):
             self._last_dir = str(Path(path).parent)
             self._announce_discard()
             self.open_file_chosen.emit(path)
+
+    def _save(self) -> None:
+        if self._file is None:
+            self._choose_save_file()
+        else:
+            self.save_file_chosen.emit(str(self._file))
 
     def _choose_save_file(self) -> None:
         path, _filter = QFileDialog.getSaveFileName(
@@ -405,6 +444,12 @@ class BuilderWindow(QMainWindow):
             event.accept()
         else:
             event.ignore()
+
+
+def _title(name: str, file: Path | None, *, dirty: bool) -> str:
+    """Fenstertitel: Name, Datei (falls schon gespeichert) und * für Ungespeichertes."""
+    title = name if file is None else f"{name} \u2013 {file.stem}"
+    return f"{title} *" if dirty else title
 
 
 def _with_suffix(path: str, suffix: str) -> Path:

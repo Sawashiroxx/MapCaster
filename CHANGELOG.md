@@ -13,6 +13,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Menü *Ansicht*: Zoom und Kampf-Werkzeuge oben, Theme und Maßeinheiten unten.
 - Seitenleiste: Die Fläche *Reise* steht auf der Weltkarte gleich unter *Tisch*.
 - Einheitliche Knöpfe: *Letzte löschen* / *Alle löschen* (Kampf), *Pinsel aus* (Nebel, Taste `5`), *Aufnehmen …* / *Entfernen* (Initiative), *Wand zurück* (Wände).
+- Karten- und Welt-Baukasten: `Strg+S` speichert in die geöffnete Datei und fragt nur beim ersten Mal; neu *Speichern unter …* (`Strg+Umschalt+S`). Der Dateiname steht im Fenstertitel. Die Beispielkarte wird nie überschrieben.
+- Baukästen: Die Fläche *Datei* (mit *Auf den Tisch*) steht oben, die Größe in einer eigenen Fläche unten. *Rückgängig* hat einen Knopf.
 
 ## [0.23.0] - 2026-12-05
 

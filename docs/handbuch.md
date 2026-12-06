@@ -49,7 +49,8 @@ In diesem Handbuch heißt das Bild auf dem Tisch kurz **Tisch**, egal ob Beamer 
 |---|---|
 | `P` `R` `F` | Pinsel, Rechteck, Füllen |
 | `Strg+Z` | Rückgängig |
-| `Strg+O`, `Strg+S` | Baukasten-Karte öffnen, speichern |
+| `Strg+O`, `Strg+S` | Baukasten-Karte öffnen, speichern (fragt nur beim ersten Mal nach dem Namen) |
+| `Strg+Umschalt+S` | Speichern unter: in eine neue Datei |
 | `Strg+Enter` | Auf den Tisch |
 
 `Strg+Z` nimmt immer die letzte Aktion zurück, egal ob Nebel, Figur, Wand, Tür oder Fläche. Je Bereich gehen etwa 30 Schritte (Flächen: 20). Eine neue Karte oder geladene Szene ist ein neuer Anfang.
@@ -131,16 +132,18 @@ Das ändert nur deine Ansicht, nicht das Bild auf dem Tisch.
    - **Rechteck** (`R`): aufziehen, z. B. ein ganzer Raum. Die andere Maustaste bricht ab.
    - **Füllen** (`F`): ein Klick füllt die Fläche mit gleichem Untergrund, bis zur nächsten Tür. Ein Objekt kommt nur auf das angeklickte Feld.
 3. **Rechte Maustaste** radiert: mit dem Pinsel erst das Objekt, dann wird das Feld zu Fels. Rechteck und Füllen machen alles gleich zu Fels.
-4. **Strg+Z** macht den letzten Schritt rückgängig (bis zu 50).
+4. **Rückgängig** (Knopf unter *Malen mit*, `Strg+Z`) nimmt den letzten Schritt zurück (bis zu 50).
 
 Wände musst du nicht malen: Sie entstehen automatisch dort, wo Boden an Fels grenzt. Fackeln sind im Kartenbild gemalt; für echtes Licht bei Dunkelheit setzt du Lichtquellen (siehe [Dunkelheit und Licht](#dunkelheit-und-licht)). Eine Tür stellt sich quer zum Gang.
 
+Die Fläche **Datei** steht oben, die Fläche **Größe** unten.
+
 | Knopf | Was passiert |
 |---|---|
-| Neu (leer) | Neue Karte in der eingestellten Größe (4 bis 100 Felder je Richtung) |
+| Neu (leer) | Neue Karte in der Größe, die unter **Größe** eingestellt ist (4 bis 100 Felder je Richtung) |
 | **Größe ändern** | Gleiche Karte in der eingestellten Größe. **Ändern** legt fest, wo Felder dazukommen oder wegfallen: rechts und unten, links und oben oder ringsum |
-| Beispiel | Öffnet "Die versunkene Gruft" zum Weiterbauen |
-| Öffnen / Speichern | Baukasten-Datei (`.mcmap`), um weiterzubauen |
+| Beispiel | Öffnet "Die versunkene Gruft" zum Weiterbauen. Strg+S fragt danach nach einem eigenen Namen, das Beispiel bleibt unverändert |
+| Öffnen / Speichern | Baukasten-Datei (`.mcmap`), um weiterzubauen. **Speichern** fragt nur beim ersten Mal nach dem Namen, danach steht er im Fenstertitel. **Speichern unter …** legt eine neue Datei an |
 | Als Bild | Speichert die Karte als PNG (100 Pixel pro Feld) |
 | **Auf den Tisch** | Öffnet die Karte sofort, mit Wänden, Türen und passendem Raster, Nebel komplett zu (`Strg+Enter`) |
 
@@ -156,7 +159,7 @@ Für die große Übersicht: eine Weltkarte aus Waben (Hexfeldern), z. B. wenn di
 4. **Orte**: Stadt, Dorf, Burg, Turm, Tempel, Ruine, Höhle, Hafen. Wählen und auf eine Wabe klicken; rechts klicken entfernt den Ort.
 5. **Wege**: *Straße* oder *Fluss* wählen und mit gedrückter linker Maustaste über die Waben ziehen. Flüsse schlängeln sich, Straßen sind gestrichelt. Rechts über eine Wabe ziehen nimmt Straße bzw. Fluss dort weg.
 6. **Namen**: Modus *Namen*, dann eine Wabe anklicken und den Namen eintippen (leer = keiner).
-7. **Speichern …** sichert die Weltkarte zum Weiterbauen (`.mcworld`), **Als Bild …** als PNG.
+7. **Speichern** (`Strg+S`) sichert die Weltkarte zum Weiterbauen (`.mcworld`); nach dem ersten Mal ohne Rückfrage in dieselbe Datei. **Speichern unter …** legt eine neue an, **Als Bild …** speichert ein PNG. **Rückgängig** (`Strg+Z`) steht unter *Malen mit*.
 8. **Auf den Tisch** (`Strg+Enter`): Die Weltkarte öffnet sich wie jede Karte, **komplett im Nebel und ohne Raster**. Du deckst auf, was die Gruppe kennt, oder alles mit **Alles auf**, wenn sie eine vollständige Karte gefunden hat. Die Gruppe setzt du als Figur und verschiebst sie.
 
 `Strg+Z` nimmt im Welt-Baukasten den letzten Strich zurück. Mit der Szene gespeichert, bleibt der aufgedeckte Stand erhalten.
