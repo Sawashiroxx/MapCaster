@@ -59,6 +59,7 @@ from mapcaster.ui.beamer_window import BeamerWindow
 from mapcaster.ui.dm_window import DmWindow
 from mapcaster.ui.fog_image import fog_to_image
 from mapcaster.ui.grid_panel import NEED_CALIBRATION_TEXT
+from mapcaster.ui.qt_german import install_german_qt
 from mapcaster.ui.qt_images import QtImageSizeReader, load_pixmap
 from mapcaster.ui.screen_inhibitor import inhibit_screen_saver
 from mapcaster.ui.single_instance import SingleInstance
@@ -498,6 +499,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setDesktopFileName(DESKTOP_FILE_NAME)
     # Gilt für alle Fenster, die kein eigenes Icon setzen.
     app.setWindowIcon(load_app_icon())
+    # "Ja"/"Nein" und "Strg+S" statt "Yes"/"No" und "Ctrl+S".
+    install_german_qt(app)
     init_style(app)
     if args.leistungstest:
         return run_with_dialogs(paths.log_dir)

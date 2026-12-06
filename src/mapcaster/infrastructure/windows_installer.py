@@ -32,7 +32,9 @@ logger = logging.getLogger(__name__)
 APP_FOLDER = "MapCaster"
 EXE_NAME = "MapCaster.exe"
 SCRIPT_NAME = "mapcaster-update.ps1"
-START_TIMEOUT_SECONDS = 15.0
+# PowerShell braucht auf ausgelasteten Rechnern (Virenscanner, Kaltstart) mal
+# deutlich länger als 15 s; dann brach das Update ab, obwohl es gleich angelaufen wäre.
+START_TIMEOUT_SECONDS = 45.0
 WORK_DIR_PREFIX = "mapcaster-update-"
 # Jüngere Arbeitsordner können noch zu einem laufenden Update gehören.
 WORK_DIR_MAX_AGE_SECONDS = 24 * 60 * 60
