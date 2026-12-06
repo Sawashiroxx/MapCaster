@@ -2,7 +2,7 @@
 
 Desktop-Tool für Spielleiter: zeigt die Battlemap auf dem Spieltisch, per Beamer von oben oder auf einem Fernseher im Tisch. Mit Fog of War, echtem 1-Zoll-Maßstab für Miniaturen, Figuren, Türen und Kampf-Werkzeugen. Gebaut für D&D, für andere Pen-&-Paper-Systeme genauso brauchbar. Läuft standalone auf Windows und Linux.
 
-> **Stand:** Version `0.23.0`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
+> **Stand:** Version `0.23.1`. Was fertig ist und was kommt, steht im [Fahrplan](#fahrplan), die Bedienung im [Handbuch](docs/handbuch.md).
 
 ## Was MapCaster macht
 

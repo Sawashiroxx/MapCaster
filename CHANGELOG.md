@@ -5,6 +5,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-06
+
 ### Geändert
 
 - `Strg+S` speichert in die offene Szene, ohne jedes Mal nach dem Namen zu fragen; der Name steht im Fenstertitel. Neu: *Datei → Szene speichern unter …* (`Strg+Umschalt+S`). Nach einer neuen Karte oder einem wiederhergestellten Stand fragt `Strg+S` wieder.
@@ -453,7 +455,8 @@ Erste Version zum Ausprobieren: Karte öffnen und auf den Beamer bringen. Fog of
 - Themes: Drachenhort (dunkel, D&D-Stil, Standard), Drachenblut (schwarz-rot, Goth), Mitternacht (dunkel), Pergament (hell). Auswahl unter *Ansicht → Theme*, gespeichert in `settings.json`. Lesbarkeit per Kontrasttest nach WCAG geprüft.
 - Karte öffnen (*Datei → Karte öffnen …*, `Strg+O`): PNG, JPG, WEBP. Anzeige im DM-Fenster und auf dem Beamer, seitenverhältnistreu und mittig; außerhalb der Karte bleibt der Beamer schwarz. Fehlerhafte Dateien führen zu einer Meldung, die alte Karte bleibt.
 
-[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/Sawashiroxx/MapCaster/compare/v0.23.1...HEAD
+[0.23.1]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.23.1
 [0.23.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.23.0
 [0.22.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.22.0
 [0.21.0]: https://github.com/Sawashiroxx/MapCaster/releases/tag/v0.21.0
