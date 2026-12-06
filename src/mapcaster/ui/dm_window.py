@@ -66,6 +66,7 @@ SIDEBAR_SLACK = 6
 SIDEBAR_WIDTH = 270
 OPEN_MAP_SHORTCUT = "Ctrl+O"
 SAVE_SCENE_SHORTCUT = "Ctrl+S"
+SAVE_SCENE_AS_SHORTCUT = "Ctrl+Shift+S"
 OPEN_SCENE_SHORTCUT = "Ctrl+Shift+O"
 UNDO_SHORTCUT = "Ctrl+Z"
 SHOW_BEAMER_SHORTCUT = "F9"
@@ -111,6 +112,7 @@ class DmWindow(QMainWindow):
         reveal_all_requested: "Alles aufdecken" wurde bestätigt.
         hide_all_requested: "Alles verdecken" wurde bestätigt.
         undo_requested: Strg+Z / *Bearbeiten → Rückgängig*.
+        scene_save_requested: Strg+S: in die offene Szene speichern (ohne Datei: fragen).
         scene_save_chosen: Szene unter diesem Pfad speichern (endet auf ``.mcscene``).
         scene_open_chosen: Diese Szenendatei öffnen.
         restore_last_requested: Die automatisch gesicherte letzte Sitzung laden.
@@ -136,6 +138,7 @@ class DmWindow(QMainWindow):
     brush_radius_changed = Signal(int)
     reveal_all_requested = Signal()
     hide_all_requested = Signal()
+    scene_save_requested = Signal()
     scene_save_chosen = Signal(str)
     undo_requested = Signal()
     scene_open_chosen = Signal(str)
@@ -226,11 +229,12 @@ class DmWindow(QMainWindow):
         side_layout.addWidget(self.notice_panel)
         side_layout.addWidget(self.world_return_panel)
         side_layout.addWidget(self.table_panel)
+        # Nur auf der Weltkarte zu sehen, dort aber das wichtigste Werkzeug.
+        side_layout.addWidget(self.travel_panel)
         side_layout.addWidget(self.fog_panel)
         side_layout.addWidget(self.token_panel)
         side_layout.addWidget(self.combat_panel)
         side_layout.addWidget(self.initiative_panel)
-        side_layout.addWidget(self.travel_panel)
         side_layout.addWidget(self.wall_panel)
         side_layout.addWidget(self.grid_panel)
         side_layout.addStretch()
@@ -477,7 +481,7 @@ class DmWindow(QMainWindow):
         builder_action.setToolTip("Eigene Karten Feld für Feld bauen")
         builder_action.triggered.connect(self.builder_requested.emit)
 
-        world_action = QAction("&Welt-Baukasten …", self)
+        world_action = QAction("We&lt-Baukasten …", self)
         world_action.setShortcut(QKeySequence("Ctrl+Shift+B"))
         world_action.setToolTip("Weltkarte aus Hexfeldern malen: Gelände, Orte, Namen")
         world_action.triggered.connect(self.world_requested.emit)
@@ -486,48 +490,64 @@ class DmWindow(QMainWindow):
         sample_action.setToolTip("Mitgelieferte Testkarte, 25 x 18 Felder zu 100 px")
         sample_action.triggered.connect(lambda: self.map_file_chosen.emit(str(sample_map_path())))
 
-        save_scene_action = QAction("Szene &speichern …", self)
+        save_scene_action = QAction("Szene &speichern", self)
         save_scene_action.setShortcut(QKeySequence(SAVE_SCENE_SHORTCUT))
-        save_scene_action.setToolTip("Karte, Nebel, Raster und Ausschnitt in einer Datei sichern")
-        save_scene_action.triggered.connect(self._ask_for_scene_save)
+        save_scene_action.setToolTip(
+            "In die offene Szene speichern; fragt nur, wenn noch keine Datei dazu gehört"
+        )
+        save_scene_action.triggered.connect(self.scene_save_requested.emit)
+
+        save_as_action = QAction("Szene speichern &unter …", self)
+        save_as_action.setShortcut(QKeySequence(SAVE_SCENE_AS_SHORTCUT))
+        save_as_action.setToolTip("Karte, Nebel, Raster und Ausschnitt in eine neue Datei")
+        save_as_action.triggered.connect(self._ask_for_scene_save)
 
         open_scene_action = QAction("S&zene öffnen …", self)
         open_scene_action.setShortcut(QKeySequence(OPEN_SCENE_SHORTCUT))
         open_scene_action.triggered.connect(self._ask_for_scene_file)
 
-        restore_action = QAction("&Letzte Sitzung fortsetzen", self)
-        restore_action.setToolTip("Lädt den automatisch gesicherten Stand")
-        restore_action.triggered.connect(self.restore_last_requested.emit)
-
-        self.recent_menu = QMenu("Z&uletzt benutzte Szenen", self)
+        self.recent_menu = QMenu("Zuletzt benutzte Sze&nen", self)
         self.show_recent_scenes(())
-        self.history_menu = QMenu("&Frühere Stände", self)
-        self.show_history(())
-
-        previous_action = QAction("&Abgelehnte Sitzung öffnen", self)
-        previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
-        previous_action.triggered.connect(self.restore_previous_requested.emit)
 
         quit_action = QAction("B&eenden", self)
         # Fest auf Strg+Q statt plattformabhängigem Standard: gleich auf Windows und Linux.
         quit_action.setShortcut(QKeySequence(QUIT_SHORTCUT))
         quit_action.triggered.connect(self.close)
 
+        self._create_restore_menu()
+
         file_menu = self.menuBar().addMenu("&Datei")
         file_menu.addAction(open_action)
         file_menu.addAction(sample_action)
         file_menu.addSeparator()
         file_menu.addAction(save_scene_action)
+        file_menu.addAction(save_as_action)
         file_menu.addAction(open_scene_action)
         file_menu.addMenu(self.recent_menu)
-        file_menu.addAction(restore_action)
-        file_menu.addAction(previous_action)
-        file_menu.addMenu(self.history_menu)
+        file_menu.addMenu(self.restore_menu)
         file_menu.addSeparator()
         file_menu.addAction(builder_action)
         file_menu.addAction(world_action)
         file_menu.addSeparator()
         file_menu.addAction(quit_action)
+
+    def _create_restore_menu(self) -> None:
+        """*Datei → Wiederherstellen*: was nach einem Absturz oder Versehen hilft."""
+        restore_action = QAction("&Letzte Sitzung fortsetzen", self)
+        restore_action.setToolTip("Lädt den automatisch gesicherten Stand")
+        restore_action.triggered.connect(self.restore_last_requested.emit)
+
+        previous_action = QAction("&Abgelehnte Sitzung öffnen", self)
+        previous_action.setToolTip("Die Sitzung, die beim Start nicht fortgesetzt wurde")
+        previous_action.triggered.connect(self.restore_previous_requested.emit)
+
+        self.history_menu = QMenu("&Frühere Stände", self)
+        self.show_history(())
+
+        self.restore_menu = QMenu("&Wiederherstellen", self)
+        self.restore_menu.addAction(restore_action)
+        self.restore_menu.addAction(previous_action)
+        self.restore_menu.addMenu(self.history_menu)
 
     def show_recent_scenes(self, paths: Sequence[str]) -> None:
         """Füllt *Datei → Zuletzt benutzte Szenen*, die neueste zuerst."""
@@ -543,7 +563,7 @@ class DmWindow(QMainWindow):
             _add_hint(self.recent_menu, NO_RECENT_TEXT)
 
     def show_history(self, entries: Sequence[tuple[str, str]]) -> None:
-        """Füllt *Datei → Frühere Stände* mit (Text, Pfad), den neuesten zuerst."""
+        """Füllt *Wiederherstellen → Frühere Stände* mit (Text, Pfad), neueste zuerst."""
         self.history_menu.clear()
         for text, path in entries:
             action = QAction(text.replace("&", "&&"), self.history_menu)
@@ -565,12 +585,28 @@ class DmWindow(QMainWindow):
         if path:
             self.map_file_chosen.emit(path)
 
+    def ask_scene_save_path(self) -> str | None:
+        """Fragt nach der Datei für die Szene. ``None``, wenn abgebrochen wurde."""
+        path, _filter = QFileDialog.getSaveFileName(
+            self, "Szene speichern unter", "", SCENE_FILE_FILTER
+        )
+        if not path:
+            return None
+        if not path.lower().endswith(".mcscene"):
+            path += ".mcscene"
+        return path
+
     def _ask_for_scene_save(self) -> None:
-        path, _filter = QFileDialog.getSaveFileName(self, "Szene speichern", "", SCENE_FILE_FILTER)
-        if path:
-            if not path.lower().endswith(".mcscene"):
-                path += ".mcscene"
+        path = self.ask_scene_save_path()
+        if path is not None:
             self.scene_save_chosen.emit(path)
+
+    def show_scene_file(self, path: str | None) -> None:
+        """Zeigt im Fenstertitel, in welche Szene Strg+S speichert (``None``: keine)."""
+        title = f"MapCaster {__version__}"
+        if path is not None:
+            title += f" \u2013 {Path(path).stem}"
+        self.setWindowTitle(title)
 
     def _ask_for_scene_file(self) -> None:
         path, _filter = QFileDialog.getOpenFileName(self, "Szene öffnen", "", SCENE_FILE_FILTER)
@@ -590,20 +626,8 @@ class DmWindow(QMainWindow):
 
     def _create_view_menu(self, themes: Sequence[Theme]) -> None:
         """Legt "Ansicht > Theme" mit einem Eintrag pro Theme an."""
+        # Oben, was am Spielabend gebraucht wird; unten, was man einmal einstellt.
         view_menu = self.menuBar().addMenu("&Ansicht")
-        theme_menu = view_menu.addMenu("&Theme")
-
-        # Exklusive Gruppe: Es ist immer genau ein Theme abgehakt.
-        group = QActionGroup(self)
-        group.setExclusive(True)
-        for theme in themes:
-            action = QAction(theme.display_name, self)
-            action.setCheckable(True)
-            action.setData(theme.theme_id)
-            group.addAction(action)
-            theme_menu.addAction(action)
-            self._theme_actions[theme.theme_id] = action
-        view_menu.addSeparator()
         zoom_in = QAction("&Vergrößern", self)
         zoom_in.setShortcuts([QKeySequence(keys) for keys in ZOOM_IN_SHORTCUTS])
         zoom_in.triggered.connect(self.map_view.zoom_in)
@@ -630,6 +654,18 @@ class DmWindow(QMainWindow):
                 self.addAction(action)
             action.setEnabled(self._pages.currentWidget() is self.map_view)
             action.triggered.connect(lambda: self.combat_action.setChecked(True))
+        view_menu.addSeparator()
+        theme_menu = view_menu.addMenu("&Theme")
+        # Exklusive Gruppe: Es ist immer genau ein Theme abgehakt.
+        group = QActionGroup(self)
+        group.setExclusive(True)
+        for theme in themes:
+            action = QAction(theme.display_name, self)
+            action.setCheckable(True)
+            action.setData(theme.theme_id)
+            group.addAction(action)
+            theme_menu.addAction(action)
+            self._theme_actions[theme.theme_id] = action
         units_menu = view_menu.addMenu("&Maßeinheiten")
         self._units_group = QActionGroup(self)
         self._units_group.setExclusive(True)
@@ -647,12 +683,12 @@ class DmWindow(QMainWindow):
         group.triggered.connect(self._on_theme_action)
 
     def _create_beamer_menu(self) -> None:
-        """Legt "Beamer" mit "Beamer-Fenster zeigen" und der Bildschirm-Auswahl an."""
-        show_action = QAction("Beamer-Fenster &zeigen", self)
+        """Legt "Tisch" an: alles, um Beamer oder Fernseher im Tisch einzurichten."""
+        show_action = QAction("Tisch-Fenster &zeigen", self)
         show_action.setShortcut(QKeySequence(SHOW_BEAMER_SHORTCUT))
-        show_action.setToolTip("Holt das Beamer-Fenster zurück, z. B. nach Alt+F4")
+        show_action.setToolTip("Holt das Bild für den Tisch zurück, z. B. nach Alt+F4")
         show_action.triggered.connect(self.beamer_show_requested.emit)
-        menu = self.menuBar().addMenu("B&eamer")
+        menu = self.menuBar().addMenu("&Tisch")
         menu.addAction(show_action)
         self.display_menu = menu.addMenu("&Bildschirm")
         self._display_group = QActionGroup(self)
@@ -683,6 +719,9 @@ class DmWindow(QMainWindow):
         margins_action.setToolTip("Schwarzer Rand, z. B. unter dem Tischrahmen")
         margins_action.triggered.connect(self.margins_requested.emit)
         menu.addAction(margins_action)
+        menu.addSeparator()
+        # Dieselbe Aktion wie in der Fläche "Raster": Einrichten steht hier beisammen.
+        menu.addAction(self.grid_panel.calibrate_action)
 
     def ask_margins(
         self, margins_cm: tuple[float, ...], on_change: Callable[[tuple[float, ...]], None]
@@ -724,7 +763,7 @@ class DmWindow(QMainWindow):
             action.setChecked(action.data() == degrees)
 
     def show_displays(self, displays: Sequence[Display], chosen: str | None) -> None:
-        """Füllt *Beamer → Bildschirm* neu und hakt die Wahl ab.
+        """Füllt *Tisch → Bildschirm* neu und hakt die Wahl ab.
 
         Args:
             displays: Alle angeschlossenen Bildschirme.

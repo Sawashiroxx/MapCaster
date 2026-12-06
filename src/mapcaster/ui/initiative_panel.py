@@ -12,7 +12,7 @@ from mapcaster.ui.card import Card
 
 NEXT_SHORTCUT = "N"
 PREVIOUS_SHORTCUT = "Shift+N"
-EMPTY_TEXT = "Kein Kampf. Figur auf der Karte anklicken, dann „Dazu …“."
+EMPTY_TEXT = "Kein Kampf. Figur auf der Karte anklicken, dann „Aufnehmen …“."
 LIST_ROWS = 8
 ROW_HEIGHT = 22
 
@@ -49,11 +49,13 @@ class InitiativePanel(Card):
         self.order_list.installEventFilter(self)
         self.body.addWidget(self.order_list)
 
-        self.add_action = QAction("Dazu …", self)
+        self.add_action = QAction("Aufnehmen …", self)
         self.add_action.setToolTip("Ausgewählte Figur mit ihrem Initiative-Wurf aufnehmen")
         self.add_action.triggered.connect(self.add_requested.emit)
-        self.remove_action = QAction("Raus", self)
-        self.remove_action.setToolTip("Markierten Eintrag aus der Reihenfolge nehmen")
+        self.remove_action = QAction("Entfernen", self)
+        self.remove_action.setToolTip(
+            "Markierten Eintrag aus der Reihenfolge nehmen; die Figur bleibt auf der Karte"
+        )
         self.remove_action.triggered.connect(self._remove_marked)
         self.next_action = QAction("Weiter", self)
         self.next_action.setShortcut(QKeySequence(NEXT_SHORTCUT))

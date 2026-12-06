@@ -16,8 +16,8 @@ from mapcaster.ui.card import Card
 
 GRID_SHORTCUT = "G"
 TRUE_SCALE_SHORTCUT = "M"
-NOT_CALIBRATED_TOOLTIP = "Erst den Beamer kalibrieren"
-NOT_CALIBRATED_TEXT = "Beamer noch nicht kalibriert"
+NOT_CALIBRATED_TOOLTIP = "Erst den Tisch kalibrieren"
+NOT_CALIBRATED_TEXT = "Tisch noch nicht kalibriert"
 NEED_CALIBRATION_TEXT = (
     "Echter Maßstab braucht erst eine Kalibrierung: eine Linie auf dem Tisch "
     "ausmessen und die Länge eintragen. Dauert eine Minute.\n\nJetzt kalibrieren?"
@@ -31,7 +31,7 @@ class GridPanel(Card):
         grid_visibility_toggled: Raster ein- (``True``) oder ausgeblendet.
         grid_changed: Feldgröße, Versatz x, Versatz y (Kartenpixel) geändert.
         true_scale_toggled: Echter Maßstab ein (``True``) oder aus.
-        calibrate_requested: Der DM will den Beamer kalibrieren.
+        calibrate_requested: Der DM will den Tisch kalibrieren.
         calibration_needed: Echter Maßstab gewünscht, aber noch nicht kalibriert.
     """
 
@@ -83,7 +83,7 @@ class GridPanel(Card):
         self.locked_scale_action.triggered.connect(self.calibration_needed.emit)
         self.addAction(self.locked_scale_action)
 
-        self.calibrate_action = QAction("Beamer kalibrieren …", self)
+        self.calibrate_action = QAction("Tisch &kalibrieren …", self)
         self.calibrate_action.setToolTip(
             "Linie auf dem Tisch ausmessen, damit die Feldgröße stimmt"
         )

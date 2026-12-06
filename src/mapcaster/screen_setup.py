@@ -1,8 +1,8 @@
 """Steckt die Beamer-Verwaltung zusammen (Composition Root wie ``app.py``).
 
 - Beim Start kommt das Beamer-Fenster auf den passenden Bildschirm.
-- *Beamer → Bildschirm* wählt den Bildschirm, die Wahl wird gespeichert.
-- *Beamer → Beamer-Fenster zeigen* holt ein geschlossenes Fenster zurück.
+- *Tisch → Bildschirm* wählt den Bildschirm, die Wahl wird gespeichert.
+- *Tisch → Tisch-Fenster zeigen* holt ein geschlossenes Fenster zurück.
 - Wird ein Bildschirm an- oder abgesteckt, wandert das Beamer-Fenster mit.
 """
 
