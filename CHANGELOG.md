@@ -20,6 +20,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Rückfragen zeigten englische Knöpfe („Yes“/„No“, „Cancel“) und die Menüs „Ctrl“ statt „Strg“. Jetzt ist alles deutsch.
 - Update unter Windows: Startete das Update-Skript auf einem ausgelasteten Rechner langsamer als 15 Sekunden, brach das Update mit „Update-Skript ist nicht angelaufen“ ab. MapCaster wartet jetzt bis zu 45 Sekunden.
 - Weltkarte in der Weltkarte: Wer in einem Ort, der selbst eine Weltkarte ist, noch einen Ort öffnete, überschrieb ohne Rückfrage den Rückweg zur vorigen Weltkarte; deren Nebel und Reiseweg waren weg. MapCaster fragt jetzt nach und legt den alten Rückweg unter *Frühere Stände*.
 
