@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QMouseEvent
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QLabel
 from pytestqt.qtbot import QtBot
 
 from mapcaster.application.map_builder import MapBuilder
@@ -452,6 +452,66 @@ def test_open_and_sample_ask_before_discarding(
     monkeypatch.setattr(window, "ask_yes_no", lambda *_a: True)
     window.sample_action.trigger()
     assert seen == [str(sample_project_path())]
+
+
+def test_ctrl_s_asks_once_then_saves_into_the_same_file(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    window, builder = _window(qtbot)
+    asked: list[int] = []
+
+    def dialog(*_a: object) -> tuple[str, str]:
+        asked.append(1)
+        return str(tmp_path / "gruft"), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", dialog)
+    seen: list[str] = []
+    window.save_file_chosen.connect(seen.append)
+    # So meldet builder_setup ein gelungenes Speichern.
+    window.save_file_chosen.connect(window.mark_saved)
+    builder.paint(0, 0)
+
+    window.save_action.trigger()
+    builder.paint(1, 0)
+    assert window.windowTitle() == "Karten-Baukasten \u2013 gruft *"
+    window.save_action.trigger()
+
+    assert len(asked) == 1
+    assert seen == [str(tmp_path / "gruft.mcmap")] * 2
+    assert window.windowTitle() == "Karten-Baukasten \u2013 gruft"
+
+    # Speichern unter fragt immer, Neu löst die Datei.
+    window.save_as_action.trigger()
+    assert len(asked) == 2
+    window.new_action.trigger()
+    window.save_action.trigger()
+    assert len(asked) == 3
+
+
+def test_ctrl_s_never_overwrites_the_sample(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    window, _builder = _window(qtbot)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a: ("", ""))
+    seen: list[str] = []
+    window.open_file_chosen.connect(window.mark_saved)
+    window.sample_action.trigger()
+    window.save_file_chosen.connect(seen.append)
+
+    window.save_action.trigger()
+
+    assert seen == []
+    assert window.windowTitle() == "Karten-Baukasten"
+
+
+def test_file_card_comes_first_and_undo_has_a_button(qtbot: QtBot) -> None:
+    window, builder = _window(qtbot)
+    titles = [label.text() for label in window.findChildren(QLabel, "cardTitle")]
+    assert titles[0] == "DATEI"
+    assert titles[-1] == "GRÖSSE"
+    builder.paint(0, 0)
+    window.undo_action.trigger()
+    assert not builder.tile_map.is_open(0, 0)
 
 
 def test_table_button_emits(qtbot: QtBot) -> None:

@@ -302,6 +302,7 @@ class SceneController:
         if not target.is_file():
             self._window.show_error(f"Die verknüpfte Szene fehlt:\n{target}")
             return False
+        self._keep_old_return(return_file)
         try:
             save_scene(return_file, keep_map_with_scene(scene, return_file, self._autosave_file))
         except (SceneFileError, OSError) as error:
@@ -313,6 +314,17 @@ class SceneController:
         if opened:
             self._visited = target
         return opened
+
+    def _keep_old_return(self, return_file: Path) -> None:
+        """Ein noch offener Rückweg (Ort in einem Ort) kommt unter die früheren Stände."""
+        if not return_file.is_file():
+            return
+        try:
+            old = load_scene(return_file)
+        except SceneFileError:
+            logger.exception("Alter Rückweg zur Weltkarte ist nicht lesbar.")
+            return
+        self._put_into_history(old)
 
     def come_back(self, return_file: Path) -> bool:
         """Zurück zur gesicherten Weltkarte.

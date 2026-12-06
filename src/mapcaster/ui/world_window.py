@@ -49,8 +49,7 @@ HINT_TEXT = (
     "Links malen, rechts radieren (wird Meer).\n"
     "Straße/Fluss: über die Waben ziehen; rechts nimmt sie weg.\n"
     "Namen: Modus Namen, dann Wabe anklicken.\n"
-    "Szene: Wabe anklicken und Szene wählen; am Tisch öffnet sie sich per Klick.\n"
-    "Strg+Z macht rückgängig."
+    "Szene: Wabe anklicken und Szene wählen; am Tisch öffnet sie sich per Klick."
 )
 # Vorschau: so groß, dass die Karte etwa 1600 px breit wird.
 PREVIEW_TARGET_PX = 1600
@@ -98,6 +97,8 @@ class WorldWindow(QMainWindow):
         self._builder = builder
         self.builder = builder
         self._dirty = False
+        # Datei, in die Strg+S speichert; ``None``: erst fragen.
+        self._file: Path | None = None
         self._shown: tuple[HexMap, QImage, float] | None = None
         self._last_dir = str(Path.home())
         # Viele Waben pro Mausbewegung: einmal neu zeichnen, wenn Qt frei ist.
@@ -139,11 +140,13 @@ class WorldWindow(QMainWindow):
         self._tool_group = QActionGroup(self)
         self._tool_group.setExclusive(True)
         self.tool_actions: dict[WorldTool, QAction] = {}
+        # Datei oben: Speichern und "Auf den Tisch" ohne Bildlauf erreichbar.
+        side_layout.addWidget(self._file_card())
         side_layout.addWidget(self._mode_card())
         side_layout.addWidget(self._tool_card("Gelände", tuple((t, t.label) for t in HexTerrain)))
         side_layout.addWidget(self._tool_card("Orte", tuple((s, s.label) for s in Site)))
         side_layout.addWidget(self._tool_card("Wege", tuple((w, w.label) for w in Way)))
-        side_layout.addWidget(self._map_card())
+        side_layout.addWidget(self._size_card())
         hint = QLabel(HINT_TEXT)
         hint.setObjectName("cardHint")
         hint.setWordWrap(True)
@@ -176,6 +179,9 @@ class WorldWindow(QMainWindow):
             row.addWidget(card.button_for(action), index // 2, index % 2)
         self.mode_actions[WorldMode.BRUSH].setChecked(True)
         card.body.addLayout(row)
+        self.undo_action = self._card_action("Rückgängig", "Letzten Schritt zurücknehmen", "Ctrl+Z")
+        self.undo_action.triggered.connect(self._builder.undo)
+        card.body.addWidget(card.button_for(self.undo_action))
         return card
 
     def _tool_card(self, title: str, tools: tuple[tuple[WorldTool, str], ...]) -> Card:
@@ -192,34 +198,49 @@ class WorldWindow(QMainWindow):
         card.body.addLayout(grid)
         return card
 
-    def _map_card(self) -> Card:
-        card = Card("Weltkarte")
+    def _size_card(self) -> Card:
+        card = Card("Größe")
         form = QFormLayout()
         self.columns_box = self._size_box(self._builder.hex_map.columns)
         self.rows_box = self._size_box(self._builder.hex_map.rows)
         form.addRow("Spalten", self.columns_box)
         form.addRow("Zeilen", self.rows_box)
         card.body.addLayout(form)
-        self.new_action = self._card_action("Neu (Meer)", "Neue Weltkarte in dieser Größe")
+        hint = QLabel("Gilt für „Neu (Meer)“.")
+        hint.setObjectName("cardHint")
+        card.body.addWidget(hint)
+        return card
+
+    def _file_card(self) -> Card:
+        card = Card("Datei")
+        self.new_action = self._card_action("Neu (Meer)", "Neue Weltkarte; Größe unten einstellen")
         self.new_action.triggered.connect(self._new_map)
         self.open_action = self._card_action("Öffnen …", "Gespeicherte Weltkarte öffnen", "Ctrl+O")
         self.open_action.triggered.connect(self._choose_open_file)
-        self.save_action = self._card_action("Speichern …", "Zum Weiterbauen speichern", "Ctrl+S")
-        self.save_action.triggered.connect(self._choose_save_file)
+        self.save_action = self._card_action(
+            "Speichern", "Zum Weiterbauen speichern; fragt nur beim ersten Mal", "Ctrl+S"
+        )
+        self.save_action.triggered.connect(self._save)
+        self.save_as_action = self._card_action(
+            "Speichern unter …", "In eine neue Datei speichern", "Ctrl+Shift+S"
+        )
+        self.save_as_action.triggered.connect(self._choose_save_file)
         self.export_action = self._card_action("Als Bild …", "Als PNG-Bild speichern")
         self.export_action.triggered.connect(self._choose_export_file)
         self.table_action = self._card_action(
             "Auf den Tisch", "In MapCaster öffnen, im Nebel: Du deckst auf", "Ctrl+Return"
         )
         self.table_action.triggered.connect(self.show_on_table_requested.emit)
-        self.undo_action = QAction("Rückgängig", self)
-        self.undo_action.setShortcut(QKeySequence(QKeySequence.StandardKey.Undo))
-        self.undo_action.triggered.connect(self._builder.undo)
-        card.addAction(self.undo_action)
         grid = QGridLayout()
         grid.setSpacing(6)
         for index, action in enumerate(
-            (self.new_action, self.open_action, self.save_action, self.export_action)
+            (
+                self.new_action,
+                self.open_action,
+                self.save_action,
+                self.save_as_action,
+                self.export_action,
+            )
         ):
             grid.addWidget(card.button_for(action), index // 2, index % 2)
         card.body.addLayout(grid)
@@ -231,7 +252,11 @@ class WorldWindow(QMainWindow):
         action.setToolTip(tooltip)
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
-            key = shortcut.replace("Ctrl", "Strg").replace("Return", "Enter")
+            key = (
+                shortcut.replace("Ctrl", "Strg")
+                .replace("Shift", "Umschalt")
+                .replace("Return", "Enter")
+            )
             action.setToolTip(f"{tooltip} ({key})")
         return action
 
@@ -255,8 +280,14 @@ class WorldWindow(QMainWindow):
         """Ob eine neue Vorschau noch aussteht."""
         return self._render_timer.isActive()
 
-    def mark_saved(self) -> None:
-        """Nach Speichern oder Öffnen: keine ungespeicherten Änderungen."""
+    def mark_saved(self, file: str | None = None) -> None:
+        """Nach Speichern oder Öffnen: keine ungespeicherten Änderungen.
+
+        Args:
+            file: Gespeicherte oder geöffnete Datei; dorthin speichert Strg+S künftig.
+        """
+        if file is not None:
+            self._file = Path(file)
         self._dirty = False
         self._update_title()
         self.settled.emit()
@@ -338,7 +369,8 @@ class WorldWindow(QMainWindow):
         self.rows_box.setValue(hex_map.rows)
 
     def _update_title(self) -> None:
-        self.setWindowTitle(f"{WINDOW_TITLE} *" if self._dirty else WINDOW_TITLE)
+        title = WINDOW_TITLE if self._file is None else f"{WINDOW_TITLE} \u2013 {self._file.stem}"
+        self.setWindowTitle(f"{title} *" if self._dirty else title)
 
     # --- Aktionen -------------------------------------------------------------
 
@@ -359,6 +391,7 @@ class WorldWindow(QMainWindow):
         except HexMapError as error:  # Spinboxen verhindern das, aber sicher ist sicher
             self.show_error(str(error))
             return
+        self._file = None
         self.mark_saved()
 
     def _choose_open_file(self) -> None:
@@ -371,6 +404,12 @@ class WorldWindow(QMainWindow):
             self._last_dir = str(Path(path).parent)
             self._announce_discard()
             self.open_file_chosen.emit(path)
+
+    def _save(self) -> None:
+        if self._file is None:
+            self._choose_save_file()
+        else:
+            self.save_file_chosen.emit(str(self._file))
 
     def _choose_save_file(self) -> None:
         path, _filter = QFileDialog.getSaveFileName(

@@ -187,7 +187,7 @@ def create_builder_window(
             window.show_error(str(error))
             return
         builder.load(tile_map)
-        window.mark_saved()
+        window.mark_saved(path)
 
     def on_save(path: str) -> None:
         try:
@@ -196,7 +196,7 @@ def create_builder_window(
             logger.warning("%s", error)
             window.show_error(str(error))
             return
-        window.mark_saved()
+        window.mark_saved(path)
 
     def on_export(path: str) -> None:
         with busy():

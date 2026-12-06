@@ -84,16 +84,17 @@ class _NoUpdates:
         return ReleaseInfo(Version(0, 0, 1), "", "", "", 1, "0" * 64)
 
 
-def _world_on_table(
+def _world_on_table(  # noqa: PLR0913 - Testaufbau mit Schaltern
     qtbot: QtBot,
     qapp: QApplication,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     *,
     grid: bool = False,
+    autosave: Path | None = None,
 ) -> tuple[DmWindow, object, Workspace]:
     monkeypatch.setattr(world_setup, "world_image_path", lambda: tmp_path / "welt-karte.png")
-    tools = Workspace()
+    tools = Workspace(autosave_file=autosave)
     service = SettingsService(
         AppSettings(check_for_updates=False), JsonSettingsRepository(tmp_path / "s.json")
     )
@@ -369,3 +370,59 @@ def test_links_survive_moving_the_campaign_folder(tmp_path: Path) -> None:
     (new / "orte" / "welt.mcworld").write_text(json.dumps(stored), encoding="utf-8")
     loaded = load_world(new / "orte" / "welt.mcworld")
     assert loaded.links() == {(1, 1): str(new / "orte" / "gruft.mcscene")}
+
+
+def test_opening_a_place_while_a_return_is_open_asks_and_keeps_the_old_world(
+    qtbot: QtBot, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mapcaster.domain.hex_map import HexMap, HexTerrain  # noqa: PLC0415
+    from mapcaster.persistence.world_file import save_world  # noqa: PLC0415
+    from mapcaster.scene_setup import RETURN_FILE_NAME, history_folder  # noqa: PLC0415
+
+    autosave = tmp_path / "config" / "zuletzt.mcscene"
+    dm, beamer, tools = _world_on_table(qtbot, qapp, tmp_path, monkeypatch, autosave=autosave)
+    gruft_png = tmp_path / "gruft.png"
+    image = QImage(400, 300, QImage.Format.Format_RGB32)
+    image.fill(QColor("gray"))
+    assert image.save(str(gruft_png))
+    dm.map_file_chosen.emit(str(gruft_png))
+    gruft = tmp_path / "gruft.mcscene"
+    dm.scene_save_chosen.emit(str(gruft))
+    world = HexMap(8, 6)
+    world.set_terrain(3, 3, HexTerrain.PLAINS)
+    world.set_link(3, 3, str(gruft))
+    save_world(tmp_path / "welt.mcworld", world)
+    window = next(
+        w for w in QApplication.topLevelWidgets() if isinstance(w, WorldWindow) and w.isVisible()
+    )
+    window.open_file_chosen.emit(str(tmp_path / "welt.mcworld"))
+    window.show_on_table_requested.emit()
+    assert tools.travel.world is not None
+    size = tools.travel.world.hex_size
+
+    # Ein Rückweg ist noch offen, z. B. weil diese Weltkarte selbst ein Ort ist.
+    return_file = autosave.with_name(RETURN_FILE_NAME)
+    dm.scene_save_chosen.emit(str(return_file))
+    old = load_scene(return_file)
+    questions: list[str] = []
+    answer = [False]
+
+    def ask(title: str, _text: str, *_a: object) -> bool:
+        questions.append(title)
+        return answer[0]
+
+    monkeypatch.setattr(dm, "ask_yes_no", ask)
+
+    dm.travel_panel.open_action.trigger()
+    dm.map_view.route_clicked.emit(*hex_center(3, 3, size))
+    assert questions == ["Ort öffnen"]
+    assert tools.travel.world is not None  # Nein: nichts passiert
+
+    answer[0] = True
+    assert dm.travel_panel.open_action.isChecked()  # noch an: gleich nochmal klicken
+    dm.map_view.route_clicked.emit(*hex_center(3, 3, size))
+    assert tools.travel.world is None  # in der Gruft
+    kept = [load_scene(f) for f in history_folder(autosave).glob("*.mcscene")]
+    assert old.world is not None
+    assert any(scene.world == old.world for scene in kept)
+    del beamer
